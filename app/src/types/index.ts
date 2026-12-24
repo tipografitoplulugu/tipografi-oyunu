@@ -182,6 +182,8 @@ export type VisualVariantKind =
 export interface VisualOption {
   id: string;
   variant: VisualVariantKind;
+  /** İsteğe bağlı özel metin/harf (ör. "b" vs "p") */
+  text?: string;
   /** İsteğe bağlı değerler (ör. kerning/tracking px veya leading oranı) */
   kerningPx?: number;
   trackingPx?: number;
@@ -197,6 +199,7 @@ export interface VisualQuestion {
   prompt: string;
   referenceText: string;
   referenceLines?: string[];
+  hideReference?: boolean;
   options: [VisualOption, VisualOption];
   correctOptionId: string;
   explanation: string;

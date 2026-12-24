@@ -364,15 +364,16 @@
       "id": "q-v-cikis-1",
       "kind": "visual",
       "termId": "cikis",
-      "prompt": "Hangisinde harfin çıkış bölümü (üst hiza) işaretlendi?",
-      "referenceText": "bh",
+      "prompt": "Hangi harf çıkışa sahiptir?",
+      "referenceText": "b / p",
+      "hideReference": true,
       "options": [
-        { "id": "v1", "variant": "ascender-mark" },
-        { "id": "v2", "variant": "descender-mark" }
+        { "id": "v1", "variant": "ascender-mark", "text": "b" },
+        { "id": "v2", "variant": "descender-mark", "text": "p" }
       ],
       "correctOptionId": "v1",
-      "explanation": "Çıkış, küçük harfin x-yüksekliğinden yukarıya uzanan bölümüdür.",
-      "highlightLabel": "Üstteki çıkış bölgesi",
+      "explanation": "b harfi x-yüksekliğinin üzerine uzanan bir çıkışa (ascender) sahiptir; p harfinde ise taban hattının altına inen bir iniş (descender) bulunur.",
+      "highlightLabel": "b harfinin üst çıkış bölgesi",
       "highlightType": "metrics"
     }
   ]

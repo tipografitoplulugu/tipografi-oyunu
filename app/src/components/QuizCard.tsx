@@ -122,28 +122,93 @@ function renderVisualSpecimen(
     );
   }
 
-  // Metrik / uzantı karşılaştırma SVG
-  if (
-    variant === 'baseline-on' ||
-    variant === 'xheight-on' ||
-    variant === 'ascender-mark' ||
-    variant === 'descender-mark'
-  ) {
+  // Anatomik çıkış (ascender) / iniş (descender) bölgesi karşılaştırma SVG
+  if (variant === 'ascender-mark' || variant === 'descender-mark') {
     const ratios = measureFontMetrics('Geist, Arial, sans-serif', 700);
-    const fontSize = 54;
+    const fontSize = 52;
     const baseY = 58;
     const xTopY = baseY - fontSize * ratios.xHeightRatio;
     const capY = baseY - fontSize * ratios.capHeightRatio;
     const descY = baseY + fontSize * ratios.descenderRatio;
+    const glyph = option?.text ?? (variant === 'ascender-mark' ? 'b' : 'p');
+    const isAscender = variant === 'ascender-mark';
+    const clipId = `quiz-region-${question.id}-${option?.id ?? variant}`;
 
-    const lineY =
-      variant === 'baseline-on'
-        ? baseY
-        : variant === 'xheight-on'
-          ? xTopY
-          : variant === 'ascender-mark'
-            ? capY
-            : descY;
+    return (
+      <svg viewBox="0 0 210 88" width="190" height="76" aria-hidden="true">
+        <defs>
+          <clipPath id={clipId}>
+            {isAscender ? (
+              <rect x="0" y="0" width="210" height={xTopY} />
+            ) : (
+              <rect x="0" y={baseY} width="210" height={88 - baseY} />
+            )}
+          </clipPath>
+        </defs>
+        {showHighlight && (
+          <rect
+            x="20"
+            width="170"
+            y={isAscender ? capY - 4 : baseY}
+            height={isAscender ? xTopY - (capY - 4) : descY + 4 - baseY}
+            fill="#D91C1C"
+            opacity="0.14"
+            rx="3"
+          />
+        )}
+        <line
+          x1="20"
+          x2="190"
+          y1={xTopY}
+          y2={xTopY}
+          stroke="rgba(37, 38, 32, 0.22)"
+          strokeWidth="1.2"
+          strokeDasharray="4 3"
+        />
+        <line
+          x1="20"
+          x2="190"
+          y1={baseY}
+          y2={baseY}
+          stroke="rgba(37, 38, 32, 0.22)"
+          strokeWidth="1.2"
+        />
+        <text
+          x="105"
+          y={baseY}
+          textAnchor="middle"
+          fontFamily="Geist, Arial, sans-serif"
+          fontWeight="700"
+          fontSize={fontSize}
+          fill="#252620"
+        >
+          {glyph}
+        </text>
+        {showHighlight && (
+          <text
+            x="105"
+            y={baseY}
+            textAnchor="middle"
+            fontFamily="Geist, Arial, sans-serif"
+            fontWeight="700"
+            fontSize={fontSize}
+            fill="#D91C1C"
+            clipPath={`url(#${clipId})`}
+          >
+            {glyph}
+          </text>
+        )}
+      </svg>
+    );
+  }
+
+  // Metrik (taban hattı / x-yüksekliği) karşılaştırma SVG
+  if (variant === 'baseline-on' || variant === 'xheight-on') {
+    const ratios = measureFontMetrics('Geist, Arial, sans-serif', 700);
+    const fontSize = 54;
+    const baseY = 58;
+    const xTopY = baseY - fontSize * ratios.xHeightRatio;
+    const lineY = variant === 'baseline-on' ? baseY : xTopY;
 
     return (
       <svg viewBox="0 0 210 78" width="180" height="66" aria-hidden="true">
@@ -166,7 +231,7 @@ function renderVisualSpecimen(
           y2={lineY}
           stroke="#ef6847"
           strokeWidth="2.5"
-          strokeDasharray={variant === 'xheight-on' || variant === 'ascender-mark' ? '4 3' : undefined}
+          strokeDasharray={variant === 'xheight-on' ? '4 3' : undefined}
         />
       </svg>
     );
@@ -288,10 +353,12 @@ export function QuizCard({
           </div>
         ) : (
           <>
-            <div className="visual-reference-box">
-              <span className="visual-box-label">BAŞLANGIÇ</span>
-              {renderVisualSpecimen(question, null, false)}
-            </div>
+            {!question.hideReference && (
+              <div className="visual-reference-box">
+                <span className="visual-box-label">BAŞLANGIÇ</span>
+                {renderVisualSpecimen(question, null, false)}
+              </div>
+            )}
 
             <div className="visual-compare-grid">
               {question.options.map((opt, idx) => {
