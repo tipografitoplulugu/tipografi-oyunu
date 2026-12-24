@@ -251,6 +251,48 @@
       ],
       "correctOptionId": "a",
       "explanation": "Çakışmayı önlemek veya görsel zenginlik katmak için birleştirilen gliflere bağ (ligatür) denir."
+    },
+    {
+      "id": "q-c-yaziyuzu-1",
+      "kind": "concept",
+      "termId": "yaziyuzu",
+      "prompt": "Yalnızca belirli bir ağırlıktaki tekil dosyayı değil; farklı kalınlık, genişlik ve eğiklik gibi stillere sahip bütüncül bir yazı sistemini ifade etmek için kullanılan terim hangisidir?",
+      "options": [
+        { "id": "a", "label": "Yazıyüzü" },
+        { "id": "b", "label": "Karakter" },
+        { "id": "c", "label": "Yazıtipi" },
+        { "id": "d", "label": "Glif" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Yazıyüzü (typeface / type family), farklı ağırlık ve biçemlerdeki birden fazla yazıtipinin bir araya gelmesiyle oluşan bütüncül yazı ailesini ifade eder."
+    },
+    {
+      "id": "q-c-uzun-tire-1",
+      "kind": "concept",
+      "termId": "uzun-tire",
+      "prompt": "“1920–1940 yılları arasındaki kimi mimari akımlar —özellikle de Bauhaus okulu— modern tasarımın temellerini atmıştır.” Bu cümlede yatay çizgilerin kullanımı tipografik kurallar açısından incelendiğinde, bu çizgilerin isimleri hangi seçenekte doğru verilmiştir?",
+      "options": [
+        { "id": "a", "label": "Tire (Hyphen), Uzun tire (Em dash)" },
+        { "id": "b", "label": "Orta tire (En dash), Uzun tire (Em dash)" },
+        { "id": "c", "label": "Tire (Hyphen), Orta tire (En dash)" },
+        { "id": "d", "label": "Orta tire (En dash), Küçük büyük harf (Small caps)" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "1920–1940 tarih aralığında orta tire (en dash: –), cümle içindeki ara sözde ise uzun tire (em dash: —) kullanılır."
+    },
+    {
+      "id": "q-c-orta-tire-2",
+      "kind": "concept",
+      "termId": "orta-tire",
+      "prompt": "Aşağıdakilerden hangisi iki değer aralığını göstermek için kullanılır?",
+      "options": [
+        { "id": "a", "label": "Tire (-)" },
+        { "id": "b", "label": "Orta tire (–)" },
+        { "id": "c", "label": "Uzun tire (—)" },
+        { "id": "d", "label": "Nokta (.)" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "İki değer veya tarih aralığını göstermek için en dash (orta tire: –) kullanılır."
     }
   ],
   "visual": [
