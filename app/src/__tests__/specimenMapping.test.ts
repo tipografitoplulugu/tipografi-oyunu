@@ -15,6 +15,7 @@ const STATIC_SVG_TERM_IDS = [
   'cift-katli-yapi',
   'cikis',
   'cikis-hatti',
+  'cizgi',
   'damla-terminal',
   'diken',
   'dip',
@@ -69,7 +70,7 @@ const INTERACTIVE_HERO_IDS = [
 describe('specimen mapping regressions', () => {
   const { termsById } = loadAppContent();
 
-  it('assigns all 52 official TTT static SVG assets', () => {
+  it('assigns all 53 official TTT static SVG assets', () => {
     for (const termId of STATIC_SVG_TERM_IDS) {
       const term = termsById[termId];
       expect(term, `Missing term: ${termId}`).toBeDefined();

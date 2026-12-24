@@ -513,7 +513,8 @@
         "aciklik",
         "ana-hat",
         "asma"
-      ]
+      ],
+      "svgSpecimen": "specimens/cizgi.svg"
     },
     {
       "id": "damla-terminal",
