@@ -1,0 +1,59 @@
+import type { Term, TrackingInteraction } from '../../types';
+import { formatSigned } from '../../utils/turkish';
+import { SpecimenBaselineRow } from './SpecimenBaselineRow';
+
+export function TrackingSpecimen({ term, value }: { term: Term; value: number }) {
+  const len = Array.from(term.sample).length;
+  const safeSize =
+    len >= 6
+      ? `clamp(28px, calc((100% - ${Math.max(value, 0) * (len - 1)}px) / 4.2), 54px)`
+      : 'clamp(44px, 12dvh, 92px)';
+
+  return (
+    <div className="specimen" aria-hidden="true">
+      <SpecimenBaselineRow>
+        <span
+          className="sample-text"
+          style={{
+            fontSize: safeSize,
+            letterSpacing: `${value}px`,
+            marginRight: `${-value}px`,
+          }}
+        >
+          {term.sample}
+        </span>
+      </SpecimenBaselineRow>
+    </div>
+  );
+}
+
+export function TrackingControl({
+  term,
+  config,
+  value,
+  onChange,
+}: {
+  term: Term;
+  config: TrackingInteraction;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="specimen-control" data-interactive="true">
+      <label htmlFor={`track-${term.id}`}>Döşemeyi dene</label>
+      <input
+        id={`track-${term.id}`}
+        type="range"
+        min={config.min}
+        max={config.max}
+        step={config.step ?? 0.5}
+        value={value}
+        aria-label="Tüm harflerin aralığı"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <output htmlFor={`track-${term.id}`}>{formatSigned(Math.round(value))}</output>
+    </div>
+  );
+}

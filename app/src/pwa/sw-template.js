@@ -1,0 +1,103 @@
+/* Bu şablon derleme sırasında CACHE_VERSION ve PRECACHE_URLS ile doldurulur. */
+const CACHE_PREFIX = 'tipografi-sozlugu-v';
+const CACHE_VERSION = '__CACHE_VERSION__';
+const PRECACHE_URLS = __PRECACHE_URLS__;
+
+function getIndexUrl() {
+  return new URL('index.html', self.registration.scope).href;
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      try {
+        for (const rel of PRECACHE_URLS) {
+          const url = new URL(rel, self.registration.scope).href;
+          const response = await fetch(new Request(url, { cache: 'reload' }));
+          if (!response || !response.ok) {
+            throw new Error(`Önbellek indirilemedi (${response ? response.status : 'yanıt yok'}): ${rel}`);
+          }
+          await cache.put(url, response);
+        }
+      } catch (error) {
+        await caches.delete(CACHE_VERSION);
+        throw error;
+      }
+
+      // İlk kurulumda (aktif controller yokken) hemen etkinleş;
+      // güncellemede aktif sürümü ve mini testi kesmemek için waiting durumunda kal.
+      if (!self.registration.active) {
+        await self.skipWaiting();
+      }
+    })()
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_VERSION)
+          .map((key) => caches.delete(key))
+      );
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  const scopeUrl = new URL(self.registration.scope);
+  const scopeBasePath = scopeUrl.pathname.endsWith('/')
+    ? scopeUrl.pathname
+    : `${scopeUrl.pathname}/`;
+  const scopeNoSlash = scopeBasePath.slice(0, -1) || '/';
+
+  const inScope =
+    url.pathname.startsWith(scopeBasePath) || url.pathname === scopeNoSlash;
+  if (!inScope) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        // Sürüm bütünlüğü: etkin SW yalnızca kendi önbelleğindeki HTML'i sunar;
+        // ağdan gelen farklı sürümün HTML'ini mevcut önbelleğe ASLA yazmaz.
+        const cache = await caches.open(CACHE_VERSION);
+        const cachedIndex = await cache.match(getIndexUrl());
+        if (cachedIndex) return cachedIndex;
+
+        const cachedExact = await cache.match(request);
+        if (cachedExact) return cachedExact;
+
+        return fetch(request);
+      })()
+    );
+    return;
+  }
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+
+      // Önbellekte olmayan bir isteği ağdan döndür; ancak farklı bir sürüme ait
+      // olabileceğinden etkin sürümün önbelleğine yazma.
+      return fetch(request);
+    })()
+  );
+});

@@ -1,0 +1,413 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CardDeck } from './components/CardDeck';
+import { CollectionView } from './components/CollectionView';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconArrowUpRight,
+  IconCards,
+  IconChart,
+  IconDice,
+  IconFlip,
+  IconRepeat,
+  IconSpark,
+} from './components/Icons';
+import { ProgressView } from './components/ProgressView';
+import { QuizCard } from './components/QuizCard';
+import { TermDetailSheet } from './components/TermDetailSheet';
+import { loadAppContent } from './data/contentLoader';
+import { registerServiceWorker } from './pwa/registerSW';
+import { useAppState } from './state/useAppState';
+import { padTwo } from './utils/turkish';
+
+const DICTIONARY_URL = 'https://tipografitoplulugu.github.io/sozluk/';
+
+export default function App() {
+  const content = useMemo(() => loadAppContent(), []);
+  const state = useAppState(content);
+  const [swUpdateFn, setSwUpdateFn] = useState<(() => void) | null>(null);
+  const [pendingExit, setPendingExit] = useState<'left' | 'right' | null>(null);
+  const [diceRolling, setDiceRolling] = useState(false);
+  const exitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    registerServiceWorker({
+      onUpdateReady: (applyUpdate) => {
+        setSwUpdateFn(() => applyUpdate);
+      },
+    });
+  }, []);
+
+  const triggerActionEvaluate = (action: 'know' | 'repeat') => {
+    if (!state.currentTerm || state.activeQuiz || pendingExit) return;
+    setPendingExit(action === 'know' ? 'right' : 'left');
+    if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+    exitTimerRef.current = window.setTimeout(() => {
+      state.evaluateCard(action);
+      setPendingExit(null);
+    }, 310);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+    };
+  }, []);
+
+  // Klavye kısayolları (form kontrolleri odaktayken devre dışı)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && state.detailTermId) {
+        e.preventDefault();
+        state.closeDetail();
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (state.view !== 'discover' || state.detailTermId || state.activeQuiz) {
+        return;
+      }
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        triggerActionEvaluate('know');
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        triggerActionEvaluate('repeat');
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        state.toggleFlip();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const handleRandomClick = () => {
+    setDiceRolling(true);
+    state.pickRandom();
+    window.setTimeout(() => setDiceRolling(false), 550);
+  };
+
+  const detailTerm = state.detailTermId ? content.termsById[state.detailTermId] ?? null : null;
+  const deckTitle = state.customDeckFilter
+    ? state.customDeckFilter === 'saved'
+      ? 'KAYDETTİKLERİM'
+      : state.customDeckFilter === 'repeat'
+        ? 'TEKRAR DESTESİ'
+        : 'BİLDİKLERİM'
+    : state.mode === 'explore'
+      ? 'KEŞİF DESTESİ'
+      : 'HATIRLAMA DESTESİ';
+
+  const totalInDeck = state.currentDeckTerms.length;
+  const positionText =
+    totalInDeck > 0
+      ? `${padTwo(Math.min(state.currentDeckIndex + 1, totalInDeck))} / ${padTwo(totalInDeck)}`
+      : '00 / 00';
+
+  const logoSrc = `${import.meta.env.BASE_URL}icons/ttt-logo.png`;
+
+  return (
+    <>
+      <div className="shell">
+        <header className="header">
+          <button
+            type="button"
+            className="brand-btn"
+            aria-label="Türkçe Tipografi Topluluğu — Keşfet ekranına dön"
+            onClick={() => state.setView('discover')}
+          >
+            <img src={logoSrc} alt="" className="brand-logo" />
+            <span className="brand-text">
+              Türkçe Tipografi
+              <br />
+              Topluluğu
+            </span>
+          </button>
+
+          <span className="header-title">Tipografi Oyunu</span>
+
+          <div className="header-actions">
+            <a
+              className="header-dictionary-link"
+              href={DICTIONARY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Türkçe Tipografi Sözlüğü sitesini yeni sekmede aç"
+            >
+              <span>Sözlük</span>
+              <IconArrowUpRight />
+            </a>
+          </div>
+        </header>
+
+        <main>
+          {state.view === 'discover' && (
+            <section
+              className={`discover-view ${state.activeQuiz ? 'is-quiz' : ''}`}
+              aria-label="Terim kartları"
+            >
+              <div className="deck-topline">
+                <div className="deck-topline-left">
+                  <span>{deckTitle}</span>
+                  {state.customDeckFilter && !state.activeQuiz && (
+                    <button
+                      type="button"
+                      className="deck-exit-btn"
+                      onClick={state.exitCustomDeck}
+                    >
+                      Ana deste
+                    </button>
+                  )}
+                </div>
+                <span className="deck-position">{positionText}</span>
+              </div>
+
+              {state.activeQuiz ? (
+                <QuizCard
+                  quiz={state.activeQuiz}
+                  termsById={content.termsById}
+                  onAnswer={state.answerQuiz}
+                  onAdvance={state.advanceQuiz}
+                  onSkip={state.skipQuiz}
+                  onStudyWrong={state.studyWrongQuizTerms}
+                  onClose={state.closeQuizToDeck}
+                />
+              ) : state.sessionCompleteMessage ? (
+                <div className="deck">
+                  <div className="deck-complete-card">
+                    <h2>Oturum tamamlandı</h2>
+                    <p>{state.sessionCompleteMessage}</p>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={state.exitCustomDeck}
+                    >
+                      Ana desteye dön
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={state.restartMainDeck}
+                    >
+                      Bu listeyi baştan çalış
+                    </button>
+                  </div>
+                </div>
+              ) : state.currentTerm ? (
+                <CardDeck
+                  term={state.currentTerm}
+                  allTermsById={content.termsById}
+                  progress={state.progressMap[state.currentTerm.id]}
+                  mode={state.mode}
+                  isFlipped={state.isFlipped}
+                  resetKey={state.markDeckCardResetKey}
+                  externalExit={pendingExit}
+                  onToggleFlip={state.toggleFlip}
+                  onEvaluate={state.evaluateCard}
+                  onToggleSave={state.toggleSave}
+                  onOpenRelated={(id) => state.openTermInDeck(id)}
+                />
+              ) : null}
+
+              {!state.activeQuiz && (
+                <>
+                  <div className="card-actions">
+                    <div className="card-action-slot small-action">
+                      <div className="action-circle-wrap">
+                        <button
+                          type="button"
+                          className="action-circle undo"
+                          aria-label="Son kaydırmayı geri al"
+                          disabled={!state.canUndo}
+                          onClick={state.undo}
+                        >
+                          <IconRepeat />
+                        </button>
+                      </div>
+                      <span>Geri al</span>
+                    </div>
+
+                    <div className="card-action-slot">
+                      <div className="action-circle-wrap">
+                        <button
+                          type="button"
+                          className="action-circle repeat"
+                          aria-label="Tekrar etmek için sola sürükle"
+                          disabled={!state.currentTerm || Boolean(pendingExit)}
+                          onClick={() => triggerActionEvaluate('repeat')}
+                        >
+                          <IconArrowLeft />
+                        </button>
+                      </div>
+                      <span>tekrar etmek için sola sürükle</span>
+                    </div>
+
+                    <div className="card-action-slot">
+                      <div className="action-circle-wrap">
+                        <button
+                          type="button"
+                          className="action-circle flip"
+                          aria-label="Kartı çevirmek için dokun"
+                          disabled={!state.currentTerm}
+                          onClick={state.toggleFlip}
+                        >
+                          <IconFlip />
+                        </button>
+                      </div>
+                      <span>kartı çevirmek için dokun</span>
+                    </div>
+
+                    <div className="card-action-slot">
+                      <div className="action-circle-wrap">
+                        <button
+                          type="button"
+                          className="action-circle know"
+                          aria-label="Biliyorsan sağa sürükle"
+                          disabled={!state.currentTerm || Boolean(pendingExit)}
+                          onClick={() => triggerActionEvaluate('know')}
+                        >
+                          <IconArrowRight />
+                        </button>
+                      </div>
+                      <span>biliyorsan sağa sürükle</span>
+                    </div>
+
+                    <div className="card-action-slot small-action">
+                      <div className="action-circle-wrap">
+                        <button
+                          type="button"
+                          className={`action-circle random ${diceRolling ? 'rolling' : ''}`}
+                          aria-label="Rastgele terim"
+                          disabled={Boolean(state.sessionCompleteMessage) || state.currentDeckTerms.length <= 1}
+                          onClick={handleRandomClick}
+                        >
+                          <IconDice />
+                        </button>
+                      </div>
+                      <span>Rastgele</span>
+                    </div>
+                  </div>
+
+                  <div className="bottom-mode-bar">
+                    <div className="mode-switch" role="group" aria-label="Kart modu">
+                      <button
+                        type="button"
+                        className={state.mode === 'explore' ? 'active' : ''}
+                        aria-pressed={state.mode === 'explore'}
+                        onClick={() => state.setMode('explore')}
+                      >
+                        Keşfet
+                      </button>
+                      <button
+                        type="button"
+                        className={state.mode === 'study' ? 'active' : ''}
+                        aria-pressed={state.mode === 'study'}
+                        onClick={() => state.setMode('study')}
+                      >
+                        Hatırla
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {state.view === 'collection' && (
+            <CollectionView
+              terms={content.terms}
+              progressMap={state.progressMap}
+              todayKey={state.todayKey}
+              onStartDeck={state.startCustomDeck}
+              onOpenDetail={state.openDetail}
+              onToggleSave={state.toggleSave}
+            />
+          )}
+
+          {state.view === 'progress' && (
+            <ProgressView
+              totalTerms={content.terms.length}
+              todayEvaluatedCount={state.todayEvaluatedCount}
+              evaluatedUniqueCount={state.evaluatedUniqueCount}
+              knownCount={state.knownCount}
+              verifiedCount={state.verifiedCount}
+              dueCount={state.dueCount}
+              repeatCount={state.repeatCount}
+              savedCount={state.savedCount}
+              quizAccuracy={state.quizAccuracy}
+              stats={state.stats}
+            />
+          )}
+        </main>
+      </div>
+
+      <nav className="bottom-nav" aria-label="Ana gezinme">
+        <button
+          type="button"
+          className={state.view === 'discover' ? 'active' : ''}
+          aria-current={state.view === 'discover' ? 'page' : undefined}
+          onClick={() => state.setView('discover')}
+        >
+          <IconSpark />
+          <span>Keşfet</span>
+        </button>
+        <button
+          type="button"
+          className={state.view === 'collection' ? 'active' : ''}
+          aria-current={state.view === 'collection' ? 'page' : undefined}
+          onClick={() => state.setView('collection')}
+        >
+          <IconCards />
+          <span>Destem</span>
+        </button>
+        <button
+          type="button"
+          className={state.view === 'progress' ? 'active' : ''}
+          aria-current={state.view === 'progress' ? 'page' : undefined}
+          onClick={() => state.setView('progress')}
+        >
+          <IconChart />
+          <span>Çetele</span>
+        </button>
+      </nav>
+
+      {state.toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {state.toast}
+        </div>
+      )}
+
+      {swUpdateFn && !state.activeQuiz && (
+        <div className="sw-banner" role="status">
+          <span>Yeni sürüm hazır. İlerlemen korunur.</span>
+          <button type="button" onClick={() => swUpdateFn()}>
+            Güncelle
+          </button>
+        </div>
+      )}
+
+      <TermDetailSheet
+        term={detailTerm}
+        allTermsById={content.termsById}
+        progress={detailTerm ? state.progressMap[detailTerm.id] : undefined}
+        onClose={state.closeDetail}
+        onToggleSave={state.toggleSave}
+        onOpenTermInDeck={(id) => state.openTermInDeck(id)}
+        onOpenDetail={state.openDetail}
+      />
+    </>
+  );
+}

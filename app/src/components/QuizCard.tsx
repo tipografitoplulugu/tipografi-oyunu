@@ -1,0 +1,345 @@
+import type { CSSProperties } from 'react';
+import type { ActiveQuizState, Term, VisualOption, VisualQuestion } from '../types';
+import { categoryColor } from '../utils/colors';
+import { measureFontMetrics } from '../utils/fontMetrics';
+
+interface QuizCardProps {
+  quiz: ActiveQuizState;
+  termsById: Record<string, Term>;
+  onAnswer: (optionId: string) => void;
+  onAdvance: () => void;
+  onSkip: () => void;
+  onStudyWrong: () => void;
+  onClose: () => void;
+}
+
+function renderVisualSpecimen(
+  question: VisualQuestion,
+  option: VisualOption | null,
+  showHighlight: boolean
+) {
+  const variant = option?.variant;
+  const text = question.referenceText;
+
+  // TAVAN / kerning vs tracking görsel karşılaştırma
+  if (
+    variant === 'kerning-av' ||
+    variant === 'tracking-all' ||
+    (!option && (question.termId === 'harf-dosemesi' || question.termId === 'uyumlama'))
+  ) {
+    const chars = Array.from(text);
+    const trackingPx = variant === 'tracking-all' ? option?.trackingPx ?? 8 : 0;
+    const kerningPx = variant === 'kerning-av' ? option?.kerningPx ?? -5 : 0;
+
+    return (
+      <span
+        className="visual-specimen-word"
+        style={{
+          letterSpacing: `${trackingPx}px`,
+        }}
+      >
+        {chars.map((ch, idx) => {
+          const isAVPair =
+            variant === 'kerning-av' &&
+            idx < chars.length - 1 &&
+            ch === 'A' &&
+            chars[idx + 1] === 'V';
+          const highlightPair = showHighlight && isAVPair;
+          const highlightAll = showHighlight && variant === 'tracking-all' && idx < chars.length - 1;
+
+          return (
+            <span
+              key={idx}
+              className={highlightPair || highlightAll ? 'visual-gap-mark' : undefined}
+              style={isAVPair ? { marginRight: `${kerningPx}px` } : undefined}
+            >
+              {ch}
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
+
+  // Satırlama karşılaştırma
+  if (variant === 'leading-tight' || variant === 'leading-open' || (!option && question.referenceLines)) {
+    const lines = question.referenceLines ?? ['İlk satır burada', 'İkinci satır altta'];
+    const leading = option?.leading ?? 1.35;
+    return (
+      <div className="visual-specimen-paragraph" style={{ fontSize: '15px', fontWeight: 620 }}>
+        {lines.map((line, i) => (
+          <div
+            key={i}
+            style={{
+              lineHeight: leading,
+              borderBottom: showHighlight ? '1px dashed #ef6847' : '1px solid transparent',
+            }}
+          >
+            {line}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // Değişken yazıyüzü ağırlık
+  if (variant === 'weight-light' || variant === 'weight-heavy') {
+    const w = option?.weight ?? 400;
+    return (
+      <span
+        className="visual-specimen-word"
+        style={{
+          fontWeight: w,
+          fontVariationSettings: `'wght' ${w}`,
+        }}
+      >
+        {text}
+      </span>
+    );
+  }
+
+  // Hizalama karşılaştırma
+  if (variant === 'align-left' || variant === 'align-justify') {
+    return (
+      <p
+        className="visual-specimen-paragraph"
+        style={{ textAlign: option?.textAlign ?? 'left', width: '100%' }}
+      >
+        {text}
+      </p>
+    );
+  }
+
+  // Çizgi kullanımı
+  if (variant === 'hyphen-dash' || variant === 'em-dash') {
+    const dash = variant === 'em-dash' ? '–' : '-';
+    return (
+      <span className="visual-specimen-word" style={{ fontSize: '26px', letterSpacing: '-0.5px' }}>
+        2024
+        <span className={showHighlight ? 'visual-gap-mark' : undefined}>{dash}</span>
+        2026
+      </span>
+    );
+  }
+
+  // Metrik / uzantı karşılaştırma SVG
+  if (
+    variant === 'baseline-on' ||
+    variant === 'xheight-on' ||
+    variant === 'ascender-mark' ||
+    variant === 'descender-mark'
+  ) {
+    const ratios = measureFontMetrics('Geist, Arial, sans-serif', 700);
+    const fontSize = 54;
+    const baseY = 58;
+    const xTopY = baseY - fontSize * ratios.xHeightRatio;
+    const capY = baseY - fontSize * ratios.capHeightRatio;
+    const descY = baseY + fontSize * ratios.descenderRatio;
+
+    const lineY =
+      variant === 'baseline-on'
+        ? baseY
+        : variant === 'xheight-on'
+          ? xTopY
+          : variant === 'ascender-mark'
+            ? capY
+            : descY;
+
+    return (
+      <svg viewBox="0 0 210 78" width="180" height="66" aria-hidden="true">
+        <text
+          x="105"
+          y={baseY}
+          textAnchor="middle"
+          fontFamily="Geist, Arial, sans-serif"
+          fontWeight="700"
+          fontSize={fontSize}
+          fill="#252620"
+          letterSpacing="-2"
+        >
+          {text}
+        </text>
+        <line
+          x1="20"
+          x2="190"
+          y1={lineY}
+          y2={lineY}
+          stroke="#ef6847"
+          strokeWidth="2.5"
+          strokeDasharray={variant === 'xheight-on' || variant === 'ascender-mark' ? '4 3' : undefined}
+        />
+      </svg>
+    );
+  }
+
+  return <span className="visual-specimen-word">{text}</span>;
+}
+
+export function QuizCard({
+  quiz,
+  termsById,
+  onAnswer,
+  onAdvance,
+  onSkip,
+  onStudyWrong,
+  onClose,
+}: QuizCardProps) {
+  if (quiz.completed) {
+    const total = quiz.items.length;
+    const correct = quiz.items.filter((i) => i.isCorrect).length;
+    const wrongCount = total - correct;
+
+    return (
+      <div className="deck">
+        <div className="stack stack-back" aria-hidden="true" />
+        <div className="stack stack-middle" aria-hidden="true" />
+        <article className="quiz-card" style={{ ['--card' as string]: '#DFE6C8' } as CSSProperties}>
+          <div className="quiz-header">
+            <span className="category-tag">SONUÇ</span>
+          </div>
+          <div className="quiz-summary-score">
+            {correct} / {total}
+          </div>
+          <h2 className="quiz-prompt" style={{ marginBottom: 8 }}>
+            {correct === total
+              ? 'Harika, ikisini de doğru yakaladın.'
+              : wrongCount === total
+                ? 'İki terim de tekrar listene eklendi.'
+                : 'Güzel deneme, yanlış terim tekrar listene eklendi.'}
+          </h2>
+          <p className="term-definition" style={{ maxHeight: 'none' }}>
+            {wrongCount > 0
+              ? 'Yanlış yanıtladığın terimlerin tekrar aralığı sıfırlandı; doğru yanıtladıkların aralıklı tekrar planına alındı.'
+              : 'Doğru yanıtladığın terimler doğrulanmış bilgi olarak kaydedildi ve tekrar takvimine eklendi.'}
+          </p>
+          <div className="quiz-footer" style={{ flexDirection: 'column' }}>
+            {wrongCount > 0 && (
+              <button type="button" className="btn-primary" onClick={onStudyWrong}>
+                Tekrar çalış
+              </button>
+            )}
+            <button
+              type="button"
+              className={wrongCount > 0 ? 'btn-secondary' : 'btn-primary'}
+              onClick={onClose}
+            >
+              Desteye dön
+            </button>
+          </div>
+        </article>
+      </div>
+    );
+  }
+
+  const item = quiz.items[quiz.currentIndex];
+  const question = item.question;
+  const term = termsById[question.termId];
+  const cardBg = term ? categoryColor(term.category) : '#EAD2BD';
+  const answered = Boolean(item.selectedOptionId);
+  const stepLabel = `KENDİNİ SINA · ${quiz.currentIndex + 1}/${quiz.items.length}`;
+
+  return (
+    <div className="deck">
+      <div className="stack stack-back" aria-hidden="true" />
+      <div className="stack stack-middle" aria-hidden="true" />
+
+      <article
+        className="quiz-card"
+        style={{ ['--card' as string]: cardBg } as CSSProperties}
+        aria-label={stepLabel}
+      >
+        <div className="quiz-header">
+          <span className="category-tag">{stepLabel}</span>
+          <button type="button" className="quiz-skip-btn" onClick={onSkip}>
+            Şimdilik geç
+          </button>
+        </div>
+
+        <h2 className="quiz-prompt">{question.prompt}</h2>
+
+        {question.kind === 'concept' ? (
+          <div className="quiz-options">
+            {question.options.map((opt) => {
+              const isSelected = item.selectedOptionId === opt.id;
+              const isCorrectOpt = opt.id === question.correctOptionId;
+              const cls = [
+                'quiz-option',
+                answered && isCorrectOpt ? 'selected-correct' : '',
+                answered && isSelected && !isCorrectOpt ? 'selected-wrong' : '',
+                answered && !isSelected && !isCorrectOpt ? 'is-muted' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={cls}
+                  disabled={answered}
+                  onClick={() => onAnswer(opt.id)}
+                >
+                  <span>{opt.label}</span>
+                  {answered && isCorrectOpt && <span aria-hidden="true">✓</span>}
+                  {answered && isSelected && !isCorrectOpt && <span aria-hidden="true">✕</span>}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            <div className="visual-reference-box">
+              <span className="visual-box-label">BAŞLANGIÇ</span>
+              {renderVisualSpecimen(question, null, false)}
+            </div>
+
+            <div className="visual-compare-grid">
+              {question.options.map((opt, idx) => {
+                const isSelected = item.selectedOptionId === opt.id;
+                const isCorrectOpt = opt.id === question.correctOptionId;
+                const cls = [
+                  'visual-option-card',
+                  answered && isCorrectOpt ? 'selected-correct' : '',
+                  answered && isSelected && !isCorrectOpt ? 'selected-wrong' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={cls}
+                    disabled={answered}
+                    aria-label={`${idx + 1}. görsel seçenek`}
+                    onClick={() => onAnswer(opt.id)}
+                  >
+                    {renderVisualSpecimen(question, opt, answered && isCorrectOpt)}
+                    {answered && isCorrectOpt && (
+                      <span className="visual-highlight-pill">{question.highlightLabel}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {answered && (
+          <div className="quiz-feedback" role="status">
+            <strong>{item.isCorrect ? 'Doğru yanıt' : 'Doğru yanıt bu değildi'}</strong>
+            {question.explanation}
+          </div>
+        )}
+
+        {answered && (
+          <div className="quiz-footer">
+            <button type="button" className="btn-primary" onClick={onAdvance}>
+              Devam
+            </button>
+          </div>
+        )}
+      </article>
+    </div>
+  );
+}

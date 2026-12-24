@@ -1,0 +1,9 @@
+# Bağımlılıklar ve derleme çıktıları
+app/node_modules/
+app/dist/
+app/.vite/
+*.local
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db

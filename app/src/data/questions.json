@@ -1,0 +1,379 @@
+{
+  "concept": [
+    {
+      "id": "q-c-uyumlama-1",
+      "kind": "concept",
+      "termId": "uyumlama",
+      "prompt": "Bir sözcükte yalnızca A ile V arasındaki boşluğu değiştirdin. Hangi işlemi yaptın?",
+      "options": [
+        { "id": "a", "label": "Uyumlama" },
+        { "id": "b", "label": "Harf Döşemesi" },
+        { "id": "c", "label": "Satırlama" },
+        { "id": "d", "label": "Sözcük Döşemesi" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Yalnızca tek bir karakter çifti (A ile V) arasındaki görsel boşluğu ayarlamak uyumlama (kerning) işlemidir."
+    },
+    {
+      "id": "q-c-doseme-1",
+      "kind": "concept",
+      "termId": "harf-dosemesi",
+      "prompt": "Büyük harfli bir başlıktaki tüm karakterlerin arasını eşit miktarda açmak için hangi ayar değiştirilir?",
+      "options": [
+        { "id": "a", "label": "Harf Döşemesi" },
+        { "id": "b", "label": "Uyumlama" },
+        { "id": "c", "label": "Satırlama" },
+        { "id": "d", "label": "Çıkış" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Seçili metindeki tüm karakter aralıklarını eşit miktarda açıp daraltmak harf döşemesi (tracking) işlemidir."
+    },
+    {
+      "id": "q-c-satirlama-1",
+      "kind": "concept",
+      "termId": "satirlama",
+      "prompt": "Bir satırın taban hattı ile altındaki satırın taban hattı arasındaki mesafeyi ayarlama işlemine ne ad verilir?",
+      "options": [
+        { "id": "a", "label": "Satırlama" },
+        { "id": "b", "label": "Harf Döşemesi" },
+        { "id": "c", "label": "Uyumlama" },
+        { "id": "d", "label": "Sözcük Döşemesi" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Satırlama (leading), iki ardışık satırın taban hatları arasındaki dikey mesafeyi belirler."
+    },
+    {
+      "id": "q-c-degisken-1",
+      "kind": "concept",
+      "termId": "degisken-yazitipi",
+      "prompt": "Tek bir dosya üzerinden ağırlık, genişlik, eğim ve optik boyut gibi eksenlerin dinamik olarak değiştirilebildiği biçim hangisidir?",
+      "options": [
+        { "id": "a", "label": "Değişken Yazıtipi" },
+        { "id": "b", "label": "Karaharf" },
+        { "id": "c", "label": "Levha Serif" },
+        { "id": "d", "label": "Bağ" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Değişken yazıtipi (variable font), tek dosyadan eksenler boyunca kesintisiz ara değerler üretir."
+    },
+    {
+      "id": "q-c-xyuksekligi-1",
+      "kind": "concept",
+      "termId": "x-yuksekligi",
+      "prompt": "Taban hattı ile ana hat arasında kalan ve küçük harf yüksekliğine eşit olan ölçü hangisidir?",
+      "options": [
+        { "id": "a", "label": "x-yüksekliği" },
+        { "id": "b", "label": "Büyük Harf Yüksekliği" },
+        { "id": "c", "label": "İniş Hattı" },
+        { "id": "d", "label": "Çıkış Hattı" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Taban hattı ile ana hat arasındaki dikey mesafe yazıtipinin x-yüksekliğini belirler."
+    },
+    {
+      "id": "q-c-taban-1",
+      "kind": "concept",
+      "termId": "taban-hatti-zemin",
+      "prompt": "Dizgi ve yazı tasarımında karakterlerin aynı hizada görünmeleri için oturtulduğu hayalî yatay çizgi hangisidir?",
+      "options": [
+        { "id": "a", "label": "Taban Hattı (Zemin)" },
+        { "id": "b", "label": "Ana Hat" },
+        { "id": "c", "label": "Çatı" },
+        { "id": "d", "label": "İniş Hattı" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Taban hattı (baseline), satırdaki tüm karakterlerin görsel olarak hizalandığı temel eksendir."
+    },
+    {
+      "id": "q-c-govde-1",
+      "kind": "concept",
+      "termId": "govde",
+      "prompt": "Bir karakterin yapısını taşıyan ana dikey çizgiye ne ad verilir?",
+      "options": [
+        { "id": "a", "label": "Gövde" },
+        { "id": "b", "label": "Kâse" },
+        { "id": "c", "label": "Oda" },
+        { "id": "d", "label": "Diken" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Gövde (stem), karakterin taşıyıcı ana dikey çizgisidir."
+    },
+    {
+      "id": "q-c-agirlik-1",
+      "kind": "concept",
+      "termId": "agirlik",
+      "prompt": "Bir karakteri oluşturan çizgilerin, karakterin yüksekliğine oranla kalınlığı hangi terimle ifade edilir?",
+      "options": [
+        { "id": "a", "label": "Ağırlık" },
+        { "id": "b", "label": "Koyuluk" },
+        { "id": "c", "label": "Genişlik" },
+        { "id": "d", "label": "Punto" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Ağırlık (weight), çizgilerin karakter yüksekliğine oranla kalınlığını belirtir."
+    },
+    {
+      "id": "q-c-kase-1",
+      "kind": "concept",
+      "termId": "kase",
+      "prompt": "d, b, o, g, D ve B gibi karakterlerde odayı çevreleyen kavisli kısma ne ad verilir?",
+      "options": [
+        { "id": "a", "label": "Kâse" },
+        { "id": "b", "label": "Açıklık" },
+        { "id": "c", "label": "Çıkış" },
+        { "id": "d", "label": "Kuyruk" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Kâse (bowl), iç boşluğu yani odayı çevreleyen kavisli çizgidir."
+    },
+    {
+      "id": "q-c-oda-1",
+      "kind": "concept",
+      "termId": "oda",
+      "prompt": "Glif anatomisinde gövde tarafından tamamen veya kısmen çevrelenen negatif alana (boşluğa) ne denir?",
+      "options": [
+        { "id": "a", "label": "Oda" },
+        { "id": "b", "label": "Açıklık" },
+        { "id": "c", "label": "Eklem" },
+        { "id": "d", "label": "Kırpma" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Tamamen veya kısmen çevrelenmiş negatif alan oda (counter) olarak adlandırılır."
+    },
+    {
+      "id": "q-c-aciklik-1",
+      "kind": "concept",
+      "termId": "aciklik",
+      "prompt": "Glif anatomisinde odanın dışarıya doğru açılmasını sağlayan kısmi boşluk hangisidir?",
+      "options": [
+        { "id": "a", "label": "Açıklık" },
+        { "id": "b", "label": "Göz" },
+        { "id": "c", "label": "Boyun" },
+        { "id": "d", "label": "Aşma" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Açıklık (aperture), odanın dışarıya açıldığı kısmi açıklığın genişliğini ifade eder."
+    },
+    {
+      "id": "q-c-cikis-1",
+      "kind": "concept",
+      "termId": "cikis",
+      "prompt": "Küçük d ve h harflerinin x-yüksekliğinden yukarıya doğru uzanan kısmına ne ad verilir?",
+      "options": [
+        { "id": "a", "label": "Çıkış" },
+        { "id": "b", "label": "İniş" },
+        { "id": "c", "label": "Kuyruk" },
+        { "id": "d", "label": "Kulak" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "x-yüksekliğinin üzerine taşan bölüm çıkış (ascender) olarak adlandırılır."
+    },
+    {
+      "id": "q-c-inis-1",
+      "kind": "concept",
+      "termId": "inis",
+      "prompt": "Karakterin taban hattından (zeminden) aşağı doğru uzanan kısmına verilen ad nedir?",
+      "options": [
+        { "id": "a", "label": "İniş" },
+        { "id": "b", "label": "Çıkış" },
+        { "id": "c", "label": "Ayak" },
+        { "id": "d", "label": "Bitiş" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "g, j, p ve y gibi harflerin taban hattının altına inen bölümü iniş (descender) olarak tanımlanır."
+    },
+    {
+      "id": "q-c-serif-1",
+      "kind": "concept",
+      "termId": "serif",
+      "prompt": "Karakterlerin gövde ve çizgilerinin uçlarında yer alan kısa çıkıntı ya da bitiş çizgisi hangisidir?",
+      "options": [
+        { "id": "a", "label": "Serif" },
+        { "id": "b", "label": "Diken" },
+        { "id": "c", "label": "Gaga" },
+        { "id": "d", "label": "Kanca" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Harf gövde ve çizgilerinin uçlarındaki kısa bitiş çıkıntıları serif olarak adlandırılır."
+    },
+    {
+      "id": "q-c-orta-tire-1",
+      "kind": "concept",
+      "termId": "orta-tire",
+      "prompt": "İki değer arasında kullanılan, tireden uzun ve genellikle uzun tirenin yarısı ölçüsündeki çizgi hangisidir?",
+      "options": [
+        { "id": "a", "label": "Orta Tire (–)" },
+        { "id": "b", "label": "Tire (-)" },
+        { "id": "c", "label": "Uzun Tire (—)" },
+        { "id": "d", "label": "Çizgi" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "İki değer veya tarih arasında kullanılan çizgi orta tire (en dash: –) işaretidir."
+    },
+    {
+      "id": "q-c-tac-1",
+      "kind": "concept",
+      "termId": "tac",
+      "prompt": "Türkçedeki ğ ve Ğ harflerinin üstünde yer alan, uçları yukarı bakan yuvarlak kavisli diyakritik işarete ne ad verilir?",
+      "options": [
+        { "id": "a", "label": "Taç" },
+        { "id": "b", "label": "Nokta" },
+        { "id": "c", "label": "Kulak" },
+        { "id": "d", "label": "Tepe" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Breve biçimli bu yuvarlak diyakritik işaret Türkçede taç olarak adlandırılır."
+    },
+    {
+      "id": "q-c-asma-1",
+      "kind": "concept",
+      "termId": "asma",
+      "prompt": "Yuvarlak hatlı karakterlerin düz kesimli karakterlerle eşit boyda algılanması için çizgi dışına taşırılan bölümüne ne denir?",
+      "options": [
+        { "id": "a", "label": "Aşma" },
+        { "id": "b", "label": "Çıkış" },
+        { "id": "c", "label": "Kırpma" },
+        { "id": "d", "label": "Döşeme" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Optik denge için yuvarlak tepelerin hattı hafifçe aşmasına aşma (overshoot) denir."
+    },
+    {
+      "id": "q-c-bag-1",
+      "kind": "concept",
+      "termId": "bag",
+      "prompt": "fi, fl veya ff gibi karakterlerin tek bir glif olacak biçimde birleştirilmesine ne ad verilir?",
+      "options": [
+        { "id": "a", "label": "Bağ" },
+        { "id": "b", "label": "Uyumlama" },
+        { "id": "c", "label": "Harfleme" },
+        { "id": "d", "label": "Dirsek" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Çakışmayı önlemek veya görsel zenginlik katmak için birleştirilen gliflere bağ (ligatür) denir."
+    }
+  ],
+  "visual": [
+    {
+      "id": "q-v-doseme-tavan",
+      "kind": "visual",
+      "termId": "harf-dosemesi",
+      "prompt": "Hangisinde harf döşemesi değiştirildi?",
+      "referenceText": "TAVAN",
+      "options": [
+        { "id": "v1", "variant": "kerning-av", "kerningPx": -5 },
+        { "id": "v2", "variant": "tracking-all", "trackingPx": 8 }
+      ],
+      "correctOptionId": "v2",
+      "explanation": "Doğru seçenekte TAVAN sözcüğündeki bütün harf aralıkları eşit açıldı; diğerinde yalnızca ilk A–V çifti daraltıldı.",
+      "highlightLabel": "Tüm harfler eşit açıldı",
+      "highlightType": "all-gaps"
+    },
+    {
+      "id": "q-v-uyumlama-tavan",
+      "kind": "visual",
+      "termId": "uyumlama",
+      "prompt": "Hangisinde yalnızca A ile V arasındaki uyumlama değiştirildi?",
+      "referenceText": "TAVAN",
+      "options": [
+        { "id": "v1", "variant": "kerning-av", "kerningPx": -5 },
+        { "id": "v2", "variant": "tracking-all", "trackingPx": 7 }
+      ],
+      "correctOptionId": "v1",
+      "explanation": "Doğru seçenekte yalnızca A–V çifti birbirine yaklaştı; öteki seçenekte tüm harf aralıkları eşit açıldı.",
+      "highlightLabel": "Yalnızca A–V çifti değişti",
+      "highlightType": "pair-gap"
+    },
+    {
+      "id": "q-v-satirlama-1",
+      "kind": "visual",
+      "termId": "satirlama",
+      "prompt": "Hangisinde satırlama daha açık ayarlandı?",
+      "referenceText": "Satır aralığı",
+      "referenceLines": ["İlk satır burada", "İkinci satır altta"],
+      "options": [
+        { "id": "v1", "variant": "leading-tight", "leading": 1.05 },
+        { "id": "v2", "variant": "leading-open", "leading": 1.75 }
+      ],
+      "correctOptionId": "v2",
+      "explanation": "Yazı boyutu iki seçenekte de aynıyken doğru seçenekte taban hatları arasındaki boşluk daha geniştir.",
+      "highlightLabel": "Geniş taban hattı aralığı",
+      "highlightType": "line-height"
+    },
+    {
+      "id": "q-v-degisken-1",
+      "kind": "visual",
+      "termId": "degisken-yazitipi",
+      "prompt": "Hangisinde değişken ağırlık (wght) daha kalın seçildi?",
+      "referenceText": "Aa",
+      "options": [
+        { "id": "v1", "variant": "weight-light", "weight": 260 },
+        { "id": "v2", "variant": "weight-heavy", "weight": 820 }
+      ],
+      "correctOptionId": "v2",
+      "explanation": "Aynı Geist dosyasının wght ekseni 820 değerine çekildiğinde harf çizgileri belirgin biçimde kalınlaşır.",
+      "highlightLabel": "wght 820 ağırlık",
+      "highlightType": "weight"
+    },
+    {
+      "id": "q-v-agirlik-1",
+      "kind": "visual",
+      "termId": "agirlik",
+      "prompt": "Hangisinde karakterin çizgi ağırlığı daha incedir?",
+      "referenceText": "Aa",
+      "options": [
+        { "id": "v1", "variant": "weight-light", "weight": 220 },
+        { "id": "v2", "variant": "weight-heavy", "weight": 800 }
+      ],
+      "correctOptionId": "v1",
+      "explanation": "İnce ağırlıkta çizgi kalınlığı karakter yüksekliğine oranla belirgin biçimde daha düşüktür.",
+      "highlightLabel": "İnce çizgi ağırlığı",
+      "highlightType": "weight"
+    },
+    {
+      "id": "q-v-xyuksekligi-1",
+      "kind": "visual",
+      "termId": "x-yuksekligi",
+      "prompt": "Hangisinde küçük “x” harfinin üst hizası (ana hat / x-yüksekliği) işaretlendi?",
+      "referenceText": "Hpx",
+      "options": [
+        { "id": "v1", "variant": "baseline-on" },
+        { "id": "v2", "variant": "xheight-on" }
+      ],
+      "correctOptionId": "v2",
+      "explanation": "Üstteki çizgi küçük x harfinin tepesine değer ve x-yüksekliğini belirler; alttaki ise taban hattıdır.",
+      "highlightLabel": "Küçük x üst hizası",
+      "highlightType": "metrics"
+    },
+    {
+      "id": "q-v-orta-tire-1",
+      "kind": "visual",
+      "termId": "orta-tire",
+      "prompt": "Tarih aralığı için hangisi doğru çizgi kullanımını gösterir?",
+      "referenceText": "Tarih aralığı",
+      "options": [
+        { "id": "v1", "variant": "hyphen-dash" },
+        { "id": "v2", "variant": "em-dash" }
+      ],
+      "correctOptionId": "v2",
+      "explanation": "İki değer veya tarih aralığında kısa tire (-) yerine orta tire (–) kullanılır.",
+      "highlightLabel": "Orta tire (–)",
+      "highlightType": "dash"
+    },
+    {
+      "id": "q-v-cikis-1",
+      "kind": "visual",
+      "termId": "cikis",
+      "prompt": "Hangisinde harfin çıkış bölümü (üst hiza) işaretlendi?",
+      "referenceText": "bh",
+      "options": [
+        { "id": "v1", "variant": "ascender-mark" },
+        { "id": "v2", "variant": "descender-mark" }
+      ],
+      "correctOptionId": "v1",
+      "explanation": "Çıkış, küçük harfin x-yüksekliğinden yukarıya uzanan bölümüdür.",
+      "highlightLabel": "Üstteki çıkış bölgesi",
+      "highlightType": "metrics"
+    }
+  ]
+}
