@@ -769,7 +769,8 @@
         "incelme",
         "aciklik",
         "ana-hat"
-      ]
+      ],
+      "svgSpecimen": "specimens/genisleme.svg"
     },
     {
       "id": "genislik",
@@ -1902,7 +1903,8 @@
         "dizgi",
         "doseme",
         "harf-dosemesi"
-      ]
+      ],
+      "svgSpecimen": "specimens/yuz.svg"
     }
   ]
 }

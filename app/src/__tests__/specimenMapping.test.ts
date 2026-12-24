@@ -24,6 +24,7 @@ const STATIC_SVG_TERM_IDS = [
   'eklem',
   'eksen',
   'gaga',
+  'genisleme',
   'govde',
   'goz',
   'ilmik',
@@ -56,6 +57,7 @@ const STATIC_SVG_TERM_IDS = [
   'vernakuler-tipografi',
   'vurgu',
   'yay',
+  'yuz',
 ];
 
 const INTERACTIVE_HERO_IDS = [
@@ -71,7 +73,7 @@ const INTERACTIVE_HERO_IDS = [
 describe('specimen mapping regressions', () => {
   const { termsById } = loadAppContent();
 
-  it('assigns all 54 official TTT static SVG assets', () => {
+  it('assigns all 56 official TTT static SVG assets', () => {
     for (const termId of STATIC_SVG_TERM_IDS) {
       const term = termsById[termId];
       expect(term, `Missing term: ${termId}`).toBeDefined();
@@ -100,7 +102,6 @@ describe('specimen mapping regressions', () => {
       ['harfleme', 'script'],
       ['kisa-buyuk-harfler', 'small-caps'],
       ['eski-bicem-rakamlar', 'oldstyle-nums'],
-      ['genisleme', 'flare'],
       ['genislik', 'condensed-wide'],
       ['cati', 'metric-capline'],
       ['buyuk-harf-yuksekligi', 'metric-capheight'],

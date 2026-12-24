@@ -16,11 +16,21 @@ const SVG_SLUG_ALIASES = {
   'taban-hatti': 'taban-hatti-zemin',
 };
 
-function computeSvgBBox(svg) {
-  const cleaned = svg
-    .replace(/<rect\s+width="1500"\s+height="750"\s+fill="white"\s*\/>/i, '')
-    .replace(/<mask[\s\S]*?<\/mask>/gi, '');
+function normalizeSlug(raw) {
+  return raw
+    .normalize('NFC')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
 
+function measureShapes(fragment) {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -33,13 +43,13 @@ function computeSvgBBox(svg) {
     if (y > maxY) maxY = y;
   };
 
-  for (const m of cleaned.matchAll(/<line\b([^>]*)\/?>/gi)) {
+  for (const m of fragment.matchAll(/<line\b([^>]*)\/?>/gi)) {
     const attrs = m[1];
     const g = (k) => parseFloat((attrs.match(new RegExp(`${k}="([^"]+)"`)) || [])[1]);
     push(g('x1'), g('y1'));
     push(g('x2'), g('y2'));
   }
-  for (const m of cleaned.matchAll(/<circle\b([^>]*)\/?>/gi)) {
+  for (const m of fragment.matchAll(/<circle\b([^>]*)\/?>/gi)) {
     const attrs = m[1];
     const g = (k) => parseFloat((attrs.match(new RegExp(`${k}="([^"]+)"`)) || [])[1]);
     const cx = g('cx');
@@ -48,7 +58,7 @@ function computeSvgBBox(svg) {
     push(cx - r, cy - r);
     push(cx + r, cy + r);
   }
-  for (const m of cleaned.matchAll(/<rect\b([^>]*)\/?>/gi)) {
+  for (const m of fragment.matchAll(/<rect\b([^>]*)\/?>/gi)) {
     const attrs = m[1];
     const g = (k) => parseFloat((attrs.match(new RegExp(`${k}="([^"]+)"`)) || [])[1]);
     const x = g('x') || 0;
@@ -58,7 +68,7 @@ function computeSvgBBox(svg) {
     push(x, y);
     push(x + w, y + h);
   }
-  for (const m of cleaned.matchAll(/\bd="([^"]+)"/gi)) {
+  for (const m of fragment.matchAll(/\bd="([^"]+)"/gi)) {
     const d = m[1];
     const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [];
     let cmd = '';
@@ -181,6 +191,61 @@ function computeSvgBBox(svg) {
       }
     }
   }
+  return { minX, minY, maxX, maxY };
+}
+
+function computeSvgBBox(svg) {
+  const withoutCanvas = svg.replace(/<rect\s+width="1500"\s+height="750"\s+fill="white"\s*\/>/i, '');
+
+  const maskBounds = new Map();
+  for (const m of withoutCanvas.matchAll(/<mask\b([^>]*)>/gi)) {
+    const attrs = m[1];
+    const id = (attrs.match(/\bid="([^"]+)"/) || [])[1];
+    const g = (k) => parseFloat((attrs.match(new RegExp(`\\b${k}="([^"]+)"`)) || [])[1]);
+    const mx = g('x');
+    const my = g('y');
+    const mw = g('width');
+    const mh = g('height');
+    if (id && Number.isFinite(mx) && Number.isFinite(my) && Number.isFinite(mw) && Number.isFinite(mh)) {
+      maskBounds.set(id, { minX: mx, minY: my, maxX: mx + mw, maxY: my + mh });
+    }
+  }
+
+  const cleaned = withoutCanvas.replace(/<mask[\s\S]*?<\/mask>/gi, '');
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const merge = (box) => {
+    if (!Number.isFinite(box.minX) || !Number.isFinite(box.maxX) || box.maxX <= box.minX) return;
+    if (!Number.isFinite(box.minY) || !Number.isFinite(box.maxY) || box.maxY <= box.minY) return;
+    if (box.minX < minX) minX = box.minX;
+    if (box.minY < minY) minY = box.minY;
+    if (box.maxX > maxX) maxX = box.maxX;
+    if (box.maxY > maxY) maxY = box.maxY;
+  };
+
+  const remaining = cleaned.replace(
+    /<g\b[^>]*\bmask="url\(#([^)]+)\)"[^>]*>([\s\S]*?)<\/g>/gi,
+    (_match, maskId, inner) => {
+      const innerBox = measureShapes(inner);
+      const bound = maskBounds.get(maskId);
+      if (bound) {
+        merge({
+          minX: Math.max(innerBox.minX, bound.minX),
+          minY: Math.max(innerBox.minY, bound.minY),
+          maxX: Math.min(innerBox.maxX, bound.maxX),
+          maxY: Math.min(innerBox.maxY, bound.maxY),
+        });
+      } else {
+        merge(innerBox);
+      }
+      return '';
+    }
+  );
+
+  merge(measureShapes(remaining));
   return { minX, minY, maxX, maxY };
 }
 
@@ -779,7 +844,7 @@ async function main() {
         }
         continue;
       }
-      const rawSlug = file.replace(/\.svg$/i, '').replace(/^ttt-sozluk-/, '');
+      const rawSlug = normalizeSlug(file.replace(/\.svg$/i, '').replace(/^ttt-sozluk-/, ''));
       const termId = SVG_SLUG_ALIASES[rawSlug] || rawSlug;
       svgById.set(termId, processSpecimenSvg(rawSvg));
     }
