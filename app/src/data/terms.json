@@ -1514,7 +1514,8 @@
         "dizgi",
         "doseme",
         "harf-dosemesi"
-      ]
+      ],
+      "svgSpecimen": "specimens/tasinabilir-yazi.svg"
     },
     {
       "id": "tek-katli-yapi",
