@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadAppContent } from '../data/contentLoader';
 
+const SPECIMEN_SVGS = import.meta.glob<string>('../../public/specimens/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 const STATIC_SVG_TERM_IDS = [
   'aciklik',
   'ana-hat',
@@ -23,6 +29,7 @@ const STATIC_SVG_TERM_IDS = [
   'diyakritik',
   'eklem',
   'eksen',
+  'eski-bicem-rakamlar',
   'gaga',
   'genisleme',
   'govde',
@@ -74,7 +81,7 @@ const INTERACTIVE_HERO_IDS = [
 describe('specimen mapping regressions', () => {
   const { termsById } = loadAppContent();
 
-  it('assigns all 57 official TTT static SVG assets', () => {
+  it('assigns all 58 official TTT static SVG assets', () => {
     for (const termId of STATIC_SVG_TERM_IDS) {
       const term = termsById[termId];
       expect(term, `Missing term: ${termId}`).toBeDefined();
@@ -102,7 +109,6 @@ describe('specimen mapping regressions', () => {
       ['ters-egik', 'backslant'],
       ['harfleme', 'script'],
       ['kisa-buyuk-harfler', 'small-caps'],
-      ['eski-bicem-rakamlar', 'oldstyle-nums'],
       ['genislik', 'condensed-wide'],
       ['cati', 'metric-capline'],
       ['buyuk-harf-yuksekligi', 'metric-capheight'],
@@ -120,6 +126,22 @@ describe('specimen mapping regressions', () => {
       expect(term.svgSpecimen).toBeUndefined();
       if (term.interaction.type === 'static') {
         expect(term.interaction.variant, `Wrong variant for ${termId}`).toBe(variant);
+      }
+    }
+  });
+
+  it('produces valid XML namespaces for all synced specimen SVGs', () => {
+    for (const termId of STATIC_SVG_TERM_IDS) {
+      const svg = SPECIMEN_SVGS[`../../public/specimens/${termId}.svg`];
+      expect(svg, `Missing SVG asset for ${termId}.svg`).toBeDefined();
+      const openTag = svg.match(/<svg\b[^>]*>/i)?.[0] ?? '';
+      expect(openTag, `Missing <svg> root tag in ${termId}.svg`).toContain(
+        'xmlns="http://www.w3.org/2000/svg"'
+      );
+      if (/\bxlink:/i.test(svg)) {
+        expect(openTag, `Missing xmlns:xlink in ${termId}.svg`).toContain(
+          'xmlns:xlink="http://www.w3.org/1999/xlink"'
+        );
       }
     }
   });

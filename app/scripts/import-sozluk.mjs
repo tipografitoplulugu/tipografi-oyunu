@@ -274,10 +274,11 @@ function processSpecimenSvg(rawSvg) {
     const vbMaxY = Math.min(750, Math.ceil(maxY + pad));
     const vbW = vbMaxX - vbX;
     const vbH = vbMaxY - vbY;
-    svg = svg.replace(
-      /<svg[^>]*>/i,
-      `<svg width="${vbW}" height="${vbH}" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" fill="none" xmlns="http://www.w3.org/2000/svg">`
-    );
+    svg = svg.replace(/<svg\b([^>]*)>/i, (_full, attrs) => {
+      const extraXmlns = (attrs.match(/\bxmlns:[a-z0-9_-]+="[^"]+"/gi) || []).join(' ');
+      const extra = extraXmlns ? ` ${extraXmlns}` : '';
+      return `<svg width="${vbW}" height="${vbH}" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" fill="none" xmlns="http://www.w3.org/2000/svg"${extra}>`;
+    });
   }
   return svg;
 }
