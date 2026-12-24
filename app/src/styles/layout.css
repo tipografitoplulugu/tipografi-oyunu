@@ -329,6 +329,7 @@ main {
   width: 100%;
   border-radius: 25px;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   transition: transform 0.65s var(--ease);
 }
 
@@ -353,23 +354,44 @@ main {
 
 .card-front {
   background: var(--card);
+  transform: rotateY(0deg) translateZ(1px);
   pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+  transition: opacity 0s linear 0.09s, visibility 0s linear 0.09s;
 }
 
 .term-card.flipped .card-front {
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 1;
 }
 
 .card-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
   padding: 26px;
   background: var(--ink);
   color: var(--paper);
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 1;
+  transition: opacity 0s linear 0.09s, visibility 0s linear 0.09s;
 }
 
 .term-card.flipped .card-back {
   pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+}
+
+.card-front .specimen,
+.card-front .specimen-control {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 /* Kart üst bilgi satırı */
@@ -1940,6 +1962,7 @@ main {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
