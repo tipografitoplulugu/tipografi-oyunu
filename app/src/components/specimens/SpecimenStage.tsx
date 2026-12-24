@@ -54,7 +54,13 @@ export function SpecimenStage({ term, mode, state }: StageProps) {
     case 'variable':
       return <VariableSpecimen term={term} weight={state.weight} />;
     case 'metrics':
-      return <MetricsSpecimen config={interaction} mode={mode} focus={state.metricsFocus} />;
+      return (
+        <MetricsSpecimen
+          config={interaction}
+          mode={mode}
+          focus={term.id === 'x-yuksekligi' ? 'both' : state.metricsFocus}
+        />
+      );
     case 'anatomy':
       return (
         <AnatomySpecimen
@@ -132,6 +138,7 @@ export function SpecimenControl({ term, mode, state }: StageProps) {
         />
       );
     case 'metrics':
+      if (term.id === 'x-yuksekligi') return null;
       return (
         <MetricsControl
           term={term}
