@@ -60,7 +60,7 @@ npm run icons
 
 E-posta: [tipografitoplulugu@gmail.com](mailto:tipografitoplulugu@gmail.com)
 
-Tipografi Sözlüğü: [tipografitoplulugu.github.io/sozluk](https://tipografitoplulugu.github.io/sozluk/)
+Sözlük: [tipografitoplulugu.github.io/sozluk](https://tipografitoplulugu.github.io/sozluk/)
 
 Tipografi Bülteni: [tipografi.substack.com](https://tipografi.substack.com/)
 
