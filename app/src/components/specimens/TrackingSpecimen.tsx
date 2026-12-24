@@ -1,6 +1,6 @@
 import type { Term, TrackingInteraction } from '../../types';
 import { formatSigned } from '../../utils/turkish';
-import { SpecimenBaselineRow } from './SpecimenBaselineRow';
+import { SpecimenBaselineRow, SpecimenCapLine } from './SpecimenBaselineRow';
 
 export function TrackingSpecimen({ term, value }: { term: Term; value: number }) {
   const len = Array.from(term.sample).length;
@@ -20,6 +20,7 @@ export function TrackingSpecimen({ term, value }: { term: Term; value: number })
             marginRight: `${-value}px`,
           }}
         >
+          <SpecimenCapLine />
           {term.sample}
         </span>
       </SpecimenBaselineRow>

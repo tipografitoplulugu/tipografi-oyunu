@@ -12,3 +12,11 @@ export function SpecimenBaselineRow({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+export function SpecimenCapLine() {
+  return (
+    <span className="sample-cap-anchor" aria-hidden="true">
+      <span className="sample-cap-line" />
+    </span>
+  );
+}

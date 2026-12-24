@@ -1,5 +1,5 @@
 import type { Term, VariableInteraction } from '../../types';
-import { SpecimenBaselineRow } from './SpecimenBaselineRow';
+import { SpecimenBaselineRow, SpecimenCapLine } from './SpecimenBaselineRow';
 
 export function VariableSpecimen({ term, weight }: { term: Term; weight: number }) {
   return (
@@ -13,6 +13,7 @@ export function VariableSpecimen({ term, weight }: { term: Term; weight: number 
             letterSpacing: '-0.05em',
           }}
         >
+          <SpecimenCapLine />
           {term.sample}
         </span>
       </SpecimenBaselineRow>

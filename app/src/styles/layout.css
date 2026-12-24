@@ -487,17 +487,6 @@ main {
   overflow: hidden;
 }
 
-.specimen::before {
-  position: absolute;
-  content: '';
-  height: 1px;
-  left: 0;
-  right: 0;
-  border-top: 1px dashed rgba(37, 38, 32, 0.13);
-  top: 22%;
-  pointer-events: none;
-}
-
 .specimen.no-guides {
   display: flex;
   align-items: center;
@@ -506,7 +495,6 @@ main {
   min-height: 0;
 }
 
-.specimen.no-guides::before,
 .specimen.no-guides .crosshair {
   display: none;
 }
@@ -569,10 +557,36 @@ main {
   z-index: 2;
 }
 
+.sample-cap-anchor {
+  display: inline-block;
+  width: 0;
+  height: 0.7em;
+  height: 1cap;
+  align-self: baseline;
+  position: relative;
+  flex: 0 0 0;
+  pointer-events: none;
+}
+
+.is-serif .sample-cap-anchor {
+  height: 0.682em;
+}
+
+.sample-cap-line {
+  position: absolute;
+  top: 0;
+  left: -100vw;
+  width: 200vw;
+  height: 1px;
+  border-top: 1px dashed rgba(37, 38, 32, 0.15);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .sample-note {
   position: absolute;
   right: 24px;
-  top: 22%;
+  top: 6px;
   transform: translateY(-1px);
   font-size: 7px;
   color: rgba(37, 38, 32, 0.38);
@@ -1493,11 +1507,6 @@ main {
     padding: 24px 32px 20px;
   }
 
-  .specimen::before {
-    left: 0;
-    right: 0;
-  }
-
   .term-title {
     font-size: 42px;
   }
@@ -1817,11 +1826,6 @@ main {
 
   .specimen.is-svg-asset {
     padding: 4px 15px;
-  }
-
-  .specimen::before {
-    left: 0;
-    right: 0;
   }
 
   .sample-note {

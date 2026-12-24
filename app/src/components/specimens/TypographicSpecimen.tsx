@@ -1,5 +1,5 @@
 import type { StaticSpecimenVariant, Term } from '../../types';
-import { SpecimenBaselineRow } from './SpecimenBaselineRow';
+import { SpecimenBaselineRow, SpecimenCapLine } from './SpecimenBaselineRow';
 
 const INK = '#252620';
 const ACCENT = '#d95f38';
@@ -63,7 +63,10 @@ export function TypographicSpecimen({ term, variant }: TypographicSpecimenProps)
         <div className="specimen" aria-hidden="true">
           <SpecimenBaselineRow>
             <span className="sample-faux-wrap">
-              <span className="sample-text is-serif sample-faux-ghost">{term.sample}</span>
+              <span className="sample-text is-serif sample-faux-ghost">
+                <SpecimenCapLine />
+                {term.sample}
+              </span>
               <span className="sample-text is-serif sample-faux-skew">{term.sample}</span>
             </span>
           </SpecimenBaselineRow>
@@ -733,7 +736,10 @@ export function TypographicSpecimen({ term, variant }: TypographicSpecimenProps)
       return (
         <div className={`specimen ${gridClass}`} aria-hidden="true">
           <SpecimenBaselineRow>
-            <span className={`sample-text ${sizeClass} ${fontClass}`}>{displayText}</span>
+            <span className={`sample-text ${sizeClass} ${fontClass}`}>
+              <SpecimenCapLine />
+              {displayText}
+            </span>
           </SpecimenBaselineRow>
         </div>
       );

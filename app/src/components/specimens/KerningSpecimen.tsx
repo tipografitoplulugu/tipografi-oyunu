@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { DeckMode, KerningInteraction, Term } from '../../types';
 import { formatSigned } from '../../utils/turkish';
-import { SpecimenBaselineRow } from './SpecimenBaselineRow';
+import { SpecimenBaselineRow, SpecimenCapLine } from './SpecimenBaselineRow';
 
 interface KerningSpecimenProps {
   term: Term;
@@ -32,6 +32,7 @@ export function KerningSpecimen({
           className={`sample-text ${!isShort ? (chars.length > 5 ? 'is-long' : 'is-medium') : ''}`}
           style={{ letterSpacing: 0 }}
         >
+          <SpecimenCapLine />
           {chars.map((ch, idx) => {
             const isTarget = idx === pairIndex && idx < chars.length - 1;
             const shouldAnimate = isTarget && !hasInteracted && mode === 'explore';
