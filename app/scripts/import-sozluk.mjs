@@ -8,6 +8,7 @@ const sozlukPath = resolve(__dirname, '../../sozluk.md');
 const svgSourceDir = resolve(__dirname, '../../images-svg');
 const svgOutDir = resolve(__dirname, '../public/specimens');
 const quizSvgOutDir = resolve(__dirname, '../public/quiz');
+const questionsPath = resolve(__dirname, '../src/data/questions.json');
 const outPath = resolve(__dirname, '../src/data/terms.json');
 
 const SVG_SLUG_ALIASES = {
@@ -750,7 +751,17 @@ async function main() {
     byCategory.get(t.category).push(t.id);
   }
 
-  // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ ve public/quiz/ altına aktar
+  // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ ve (yalnızca aktif sorularda kullanılanları) public/quiz/ altına aktar
+  const activeQuizImages = new Set();
+  if (existsSync(questionsPath)) {
+    const qRaw = JSON.parse(await readFile(questionsPath, 'utf8'));
+    for (const q of qRaw.concept || []) {
+      if (typeof q.image === 'string' && q.image.startsWith('quiz/')) {
+        activeQuizImages.add(q.image.slice('quiz/'.length).toLowerCase());
+      }
+    }
+  }
+
   const svgById = new Map();
   let syncedQuizSvgCount = 0;
   if (existsSync(svgSourceDir)) {
@@ -761,9 +772,11 @@ async function main() {
     for (const file of entries) {
       const rawSvg = await readFile(resolve(svgSourceDir, file), 'utf8');
       if (file.toLowerCase().startsWith('ttt-soru-')) {
-        await mkdir(quizSvgOutDir, { recursive: true });
-        await writeFile(resolve(quizSvgOutDir, file), processSpecimenSvg(rawSvg), 'utf8');
-        syncedQuizSvgCount++;
+        if (activeQuizImages.has(file.toLowerCase())) {
+          await mkdir(quizSvgOutDir, { recursive: true });
+          await writeFile(resolve(quizSvgOutDir, file), processSpecimenSvg(rawSvg), 'utf8');
+          syncedQuizSvgCount++;
+        }
         continue;
       }
       const rawSlug = file.replace(/\.svg$/i, '').replace(/^ttt-sozluk-/, '');

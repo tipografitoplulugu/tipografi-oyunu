@@ -251,21 +251,6 @@
       ],
       "correctOptionId": "a",
       "explanation": "Çakışmayı önlemek veya görsel zenginlik katmak için birleştirilen gliflere bağ (ligatür) denir."
-    },
-    {
-      "id": "q-c-levha-serif-1",
-      "kind": "concept",
-      "termId": "levha-serif",
-      "prompt": "Görseldeki yazı biçemi aşağıdakilerden hangisidir?",
-      "image": "quiz/ttt-soru-slab-serif.svg",
-      "options": [
-        { "id": "a", "label": "Modern" },
-        { "id": "b", "label": "Sans Serif" },
-        { "id": "c", "label": "Slab Serif" },
-        { "id": "d", "label": "Fat Face" }
-      ],
-      "correctOptionId": "c",
-      "explanation": "Görseldeki kalın, dikdörtgen ve blok biçimli serifler Levha Serif (Slab Serif) yazı biçeminin ayırt edici özelliğidir."
     }
   ],
   "visual": [
