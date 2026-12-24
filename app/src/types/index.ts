@@ -158,6 +158,8 @@ export interface ConceptQuestion {
   kind: 'concept';
   termId: string;
   prompt: string;
+  /** İsteğe bağlı soru görseli (public/ altından göreli yol, ör. "quiz/ttt-soru-slab-serif.svg") */
+  image?: string;
   options: ConceptOption[];
   correctOptionId: string;
   explanation: string;

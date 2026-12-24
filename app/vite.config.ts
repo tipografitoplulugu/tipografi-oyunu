@@ -97,11 +97,20 @@ function tipografiPwaPlugin(base: string): Plugin {
             .map((fileName) => `specimens/${fileName}`)
         : [];
 
+      const quizDir = resolve(__dirname, 'public/quiz');
+      const quizFiles = existsSync(quizDir)
+        ? readdirSync(quizDir)
+            .filter((fileName) => fileName.toLowerCase().endsWith('.svg'))
+            .sort()
+            .map((fileName) => `quiz/${fileName}`)
+        : [];
+
       const precacheSet = new Set<string>([
         'index.html',
         'manifest.webmanifest',
         ...STATIC_ICONS,
         ...specimenFiles,
+        ...quizFiles,
         ...bundleFiles,
       ]);
 

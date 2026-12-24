@@ -323,34 +323,45 @@ export function QuizCard({
         <h2 className="quiz-prompt">{question.prompt}</h2>
 
         {question.kind === 'concept' ? (
-          <div className="quiz-options">
-            {question.options.map((opt) => {
-              const isSelected = item.selectedOptionId === opt.id;
-              const isCorrectOpt = opt.id === question.correctOptionId;
-              const cls = [
-                'quiz-option',
-                answered && isCorrectOpt ? 'selected-correct' : '',
-                answered && isSelected && !isCorrectOpt ? 'selected-wrong' : '',
-                answered && !isSelected && !isCorrectOpt ? 'is-muted' : '',
-              ]
-                .filter(Boolean)
-                .join(' ');
+          <>
+            {question.image && (
+              <div className="quiz-question-media" aria-hidden="true">
+                <img
+                  src={`${import.meta.env.BASE_URL}${question.image}`}
+                  alt=""
+                  draggable={false}
+                />
+              </div>
+            )}
+            <div className="quiz-options">
+              {question.options.map((opt) => {
+                const isSelected = item.selectedOptionId === opt.id;
+                const isCorrectOpt = opt.id === question.correctOptionId;
+                const cls = [
+                  'quiz-option',
+                  answered && isCorrectOpt ? 'selected-correct' : '',
+                  answered && isSelected && !isCorrectOpt ? 'selected-wrong' : '',
+                  answered && !isSelected && !isCorrectOpt ? 'is-muted' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
 
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={cls}
-                  disabled={answered}
-                  onClick={() => onAnswer(opt.id)}
-                >
-                  <span>{opt.label}</span>
-                  {answered && isCorrectOpt && <span aria-hidden="true">✓</span>}
-                  {answered && isSelected && !isCorrectOpt && <span aria-hidden="true">✕</span>}
-                </button>
-              );
-            })}
-          </div>
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={cls}
+                    disabled={answered}
+                    onClick={() => onAnswer(opt.id)}
+                  >
+                    <span>{opt.label}</span>
+                    {answered && isCorrectOpt && <span aria-hidden="true">✓</span>}
+                    {answered && isSelected && !isCorrectOpt && <span aria-hidden="true">✕</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <>
             {!question.hideReference && (

@@ -251,6 +251,21 @@
       ],
       "correctOptionId": "a",
       "explanation": "Çakışmayı önlemek veya görsel zenginlik katmak için birleştirilen gliflere bağ (ligatür) denir."
+    },
+    {
+      "id": "q-c-levha-serif-1",
+      "kind": "concept",
+      "termId": "levha-serif",
+      "prompt": "Görseldeki yazı biçemi aşağıdakilerden hangisidir?",
+      "image": "quiz/ttt-soru-slab-serif.svg",
+      "options": [
+        { "id": "a", "label": "Modern" },
+        { "id": "b", "label": "Sans Serif" },
+        { "id": "c", "label": "Slab Serif" },
+        { "id": "d", "label": "Fat Face" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Görseldeki kalın, dikdörtgen ve blok biçimli serifler Levha Serif (Slab Serif) yazı biçeminin ayırt edici özelliğidir."
     }
   ],
   "visual": [
@@ -291,6 +306,7 @@
       "prompt": "Hangisinde satırlama daha açık ayarlandı?",
       "referenceText": "Satır aralığı",
       "referenceLines": ["İlk satır burada", "İkinci satır altta"],
+      "hideReference": true,
       "options": [
         { "id": "v1", "variant": "leading-tight", "leading": 1.05 },
         { "id": "v2", "variant": "leading-open", "leading": 1.75 }
@@ -306,6 +322,7 @@
       "termId": "degisken-yazitipi",
       "prompt": "Hangisinde değişken ağırlık (wght) daha kalın seçildi?",
       "referenceText": "Aa",
+      "hideReference": true,
       "options": [
         { "id": "v1", "variant": "weight-light", "weight": 260 },
         { "id": "v2", "variant": "weight-heavy", "weight": 820 }
@@ -321,6 +338,7 @@
       "termId": "agirlik",
       "prompt": "Hangisinde karakterin çizgi ağırlığı daha incedir?",
       "referenceText": "Aa",
+      "hideReference": true,
       "options": [
         { "id": "v1", "variant": "weight-light", "weight": 220 },
         { "id": "v2", "variant": "weight-heavy", "weight": 800 }
@@ -336,6 +354,7 @@
       "termId": "x-yuksekligi",
       "prompt": "Hangisinde küçük “x” harfinin üst hizası (ana hat / x-yüksekliği) işaretlendi?",
       "referenceText": "Hpx",
+      "hideReference": true,
       "options": [
         { "id": "v1", "variant": "baseline-on" },
         { "id": "v2", "variant": "xheight-on" }
@@ -351,6 +370,7 @@
       "termId": "orta-tire",
       "prompt": "Tarih aralığı için hangisi doğru çizgi kullanımını gösterir?",
       "referenceText": "Tarih aralığı",
+      "hideReference": true,
       "options": [
         { "id": "v1", "variant": "hyphen-dash" },
         { "id": "v2", "variant": "em-dash" }

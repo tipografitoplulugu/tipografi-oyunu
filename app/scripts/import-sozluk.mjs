@@ -7,6 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const sozlukPath = resolve(__dirname, '../../sozluk.md');
 const svgSourceDir = resolve(__dirname, '../../images-svg');
 const svgOutDir = resolve(__dirname, '../public/specimens');
+const quizSvgOutDir = resolve(__dirname, '../public/quiz');
 const outPath = resolve(__dirname, '../src/data/terms.json');
 
 const SVG_SLUG_ALIASES = {
@@ -183,10 +184,11 @@ function computeSvgBBox(svg) {
 }
 
 function processSpecimenSvg(rawSvg) {
-  // Sadece tam tuval beyaz arka planı kaldır; <mask> içindeki white rect'lere dokunma
+  // Sadece tam tuval beyaz arka planı kaldır; <mask> içindeki white rect'lere ve mask fill="black" alanlarına dokunma
   let svg = rawSvg
     .replace(/<rect\s+width="1500"\s+height="750"\s+fill="white"\s*\/>\s*/i, '')
-    .replace(/fill="#121212"/gi, 'fill="#252620"');
+    .replace(/fill="#121212"/gi, 'fill="#252620"')
+    .replace(/<path\b[^>]*>/gi, (tag) => tag.replace(/fill="black"/gi, 'fill="#252620"'));
 
   const { minX, minY, maxX, maxY } = computeSvgBBox(svg);
   if (
@@ -748,16 +750,24 @@ async function main() {
     byCategory.get(t.category).push(t.id);
   }
 
-  // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ altına aktar
+  // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ ve public/quiz/ altına aktar
   const svgById = new Map();
+  let syncedQuizSvgCount = 0;
   if (existsSync(svgSourceDir)) {
     await rm(svgOutDir, { recursive: true, force: true });
     await mkdir(svgOutDir, { recursive: true });
+    await rm(quizSvgOutDir, { recursive: true, force: true });
     const entries = (await readdir(svgSourceDir)).filter((f) => f.toLowerCase().endsWith('.svg')).sort();
     for (const file of entries) {
+      const rawSvg = await readFile(resolve(svgSourceDir, file), 'utf8');
+      if (file.toLowerCase().startsWith('ttt-soru-')) {
+        await mkdir(quizSvgOutDir, { recursive: true });
+        await writeFile(resolve(quizSvgOutDir, file), processSpecimenSvg(rawSvg), 'utf8');
+        syncedQuizSvgCount++;
+        continue;
+      }
       const rawSlug = file.replace(/\.svg$/i, '').replace(/^ttt-sozluk-/, '');
       const termId = SVG_SLUG_ALIASES[rawSlug] || rawSlug;
-      const rawSvg = await readFile(resolve(svgSourceDir, file), 'utf8');
       svgById.set(termId, processSpecimenSvg(rawSvg));
     }
   }
@@ -821,7 +831,7 @@ async function main() {
   };
 
   await writeFile(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-  console.log(`Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG) aktarıldı -> ${outPath}`);
+  console.log(`Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG) aktarıldı -> ${outPath}`);
 }
 
 main().catch((err) => {
