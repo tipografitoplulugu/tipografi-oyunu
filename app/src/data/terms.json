@@ -26,7 +26,6 @@
       },
       "related": [
         "harf-dosemesi",
-        "dizgi",
         "doseme"
       ]
     },
@@ -48,7 +47,8 @@
       },
       "related": [
         "doseme",
-        "uyumlama"
+        "uyumlama",
+        "sozcuk-dosemesi"
       ]
     },
     {
@@ -73,9 +73,7 @@
         ]
       },
       "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
+        "doseme"
       ]
     },
     {
@@ -95,11 +93,7 @@
         "initial": 650,
         "step": 10
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "x-yuksekligi",
@@ -116,7 +110,8 @@
       },
       "related": [
         "taban-hatti-zemin",
-        "ana-hat"
+        "ana-hat",
+        "goz"
       ]
     },
     {
@@ -133,9 +128,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ters-vurgu"
       ],
       "svgSpecimen": "specimens/govde.svg"
     },
@@ -157,9 +150,8 @@
         "step": 10
       },
       "related": [
-        "bag",
-        "buyuk-harf",
-        "calkanti"
+        "koyuluk",
+        "yazi-tasarimcisi"
       ]
     },
     {
@@ -176,9 +168,10 @@
         "word": "Hpx"
       },
       "related": [
-        "aciklik",
         "ana-hat",
-        "asma"
+        "buyuk-harf-yuksekligi",
+        "cati",
+        "inis-hatti"
       ]
     },
     {
@@ -196,8 +189,7 @@
       },
       "related": [
         "oda",
-        "ana-hat",
-        "asma"
+        "goz"
       ],
       "svgSpecimen": "specimens/aciklik.svg"
     },
@@ -236,9 +228,8 @@
         "variant": "overshoot"
       },
       "related": [
-        "aciklik",
         "ana-hat",
-        "ayak"
+        "cati"
       ],
       "svgSpecimen": "specimens/asma.svg"
     },
@@ -255,11 +246,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/ayak.svg"
     },
     {
@@ -275,11 +262,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/bacak.svg"
     },
     {
@@ -355,11 +338,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "calkanti"
-      ]
+      "related": []
     },
     {
       "id": "buyuk-harf-yuksekligi",
@@ -376,7 +355,8 @@
       },
       "related": [
         "taban-hatti-zemin",
-        "cati"
+        "cati",
+        "cikis-hatti"
       ]
     },
     {
@@ -393,9 +373,7 @@
         "variant": "swash"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "bitis"
       ],
       "svgSpecimen": "specimens/calkanti.svg"
     },
@@ -434,7 +412,8 @@
       "related": [
         "taban-hatti-zemin",
         "asma",
-        "buyuk-harf-yuksekligi"
+        "buyuk-harf-yuksekligi",
+        "cikis-hatti"
       ]
     },
     {
@@ -451,9 +430,7 @@
         "variant": "metric-ascender"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ana-hat"
       ],
       "svgSpecimen": "specimens/cikis.svg"
     },
@@ -490,9 +467,8 @@
         "variant": "serif"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "boyun",
+        "ilmik"
       ],
       "svgSpecimen": "specimens/cift-katli-yapi.svg"
     },
@@ -510,9 +486,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "incelme"
       ],
       "svgSpecimen": "specimens/cizgi.svg"
     },
@@ -529,11 +503,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/damla-terminal.svg"
     },
     {
@@ -549,11 +519,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/diken.svg"
     },
     {
@@ -571,8 +537,7 @@
       },
       "related": [
         "tepe",
-        "aciklik",
-        "ana-hat"
+        "catal"
       ],
       "svgSpecimen": "specimens/dip.svg"
     },
@@ -589,11 +554,7 @@
         "type": "static",
         "variant": "bracket"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/dirsek.svg"
     },
     {
@@ -612,7 +573,7 @@
       "related": [
         "glif",
         "karakter",
-        "karakter-seti"
+        "tac"
       ],
       "svgSpecimen": "specimens/diyakritik.svg"
     },
@@ -630,9 +591,8 @@
         "variant": "default"
       },
       "related": [
-        "doseme",
-        "harf-dosemesi",
-        "punto"
+        "bitis",
+        "tipografi"
       ]
     },
     {
@@ -668,11 +628,7 @@
         "type": "static",
         "variant": "serif-italic"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "eklem",
@@ -687,11 +643,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/eklem.svg"
     },
     {
@@ -726,11 +678,7 @@
         "type": "static",
         "variant": "oldstyle-nums"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/eski-bicem-rakamlar.svg"
     },
     {
@@ -746,11 +694,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/gaga.svg"
     },
     {
@@ -767,9 +711,7 @@
         "variant": "flare"
       },
       "related": [
-        "incelme",
-        "aciklik",
-        "ana-hat"
+        "incelme"
       ],
       "svgSpecimen": "specimens/genisleme.svg"
     },
@@ -787,9 +729,7 @@
         "variant": "condensed-wide"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "koyuluk"
       ]
     },
     {
@@ -807,8 +747,9 @@
       },
       "related": [
         "karakter",
-        "agirlik",
-        "bag"
+        "bag",
+        "diyakritik",
+        "tac"
       ]
     },
     {
@@ -846,9 +787,7 @@
         "variant": "script"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "yazi-tasarimi"
       ]
     },
     {
@@ -886,7 +825,8 @@
       "related": [
         "serif",
         "terminal",
-        "cizgi"
+        "cizgi",
+        "genisleme"
       ],
       "svgSpecimen": "specimens/incelme.svg"
     },
@@ -904,9 +844,7 @@
         "variant": "metric-descender"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ana-hat"
       ],
       "svgSpecimen": "specimens/inis.svg"
     },
@@ -924,9 +862,7 @@
         "variant": "metric-descender"
       },
       "related": [
-        "taban-hatti-zemin",
-        "aciklik",
-        "ana-hat"
+        "taban-hatti-zemin"
       ],
       "svgSpecimen": "specimens/inis-hatti.svg"
     },
@@ -943,11 +879,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kanca.svg"
     },
     {
@@ -963,11 +895,7 @@
         "type": "static",
         "variant": "blackletter"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "karakter",
@@ -984,8 +912,9 @@
       },
       "related": [
         "diyakritik",
-        "karakter-seti",
-        "nokta"
+        "bag",
+        "glif",
+        "karakter-seti"
       ]
     },
     {
@@ -1002,9 +931,7 @@
         "variant": "default"
       },
       "related": [
-        "karakter",
-        "diyakritik",
-        "nokta"
+        "karakter"
       ]
     },
     {
@@ -1022,8 +949,8 @@
       },
       "related": [
         "oda",
-        "aciklik",
-        "ana-hat"
+        "boyun",
+        "goz"
       ],
       "svgSpecimen": "specimens/kase.svg"
     },
@@ -1041,9 +968,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "yay"
       ],
       "svgSpecimen": "specimens/kemer.svg"
     },
@@ -1060,11 +985,7 @@
         "type": "static",
         "variant": "ink-trap"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kirpma.svg"
     },
     {
@@ -1080,11 +1001,7 @@
         "type": "static",
         "variant": "small-caps"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "kol",
@@ -1100,9 +1017,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ters-vurgu"
       ],
       "svgSpecimen": "specimens/kol.svg"
     },
@@ -1121,7 +1036,9 @@
       },
       "related": [
         "vurgu",
-        "eksen"
+        "eksen",
+        "ters-vurgu",
+        "yazi-tasarimcisi"
       ],
       "svgSpecimen": "specimens/kontrast.svg"
     },
@@ -1157,11 +1074,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kopru.svg"
     },
     {
@@ -1177,11 +1090,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kulak.svg"
     },
     {
@@ -1197,11 +1106,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kuyruk.svg"
     },
     {
@@ -1218,9 +1123,8 @@
         "variant": "default"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "ana-hat",
+        "bitis"
       ]
     },
     {
@@ -1236,11 +1140,7 @@
         "type": "static",
         "variant": "slab"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "nokta",
@@ -1255,11 +1155,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/nokta.svg"
     },
     {
@@ -1277,8 +1173,8 @@
       },
       "related": [
         "aciklik",
-        "ana-hat",
-        "asma"
+        "goz",
+        "kase"
       ],
       "svgSpecimen": "specimens/oda.svg"
     },
@@ -1295,11 +1191,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/omurga.svg"
     },
     {
@@ -1316,9 +1208,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "yay"
       ],
       "svgSpecimen": "specimens/omuz.svg"
     },
@@ -1336,9 +1226,7 @@
         "variant": "optical-size"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "yazi-tasarimcisi"
       ],
       "svgSpecimen": "specimens/optik-boyut.svg"
     },
@@ -1355,11 +1243,7 @@
         "type": "static",
         "variant": "dash"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ]
+      "related": []
     },
     {
       "id": "punto",
@@ -1374,11 +1258,7 @@
         "type": "static",
         "variant": "point"
       },
-      "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
-      ]
+      "related": []
     },
     {
       "id": "roman",
@@ -1393,11 +1273,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "sahte-egik",
@@ -1412,11 +1288,7 @@
         "type": "static",
         "variant": "faux-italic"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "sans-serif",
@@ -1431,11 +1303,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/sans-serif.svg"
     },
     {
@@ -1452,9 +1320,7 @@
         "variant": "serif"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "incelme"
       ],
       "svgSpecimen": "specimens/serif.svg"
     },
@@ -1473,7 +1339,6 @@
       },
       "related": [
         "harf-dosemesi",
-        "dizgi",
         "doseme"
       ]
     },
@@ -1512,9 +1377,7 @@
         "variant": "movable-type"
       },
       "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
+        "yazi"
       ],
       "svgSpecimen": "specimens/tasinabilir-yazi.svg"
     },
@@ -1531,11 +1394,7 @@
         "type": "static",
         "variant": "single-storey"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/tek-katli-yapi.svg"
     },
     {
@@ -1553,8 +1412,7 @@
       },
       "related": [
         "dip",
-        "aciklik",
-        "ana-hat"
+        "catal"
       ],
       "svgSpecimen": "specimens/tepe.svg"
     },
@@ -1572,9 +1430,8 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "bitis",
+        "incelme"
       ],
       "svgSpecimen": "specimens/terminal.svg"
     },
@@ -1591,11 +1448,7 @@
         "type": "static",
         "variant": "backslant"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "ters-vurgu",
@@ -1651,11 +1504,7 @@
         "type": "static",
         "variant": "dash"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ]
+      "related": []
     },
     {
       "id": "top-terminal",
@@ -1670,11 +1519,7 @@
         "type": "static",
         "variant": "didone"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/top-terminal.svg"
     },
     {
@@ -1690,11 +1535,7 @@
         "type": "static",
         "variant": "dash"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ]
+      "related": []
     },
     {
       "id": "vernakuler-tipografi",
@@ -1710,9 +1551,7 @@
         "variant": "default"
       },
       "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
+        "tipografi"
       ],
       "svgSpecimen": "specimens/vernakuler-tipografi.svg"
     },
@@ -1731,7 +1570,8 @@
       },
       "related": [
         "kontrast",
-        "eksen"
+        "eksen",
+        "ters-vurgu"
       ],
       "svgSpecimen": "specimens/vurgu.svg"
     },
@@ -1768,9 +1608,7 @@
         "variant": "default"
       },
       "related": [
-        "tasinabilir-yazi",
-        "dizgi",
-        "doseme"
+        "tasinabilir-yazi"
       ]
     },
     {
@@ -1786,11 +1624,7 @@
         "type": "static",
         "variant": "type-specimen"
       },
-      "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
-      ]
+      "related": []
     },
     {
       "id": "yazi-tasarimcisi",
@@ -1844,11 +1678,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "yazitipi-font",
@@ -1864,9 +1694,9 @@
         "variant": "default"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "ana-hat",
+        "bitis",
+        "tac"
       ]
     },
     {
@@ -1883,9 +1713,9 @@
         "variant": "type-family"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "tipografi",
+        "yazi-tasarimcisi",
+        "yazi-tasarimi"
       ]
     },
     {
@@ -1901,11 +1731,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/yuz.svg"
     }
   ]

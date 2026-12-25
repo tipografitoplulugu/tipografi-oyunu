@@ -938,12 +938,18 @@ async function main() {
   const md = await readFile(sozlukPath, 'utf8');
   const parsed = parseMarkdown(md);
   const validIds = new Set(parsed.map((t) => t.id));
+  const nameById = new Map(parsed.map((t) => [t.id, t.name]));
+  const trCollator = new Intl.Collator('tr-TR', { sensitivity: 'variant' });
 
-  // Kategori bazlı yedek ilişkiler
-  const byCategory = new Map();
+  // İki yönlü gerçek sozluk.md bağlantıları (K4: alfabetik dolgu yok)
+  const incomingLinks = new Map();
+  for (const t of parsed) incomingLinks.set(t.id, new Set());
   for (const t of parsed) {
-    if (!byCategory.has(t.category)) byCategory.set(t.category, []);
-    byCategory.get(t.category).push(t.id);
+    for (const targetId of t.relatedCandidates) {
+      if (validIds.has(targetId) && targetId !== t.id) {
+        incomingLinks.get(targetId).add(t.id);
+      }
+    }
   }
 
   // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ ve (yalnızca aktif sorularda kullanılanları) public/quiz/ altına aktar
@@ -987,14 +993,14 @@ async function main() {
   let syncedSvgCount = 0;
   const finalized = [];
   for (const t of parsed) {
-    const cleanRelated = t.relatedCandidates.filter((rid) => validIds.has(rid) && rid !== t.id).slice(0, 4);
-    if (cleanRelated.length < 2) {
-      for (const fallbackId of byCategory.get(t.category) || []) {
-        if (fallbackId !== t.id && !cleanRelated.includes(fallbackId)) {
-          cleanRelated.push(fallbackId);
-        }
-        if (cleanRelated.length >= 3) break;
-      }
+    const outgoing = t.relatedCandidates.filter((rid) => validIds.has(rid) && rid !== t.id);
+    const incoming = Array.from(incomingLinks.get(t.id) || []).sort((a, b) =>
+      trCollator.compare(nameById.get(a) || a, nameById.get(b) || b)
+    );
+    const cleanRelated = [];
+    for (const rid of [...outgoing, ...incoming]) {
+      if (!cleanRelated.includes(rid)) cleanRelated.push(rid);
+      if (cleanRelated.length >= 4) break;
     }
 
     const entry = {
@@ -1020,7 +1026,6 @@ async function main() {
   }
 
   // Vitrin terimleri başa, kalanlar Türkçe alfabetik sırada
-  const trCollator = new Intl.Collator('tr-TR', { sensitivity: 'variant' });
   const featuredIndex = (id) => {
     const i = FEATURED_ORDER.indexOf(id);
     return i === -1 ? 999 : i;
