@@ -41,7 +41,7 @@ jobs:
         working-directory: app
         env:
           VITE_BASE_PATH: /tipografi-oyunu/
-        run: npm run build
+        run: npx vite build --outDir dist-pages-check && rm -rf dist-pages-check
 
       - name: Playwright Chromium kur
         working-directory: app
