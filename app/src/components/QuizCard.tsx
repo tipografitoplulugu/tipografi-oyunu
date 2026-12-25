@@ -48,12 +48,7 @@ function renderVisualSpecimen(
       const before = text.slice(0, splitIdx);
       const after = text.slice(splitIdx);
       return (
-        <span
-          className="visual-specimen-word"
-          style={{
-            transform: kerningPx !== 0 ? `translateX(${-kerningPx / 2}px)` : undefined,
-          }}
-        >
+        <span className="visual-specimen-word">
           {showHighlight && avIdx >= 0 ? (
             <>
               {text.slice(0, avIdx)}
