@@ -83,6 +83,11 @@ export default function App() {
         return;
       }
 
+      const isInteractiveControl = Boolean(target?.closest('button, a, [role="button"]'));
+      if (e.key === ' ' && isInteractiveControl) {
+        return;
+      }
+
       if (e.repeat || pendingExitRef.current) {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
           e.preventDefault();
