@@ -50,5 +50,5 @@ npm run sync-sozluk                           # sozluk.md + images-svg -> terms.
 
 ## Notlar
 
-- `app/tsconfig.tsbuildinfo` dosyası Faz 5'te `.gitignore`'a alınıp izlemeden çıkarılacaktır; ilgili olmayan fazlarda derleme sonrası oluşursa commit'e dahil etme.
+- `app/tsconfig.tsbuildinfo` dosyası `.gitignore` altındadır ve derleme sonrası izlenmez.
 - Gerçek iOS/Android cihazlarda test edilmediyse doğrulama raporunda bunu açıkça belirt.

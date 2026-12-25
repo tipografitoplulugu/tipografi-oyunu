@@ -26,8 +26,8 @@ const STATIC_ICONS = [
 function buildManifest(base: string): string {
   const manifest = {
     id: base,
-    name: 'Tipografi Sözlüğü',
-    short_name: 'Tipografi',
+    name: 'Tipografi Oyunu',
+    short_name: 'Tipografi Oyunu',
     description:
       'Türkçe tipografi terimlerini etkileşimli örneklerle öğreten, çevrimdışı çalışan mobil PWA.',
     lang: 'tr',

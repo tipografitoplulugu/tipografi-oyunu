@@ -1115,7 +1115,7 @@ async function main() {
     meta: {
       isDemo: false,
       version: '2.0.0',
-      title: 'Tipografi Sözlüğü: Temel Terimler',
+      title: 'Tipografi Oyunu: Temel Terimler',
       sourceNote: 'Türkçe Tipografi Topluluğu — sozluk.md dosyasından üretilmiştir.',
     },
     terms: finalized,
