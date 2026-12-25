@@ -13,6 +13,43 @@ interface QuizCardProps {
   onClose: () => void;
 }
 
+function describeVisualOption(option: VisualOption, idx: number): string {
+  switch (option.variant) {
+    case 'kerning-av': {
+      const px = option.kerningPx ?? -5;
+      return `Seçenek ${idx + 1}: A ve V harfleri arasında ${px > 0 ? `+${px}` : px} piksel uyumlama`;
+    }
+    case 'tracking-all': {
+      const px = option.trackingPx ?? 8;
+      return `Seçenek ${idx + 1}: Tüm harfler arasında ${px > 0 ? `+${px}` : px} piksel döşeme`;
+    }
+    case 'leading-tight':
+    case 'leading-open':
+      return `Seçenek ${idx + 1}: Satır aralığı ${option.leading ?? 1.35}`;
+    case 'weight-light':
+    case 'weight-heavy':
+      return `Seçenek ${idx + 1}: Yazı ağırlığı ${option.weight ?? 400}`;
+    case 'align-left':
+      return `Seçenek ${idx + 1}: Sola hizalı paragraf`;
+    case 'align-justify':
+      return `Seçenek ${idx + 1}: İki yana yaslı paragraf`;
+    case 'baseline-on':
+      return `Seçenek ${idx + 1}: Taban hattı çizgisi işaretli`;
+    case 'xheight-on':
+      return `Seçenek ${idx + 1}: x-yüksekliği çizgisi işaretli`;
+    case 'ascender-mark':
+      return `Seçenek ${idx + 1}: Çıkış bölgesi olan harf (${option.text ?? 'b'})`;
+    case 'descender-mark':
+      return `Seçenek ${idx + 1}: İniş bölgesi olan harf (${option.text ?? 'p'})`;
+    case 'em-dash':
+      return `Seçenek ${idx + 1}: Orta tire (–) kullanımı`;
+    case 'hyphen-dash':
+      return `Seçenek ${idx + 1}: Kısa tire (-) kullanımı`;
+    default:
+      return `Seçenek ${idx + 1}`;
+  }
+}
+
 function renderVisualSpecimen(
   question: VisualQuestion,
   option: VisualOption | null,
@@ -404,7 +441,7 @@ export function QuizCard({
                     type="button"
                     className={cls}
                     disabled={answered}
-                    aria-label={`${idx + 1}. görsel seçenek`}
+                    aria-label={describeVisualOption(opt, idx)}
                     onClick={() => onAnswer(opt.id)}
                   >
                     {renderVisualSpecimen(question, opt, answered && isCorrectOpt)}
@@ -418,12 +455,19 @@ export function QuizCard({
           </>
         )}
 
-        {answered && (
-          <div className="quiz-feedback" role="status">
-            <strong>{item.isCorrect ? 'Doğru yanıt' : 'Doğru yanıt bu değildi'}</strong>
-            {question.explanation}
-          </div>
-        )}
+        <div
+          className={`quiz-feedback-region ${answered ? 'is-visible' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {answered && (
+            <div className="quiz-feedback">
+              <strong>{item.isCorrect ? 'Doğru yanıt' : 'Doğru yanıt bu değildi'}</strong>
+              {question.explanation}
+            </div>
+          )}
+        </div>
 
         {answered && (
           <div className="quiz-footer">

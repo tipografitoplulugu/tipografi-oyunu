@@ -330,7 +330,7 @@ export function CardDeck({
             {mode === 'explore' ? (
               <>
                 <h2 className={`term-title ${isLongTitle ? 'long' : ''}`}>{term.name}</h2>
-                <p className="term-en">{term.en}</p>
+                <p className="term-en" lang="en">{term.en}</p>
               </>
             ) : (
               <>
@@ -368,7 +368,7 @@ export function CardDeck({
               {mode === 'study' ? 'YANIT' : term.category}
             </span>
             <h2 className={`term-title ${isLongTitle ? 'long' : ''}`}>{term.name}</h2>
-            <p className="term-en">{term.en}</p>
+            <p className="term-en" lang="en">{term.en}</p>
 
             <div className="back-body-wrap">
               <div
@@ -434,10 +434,10 @@ export function CardDeck({
           </div>
         </div>
 
-        <div className="swipe-stamp stamp-left" style={{ opacity: leftStampOpacity }}>
+        <div className="swipe-stamp stamp-left" aria-hidden="true" style={{ opacity: leftStampOpacity }}>
           TEKRAR ET
         </div>
-        <div className="swipe-stamp stamp-right" style={{ opacity: rightStampOpacity }}>
+        <div className="swipe-stamp stamp-right" aria-hidden="true" style={{ opacity: rightStampOpacity }}>
           BİLİYORUM
         </div>
       </article>

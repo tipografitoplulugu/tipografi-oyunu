@@ -61,6 +61,7 @@ export function createInitialSession(terms: Term[], today: string): SessionState
     activeQuiz: null,
     lastSessionDate: today,
     sessionInitialized: true,
+    swipeHintSeen: false,
   };
 }
 
@@ -218,6 +219,13 @@ export function restoreSessionState(
   const hasActiveQuiz = Boolean(
     persistedSession.activeQuiz && !persistedSession.activeQuiz.completed
   );
+  const hasHistory = Object.values(progressMap).some(
+    (p) => p.seen || p.selfStatus !== 'none' || p.nextReviewDate
+  );
+  const resolvedSwipeHintSeen =
+    persistedSession.swipeHintSeen !== undefined
+      ? Boolean(persistedSession.swipeHintSeen)
+      : hasHistory;
 
   if (hasActiveQuiz) {
     const quizDeck = cleanedDeck.length > 0 ? cleanedDeck : terms.map((t) => t.id);
@@ -229,6 +237,7 @@ export function restoreSessionState(
       deckIndex: safeIndex,
       currentTermId: quizDeck[safeIndex] ?? null,
       deckCompletedMessage: persistedSession.deckCompletedMessage ?? null,
+      swipeHintSeen: resolvedSwipeHintSeen,
       roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
         ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
         : [],
@@ -262,6 +271,7 @@ export function restoreSessionState(
         : null,
       savedMainDeck: persistedSession.savedMainDeck ?? null,
       returnToMainDeck: isCustomDeckActive ? null : persistedSession.returnToMainDeck ?? null,
+      swipeHintSeen: resolvedSwipeHintSeen,
       activeQuiz: null,
       lastSessionDate: todayKey,
       roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
@@ -284,6 +294,7 @@ export function restoreSessionState(
       : null,
     savedMainDeck: isCustomDeckActive ? persistedSession.savedMainDeck ?? null : null,
     returnToMainDeck: null,
+    swipeHintSeen: resolvedSwipeHintSeen,
     activeQuiz: null,
     lastSessionDate: todayKey,
     roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
@@ -404,6 +415,7 @@ export function applyCardEvaluation(
             usedQuestionIds: nextUsedIds,
             activeQuiz: quiz,
             lastSessionDate: todayKey,
+            swipeHintSeen: true,
           },
           // Mini test başladığında önceki değerlendirmeye ait geri alma kaydını geçersiz kıl
           undoSnapshot: null,
@@ -440,6 +452,7 @@ export function applyCardEvaluation(
           returnToMainDeck: nextReturnToMainDeck,
           roundEvaluatedIds: [],
           lastSessionDate: todayKey,
+          swipeHintSeen: true,
         },
         undoSnapshot: snapshot,
       },
@@ -477,6 +490,7 @@ export function applyCardEvaluation(
         returnToMainDeck: nextReturnToMainDeck,
         roundEvaluatedIds: nextRoundIds,
         lastSessionDate: todayKey,
+        swipeHintSeen: true,
       },
       undoSnapshot: snapshot,
     },
@@ -865,6 +879,17 @@ export function applyDayRollover(
   };
 }
 
+export function applyDismissSwipeHint(state: CoreAppState): CoreAppState {
+  if (state.session.swipeHintSeen) return state;
+  return {
+    ...state,
+    session: {
+      ...state.session,
+      swipeHintSeen: true,
+    },
+  };
+}
+
 export interface UseAppStateResult {
   ready: boolean;
   view: ViewId;
@@ -893,6 +918,8 @@ export interface UseAppStateResult {
   evaluatedUniqueCount: number;
   quizAccuracy: number | null;
   canUndo: boolean;
+  showSwipeHint: boolean;
+  dismissSwipeHint: () => void;
   toast: string | null;
   showToast: (msg: string) => void;
   detailTermId: string | null;
@@ -1103,8 +1130,16 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const toggleFlip = useCallback(() => {
     syncLiveTodayForAction();
+    if (!coreRef.current.session.swipeHintSeen) {
+      commitCore(applyDismissSwipeHint(coreRef.current));
+    }
     setIsFlipped((prev) => !prev);
-  }, [syncLiveTodayForAction]);
+  }, [commitCore, syncLiveTodayForAction]);
+
+  const dismissSwipeHint = useCallback(() => {
+    syncLiveTodayForAction();
+    commitCore(applyDismissSwipeHint(coreRef.current));
+  }, [commitCore, syncLiveTodayForAction]);
 
   const openDetail = useCallback(
     (termId: string) => {
@@ -1373,6 +1408,10 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     roundEvaluatedCount: session.roundEvaluatedIds.length,
     ...derived,
     canUndo: Boolean(undoSnapshot && !session.activeQuiz),
+    showSwipeHint: Boolean(
+      ready && !session.swipeHintSeen && !session.activeQuiz && !sessionCompleteMessage
+    ),
+    dismissSwipeHint,
     toast,
     showToast,
     detailTermId,

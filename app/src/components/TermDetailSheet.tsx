@@ -78,7 +78,7 @@ export function TermDetailSheet({
         <>
           <span className="category-tag">{term.category}</span>
           <h2>{term.name}</h2>
-          <p className="detail-en">{term.en}</p>
+          <p className="detail-en" lang="en">{term.en}</p>
 
           <div
             className={`detail-sample-box ${

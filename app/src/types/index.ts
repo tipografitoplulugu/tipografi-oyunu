@@ -296,6 +296,7 @@ export interface SessionState {
   activeQuiz: ActiveQuizState | null;
   lastSessionDate: string;
   sessionInitialized: boolean;
+  swipeHintSeen?: boolean;
 }
 
 export interface ContentValidationReport {

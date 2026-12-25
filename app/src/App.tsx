@@ -165,7 +165,11 @@ export default function App() {
             </span>
           </button>
 
-          <span className="header-title">Tipografi Oyunu</span>
+          {state.view === 'discover' ? (
+            <h1 className="header-title">Tipografi Oyunu</h1>
+          ) : (
+            <span className="header-title">Tipografi Oyunu</span>
+          )}
 
           <div className="header-actions">
             <a
@@ -173,7 +177,7 @@ export default function App() {
               href={DICTIONARY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Türkçe Tipografi Sözlüğü sitesini yeni sekmede aç"
+              aria-label="Sözlük — Türkçe Tipografi Sözlüğü (yeni sekmede açılır)"
             >
               <span>Sözlük</span>
               <IconArrowUpRight />
@@ -269,15 +273,24 @@ export default function App() {
                 />
               ) : null}
 
+              {!state.activeQuiz && state.showSwipeHint && (
+                <div className="swipe-hint-bar" role="note">
+                  <span>Sola kaydır: Tekrar et · Sağa kaydır: Biliyorum · Dokun: Çevir</span>
+                  <button type="button" onClick={state.dismissSwipeHint}>
+                    Tamam
+                  </button>
+                </div>
+              )}
+
               {!state.activeQuiz && (
                 <>
                   <div className="card-actions">
-                    <div className="card-action-slot small-action">
+                    <div className="card-action-slot small-action action-undo">
                       <div className="action-circle-wrap">
                         <button
                           type="button"
                           className="action-circle undo"
-                          aria-label="Son kaydırmayı geri al"
+                          aria-label="Geri al"
                           disabled={!state.canUndo || controlsDisabled}
                           onClick={() => {
                             if (pendingExitRef.current) return;
@@ -290,27 +303,27 @@ export default function App() {
                       <span>Geri al</span>
                     </div>
 
-                    <div className="card-action-slot">
+                    <div className="card-action-slot action-repeat">
                       <div className="action-circle-wrap">
                         <button
                           type="button"
                           className="action-circle repeat"
-                          aria-label="Tekrar etmek için sola sürükle"
+                          aria-label="Tekrar et"
                           disabled={!state.currentTerm || controlsDisabled}
                           onClick={() => triggerActionEvaluate('repeat')}
                         >
                           <IconArrowLeft />
                         </button>
                       </div>
-                      <span>tekrar etmek için sola sürükle</span>
+                      <span>Tekrar et</span>
                     </div>
 
-                    <div className="card-action-slot">
+                    <div className="card-action-slot action-flip">
                       <div className="action-circle-wrap">
                         <button
                           type="button"
                           className="action-circle flip"
-                          aria-label="Kartı çevirmek için dokun"
+                          aria-label="Çevir"
                           disabled={!state.currentTerm || controlsDisabled}
                           onClick={() => {
                             if (pendingExitRef.current) return;
@@ -320,30 +333,30 @@ export default function App() {
                           <IconFlip />
                         </button>
                       </div>
-                      <span>kartı çevirmek için dokun</span>
+                      <span>Çevir</span>
                     </div>
 
-                    <div className="card-action-slot">
+                    <div className="card-action-slot action-know">
                       <div className="action-circle-wrap">
                         <button
                           type="button"
                           className="action-circle know"
-                          aria-label="Biliyorsan sağa sürükle"
+                          aria-label="Biliyorum"
                           disabled={!state.currentTerm || controlsDisabled}
                           onClick={() => triggerActionEvaluate('know')}
                         >
                           <IconArrowRight />
                         </button>
                       </div>
-                      <span>biliyorsan sağa sürükle</span>
+                      <span>Biliyorum</span>
                     </div>
 
-                    <div className="card-action-slot small-action">
+                    <div className="card-action-slot small-action action-random">
                       <div className="action-circle-wrap">
                         <button
                           type="button"
                           className={`action-circle random ${diceRolling ? 'rolling' : ''}`}
-                          aria-label="Rastgele terim"
+                          aria-label="Rastgele"
                           disabled={controlsDisabled || Boolean(state.sessionCompleteMessage) || state.currentDeckTerms.length <= 1}
                           onClick={handleRandomClick}
                         >
@@ -457,11 +470,14 @@ export default function App() {
         </button>
       </nav>
 
-      {state.toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {state.toast}
-        </div>
-      )}
+      <div
+        className={`toast ${state.toast ? 'is-visible' : ''}`}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {state.toast ?? ''}
+      </div>
 
       {swUpdateFn && !state.activeQuiz && (
         <div className="sw-banner" role="status">
