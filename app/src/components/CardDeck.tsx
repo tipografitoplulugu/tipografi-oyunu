@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DeckMode, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
+import { hasDistinctNote as checkDistinctNote } from '../utils/termText';
 import { IconSave } from './Icons';
 import { SpecimenControl, SpecimenStage, type SpecimenState } from './specimens/SpecimenStage';
 
@@ -290,13 +291,7 @@ export function CardDeck({
   const isLongTitle = term.name.length > 14;
   const isDenseNote = term.note.length > 110;
   const trimmedDef = term.definition.trim();
-  const trimmedCard = term.card.trim();
-  const trimmedNote = term.note.trim();
-  const hasDistinctNote =
-    trimmedNote.length > 0 &&
-    trimmedNote !== trimmedDef &&
-    trimmedNote !== trimmedCard &&
-    !trimmedDef.includes(trimmedNote);
+  const hasDistinctNote = checkDistinctNote(term);
   const saved = Boolean(progress?.saved);
   const relatedTerms = term.related
     .map((id) => allTermsById[id])
