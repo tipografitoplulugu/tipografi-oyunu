@@ -13,40 +13,49 @@ interface QuizCardProps {
   onClose: () => void;
 }
 
-function describeVisualOption(option: VisualOption, idx: number): string {
+function describeVisualOption(
+  question: VisualQuestion,
+  option: VisualOption,
+  idx: number
+): string {
+  const prefix = option.text ? `${option.text} — ` : question.referenceText ? `${question.referenceText} — ` : `Seçenek ${idx + 1} — `;
   switch (option.variant) {
     case 'kerning-av': {
       const px = option.kerningPx ?? -5;
-      return `Seçenek ${idx + 1}: A ve V harfleri arasında ${px > 0 ? `+${px}` : px} piksel uyumlama`;
+      return `${prefix}A ve V harfleri arasında ${px > 0 ? `+${px}` : px} piksel uyumlama`;
     }
     case 'tracking-all': {
       const px = option.trackingPx ?? 8;
-      return `Seçenek ${idx + 1}: Tüm harfler arasında ${px > 0 ? `+${px}` : px} piksel döşeme`;
+      return `${prefix}Tüm harfler arasında ${px > 0 ? `+${px}` : px} piksel döşeme`;
     }
     case 'leading-tight':
-    case 'leading-open':
-      return `Seçenek ${idx + 1}: Satır aralığı ${option.leading ?? 1.35}`;
+    case 'leading-open': {
+      const linesPrefix = question.referenceLines?.length
+        ? `${question.referenceLines.join(' ')} — `
+        : prefix;
+      return `${linesPrefix}Satır aralığı ${option.leading ?? 1.35}`;
+    }
     case 'weight-light':
     case 'weight-heavy':
-      return `Seçenek ${idx + 1}: Yazı ağırlığı ${option.weight ?? 400}`;
+      return `${prefix}Yazı ağırlığı ${option.weight ?? 400}`;
     case 'align-left':
-      return `Seçenek ${idx + 1}: Sola hizalı paragraf`;
+      return `${prefix}Sola hizalı paragraf`;
     case 'align-justify':
-      return `Seçenek ${idx + 1}: İki yana yaslı paragraf`;
+      return `${prefix}İki yana yaslı paragraf`;
     case 'baseline-on':
-      return `Seçenek ${idx + 1}: Taban hattı çizgisi işaretli`;
+      return `${prefix}Taban hattı çizgisi işaretli`;
     case 'xheight-on':
-      return `Seçenek ${idx + 1}: x-yüksekliği çizgisi işaretli`;
+      return `${prefix}x-yüksekliği çizgisi işaretli`;
     case 'ascender-mark':
-      return `Seçenek ${idx + 1}: Çıkış bölgesi olan harf (${option.text ?? 'b'})`;
+      return `${option.text ?? 'b'} — Çıkış bölgesi işaretli`;
     case 'descender-mark':
-      return `Seçenek ${idx + 1}: İniş bölgesi olan harf (${option.text ?? 'p'})`;
+      return `${option.text ?? 'p'} — İniş bölgesi işaretli`;
     case 'em-dash':
-      return `Seçenek ${idx + 1}: Orta tire (–) kullanımı`;
+      return `2024–2026 — Orta tire (–) kullanımı`;
     case 'hyphen-dash':
-      return `Seçenek ${idx + 1}: Kısa tire (-) kullanımı`;
+      return `2024-2026 — Kısa tire (-) kullanımı`;
     default:
-      return `Seçenek ${idx + 1}`;
+      return `${prefix}Seçenek ${idx + 1}`;
   }
 }
 
@@ -449,19 +458,20 @@ export function QuizCard({
                   .join(' ');
 
                 return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={cls}
-                    disabled={answered}
-                    aria-label={describeVisualOption(opt, idx)}
-                    onClick={() => onAnswer(opt.id)}
-                  >
-                    {renderVisualSpecimen(question, opt, answered && isCorrectOpt)}
+                  <div key={opt.id} className="visual-option-item">
+                    <button
+                      type="button"
+                      className={cls}
+                      disabled={answered}
+                      aria-label={describeVisualOption(question, opt, idx)}
+                      onClick={() => onAnswer(opt.id)}
+                    >
+                      {renderVisualSpecimen(question, opt, answered && isCorrectOpt)}
+                    </button>
                     {answered && isCorrectOpt && (
                       <span className="visual-highlight-pill">{question.highlightLabel}</span>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>
