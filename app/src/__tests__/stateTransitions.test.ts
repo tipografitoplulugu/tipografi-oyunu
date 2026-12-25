@@ -425,3 +425,27 @@ describe('Gün değişimi ve expectedTermId kilidi (Faz 1 #3 ve #4)', () => {
     expect(res.next.session.currentTermId).toBe(content.terms[0].id);
   });
 });
+
+describe('Mini testte görülmemiş terim sızmaması ve kullanılmış havuz sıfırlaması (Faz 2 #7)', () => {
+  it('kullanılmış soru havuzu tükenince sıfırlanır ve görülmemiş terim sorulmaz', () => {
+    const today = '2026-12-23';
+    const fiveIds = content.terms.slice(0, 5).map((t) => t.id);
+    const exhaustedIds = [
+      ...content.questions.concept.filter((q) => fiveIds.includes(q.termId)).map((q) => q.id),
+      ...content.questions.visual.filter((q) => fiveIds.includes(q.termId)).map((q) => q.id),
+    ];
+
+    let state = makeInitialCore(today);
+    state.session.usedQuestionIds = [...exhaustedIds];
+
+    for (let i = 0; i < 5; i += 1) {
+      state = applyCardEvaluation(state, 'know', content, today, 1000 + i, () => 0.1).next;
+    }
+
+    expect(state.session.activeQuiz).not.toBeNull();
+    for (const item of state.session.activeQuiz!.items) {
+      expect(fiveIds).toContain(item.question.termId);
+    }
+    expect(state.session.usedQuestionIds.length).toBeLessThanOrEqual(2);
+  });
+});

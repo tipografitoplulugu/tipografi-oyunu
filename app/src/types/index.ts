@@ -160,6 +160,8 @@ export interface ConceptQuestion {
   prompt: string;
   /** İsteğe bağlı soru görseli (public/ altından göreli yol, ör. "quiz/ttt-soru-slab-serif.svg") */
   image?: string;
+  /** İçe aktarma sırasında otomatik üretilen soru */
+  isGenerated?: boolean;
   options: ConceptOption[];
   correctOptionId: string;
   explanation: string;
@@ -253,6 +255,8 @@ export interface ActiveQuizState {
   completed: boolean;
   skipped: boolean;
   createdAt: number;
+  /** Tüm uygun sorular kullanıldığı için usedQuestionIds sıfırlandıysa true */
+  usedQuestionIdsReset?: boolean;
 }
 
 export interface UndoSnapshot {

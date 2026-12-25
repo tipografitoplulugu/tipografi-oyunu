@@ -1,21 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { validateContent } from '../data/contentLoader';
+import { loadAppContent, validateContent } from '../data/contentLoader';
 import rawQuestions from '../data/questions.json';
 import rawTerms from '../data/terms.json';
 import type { QuestionPool, TermDataset } from '../types';
 import { buildMiniQuiz } from '../utils/quizEngine';
 
 describe('quizEngine', () => {
-  const content = validateContent(
+  const manualOnlyContent = validateContent(
     rawTerms as unknown as TermDataset,
     rawQuestions as unknown as QuestionPool
   );
 
   it('turdaki farklı iki terimden 1 kavram ve 1 görsel soru üretir', () => {
     const round = ['uyumlama', 'harf-dosemesi', 'satirlama', 'degisken-yazitipi', 'x-yuksekligi'];
-    const allIds = content.terms.map((t) => t.id);
+    const allIds = manualOnlyContent.terms.map((t) => t.id);
 
-    const quiz = buildMiniQuiz(round, allIds, content.questions, [], () => 0.2);
+    const quiz = buildMiniQuiz(
+      round,
+      allIds,
+      manualOnlyContent.questions,
+      [],
+      () => 0.2,
+      { seenTermIds: round, dueSeenTermIds: [] }
+    );
     expect(quiz).not.toBeNull();
     expect(quiz!.items).toHaveLength(2);
     expect(quiz!.items[0].question.kind).toBe('concept');
@@ -29,9 +36,92 @@ describe('quizEngine', () => {
     const quiz = buildMiniQuiz(
       ['vernakuler-tipografi', 'yazi-numunesi'],
       ['vernakuler-tipografi', 'yazi-numunesi'],
-      content.questions,
+      manualOnlyContent.questions,
       []
     );
     expect(quiz).toBeNull();
+  });
+
+  it('loadAppContent elle yazılmış ve üretilmiş soruları birleştirir; tüm 96 terimde soru bulunur (K3)', () => {
+    const merged = loadAppContent();
+    const conceptTermIds = new Set(merged.questions.concept.map((q) => q.termId));
+
+    expect(merged.terms).toHaveLength(96);
+    for (const term of merged.terms) {
+      expect(conceptTermIds.has(term.id), `Missing concept question for ${term.id}`).toBe(true);
+    }
+
+    // Elle yazılmış kavram soruları öncelikli ve silinmemiş olmalı
+    const manualConceptIds = new Set(rawQuestions.concept.map((q) => q.id));
+    for (const id of manualConceptIds) {
+      expect(merged.questions.concept.some((q) => q.id === id)).toBe(true);
+    }
+
+    // Üretilmiş sorularda çeldiriciler aynı kategoriden gelmeli ve terim adı maskelenmeli
+    const generated = merged.questions.concept.filter((q) => q.isGenerated);
+    expect(generated.length).toBeGreaterThan(0);
+    for (const q of generated) {
+      const term = merged.termsById[q.termId];
+      expect(term).toBeDefined();
+      expect(q.options).toHaveLength(4);
+      expect(q.prompt).not.toContain(term.name);
+      for (const opt of q.options) {
+        if (opt.id !== q.correctOptionId) {
+          const distractor = merged.terms.find((t) => t.name === opt.label);
+          expect(distractor, `Distractor not found for ${q.id}: ${opt.label}`).toBeDefined();
+          expect(distractor?.category).toBe(term.category);
+        }
+      }
+    }
+  });
+
+  it('50 denemede hiç görülmemiş terim sormaz ve en az 1 soruyu son 5 karttan seçer', () => {
+    const merged = loadAppContent();
+    const allIds = merged.terms.map((t) => t.id);
+    const seen = allIds.slice(0, 12);
+    const due = [seen[1], seen[2]];
+    const round = seen.slice(7, 12);
+    const seenSet = new Set(seen);
+
+    let seed = 42;
+    const rng = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 50; i += 1) {
+      const quiz = buildMiniQuiz(round, allIds, merged.questions, [], rng, {
+        seenTermIds: seen,
+        dueSeenTermIds: due,
+      });
+      expect(quiz).not.toBeNull();
+      expect(quiz!.items.length).toBeGreaterThanOrEqual(1);
+      for (const item of quiz!.items) {
+        expect(seenSet.has(item.question.termId), `Leaked unseen term ${item.question.termId}`).toBe(true);
+      }
+      expect(
+        quiz!.items.some((item) => round.includes(item.question.termId)),
+        'At least one question must come from the current round'
+      ).toBe(true);
+    }
+  });
+
+  it('kullanılmış soru havuzu tükenince usedQuestionIdsReset true döner', () => {
+    const merged = loadAppContent();
+    const round = ['uyumlama', 'harf-dosemesi', 'satirlama', 'degisken-yazitipi', 'x-yuksekligi'];
+    const allIds = merged.terms.map((t) => t.id);
+    const eligibleUsed = [
+      ...merged.questions.concept.filter((q) => round.includes(q.termId)).map((q) => q.id),
+      ...merged.questions.visual.filter((q) => round.includes(q.termId)).map((q) => q.id),
+    ];
+
+    const quiz = buildMiniQuiz(round, allIds, merged.questions, eligibleUsed, () => 0.3, {
+      seenTermIds: round,
+      dueSeenTermIds: [],
+    });
+
+    expect(quiz).not.toBeNull();
+    expect(quiz!.usedQuestionIdsReset).toBe(true);
+    expect(quiz!.items).toHaveLength(2);
   });
 });

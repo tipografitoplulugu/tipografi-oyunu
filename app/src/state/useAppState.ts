@@ -314,16 +314,27 @@ export function applyCardEvaluation(
   const nextTermId = session.currentDeckIds[nextIndex] ?? null;
 
   if (nextRoundIds.length >= ROUND_SIZE) {
+    const seenTermIds = Object.values(nextProgressMap)
+      .filter((p) => p.seen || p.selfStatus !== 'none')
+      .map((p) => p.termId);
+    const dueSeenTermIds = Object.values(nextProgressMap)
+      .filter((p) => (p.seen || p.selfStatus !== 'none') && isCardDue(p, todayKey))
+      .map((p) => p.termId);
+
     const quiz = buildMiniQuiz(
       nextRoundIds,
       session.currentDeckIds,
       content.questions,
       session.usedQuestionIds,
-      rng
+      rng,
+      { seenTermIds, dueSeenTermIds }
     );
 
     if (quiz) {
       const addedUsed = quiz.items.map((item) => item.question.id);
+      const nextUsedIds = quiz.usedQuestionIdsReset
+        ? Array.from(new Set(addedUsed))
+        : Array.from(new Set([...session.usedQuestionIds, ...addedUsed]));
       return {
         next: {
           progressMap: nextProgressMap,
@@ -334,7 +345,7 @@ export function applyCardEvaluation(
             currentTermId: nextTermId,
             deckCompletedMessage: completedMessage,
             roundEvaluatedIds: [],
-            usedQuestionIds: Array.from(new Set([...session.usedQuestionIds, ...addedUsed])),
+            usedQuestionIds: nextUsedIds,
             activeQuiz: quiz,
             lastSessionDate: todayKey,
           },

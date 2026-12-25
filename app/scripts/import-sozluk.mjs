@@ -9,6 +9,7 @@ const svgSourceDir = resolve(__dirname, '../../images-svg');
 const svgOutDir = resolve(__dirname, '../public/specimens');
 const quizSvgOutDir = resolve(__dirname, '../public/quiz');
 const questionsPath = resolve(__dirname, '../src/data/questions.json');
+const generatedQuestionsPath = resolve(__dirname, '../src/data/generated-questions.json');
 const outPath = resolve(__dirname, '../src/data/terms.json');
 
 const SVG_SLUG_ALIASES = {
@@ -805,6 +806,134 @@ function parseMarkdown(md) {
   return terms;
 }
 
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const SOFTENING_MAP = {
+  k: '[kKğĞ]',
+  K: '[kKğĞ]',
+  p: '[pPbB]',
+  P: '[pPbB]',
+  ç: '[çÇcC]',
+  Ç: '[çÇcC]',
+  t: '[tTdD]',
+  T: '[tTdD]',
+};
+
+function buildTurkishMaskRegex(candidate) {
+  const chars = Array.from(candidate);
+  const pattern = chars
+    .map((ch, idx) => {
+      if (idx === chars.length - 1 && chars.length >= 3 && SOFTENING_MAP[ch]) {
+        return SOFTENING_MAP[ch];
+      }
+      const upper = ch.toLocaleUpperCase('tr-TR');
+      const lower = ch.toLocaleLowerCase('tr-TR');
+      if (upper === lower) return escapeRegExp(ch);
+      return `[${escapeRegExp(lower)}${escapeRegExp(upper)}]`;
+    })
+    .join('');
+  return new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}[A-Za-zÇĞİÖŞÜçğıöşü]*`, 'gu');
+}
+
+function maskTermInPrompt(text, termName) {
+  const candidates = new Set();
+  const trimmed = termName.trim();
+  if (trimmed) candidates.add(trimmed);
+
+  const withoutParens = trimmed.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  if (withoutParens.length >= 2) candidates.add(withoutParens);
+
+  const parenMatch = trimmed.match(/\(([^)]+)\)/);
+  if (parenMatch && parenMatch[1].trim().length >= 3) {
+    candidates.add(parenMatch[1].trim());
+  }
+
+  // Çok sözcüklü adların en az 4 harfli anlamlı alt parçalarını da maskele (genel ek kelimeler hariç)
+  const STOP_PARTS = new Set(['harf', 'çizgi', 'alan', 'hattı', 'yazı', 'büyük', 'küçük']);
+  const words = withoutParens.split(/\s+/);
+  if (words.length > 1) {
+    for (const w of words) {
+      if (w.length >= 5 && !STOP_PARTS.has(w.toLocaleLowerCase('tr-TR'))) {
+        candidates.add(w);
+      }
+    }
+  }
+
+  let result = text;
+  const sorted = Array.from(candidates).sort((a, b) => b.length - a.length);
+  for (const candidate of sorted) {
+    const re = buildTurkishMaskRegex(candidate);
+    result = result.replace(re, (match) => {
+      const ml = match.toLocaleLowerCase('tr-TR');
+      const cl = candidate.toLocaleLowerCase('tr-TR');
+      // "yüz" maskelerken ilgisiz "yüzey" sözcüğünü bölme
+      if (cl === 'yüz' && ml.startsWith('yüzey')) return match;
+      return '____';
+    });
+  }
+  return result.replace(/(?:____\s+)+____/g, '____');
+}
+
+function hashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function generateMissingConceptQuestions(terms, manualConceptTermIds) {
+  const byCategory = new Map();
+  for (const term of terms) {
+    if (!byCategory.has(term.category)) byCategory.set(term.category, []);
+    byCategory.get(term.category).push(term);
+  }
+
+  const generated = [];
+  for (const term of terms) {
+    if (manualConceptTermIds.has(term.id)) continue;
+
+    const categoryPeers = (byCategory.get(term.category) || []).filter(
+      (peer) => peer.id !== term.id && peer.name !== term.name
+    );
+    const seed = hashString(term.id);
+    const distractors = [];
+    const seenNames = new Set([term.name]);
+    const sortedPeers = [...categoryPeers].sort(
+      (a, b) => hashString(`${term.id}:${a.id}`) - hashString(`${term.id}:${b.id}`)
+    );
+    for (const peer of sortedPeers) {
+      if (seenNames.has(peer.name)) continue;
+      seenNames.add(peer.name);
+      distractors.push(peer.name);
+      if (distractors.length >= 3) break;
+    }
+    if (distractors.length < 3) continue;
+
+    const maskedDef = maskTermInPrompt(term.card, term.name);
+    generated.push({
+      id: `q-gen-${term.id}`,
+      kind: 'concept',
+      termId: term.id,
+      isGenerated: true,
+      prompt: `Aşağıdaki tanım hangi tipografi terimine aittir? «${maskedDef}»`,
+      options: [
+        { id: 'a', label: term.name },
+        { id: 'b', label: distractors[(seed + 0) % 3] },
+        { id: 'c', label: distractors[(seed + 1) % 3] },
+        { id: 'd', label: distractors[(seed + 2) % 3] },
+      ],
+      correctOptionId: 'a',
+      explanation: term.card,
+    });
+  }
+
+  return generated;
+}
+
 async function main() {
   const md = await readFile(sozlukPath, 'utf8');
   const parsed = parseMarkdown(md);
@@ -819,9 +948,13 @@ async function main() {
 
   // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ ve (yalnızca aktif sorularda kullanılanları) public/quiz/ altına aktar
   const activeQuizImages = new Set();
+  const manualConceptTermIds = new Set();
   if (existsSync(questionsPath)) {
     const qRaw = JSON.parse(await readFile(questionsPath, 'utf8'));
     for (const q of qRaw.concept || []) {
+      if (typeof q.termId === 'string') {
+        manualConceptTermIds.add(q.termId);
+      }
       if (typeof q.image === 'string' && q.image.startsWith('quiz/')) {
         activeQuizImages.add(q.image.slice('quiz/'.length).toLowerCase());
       }
@@ -910,7 +1043,17 @@ async function main() {
   };
 
   await writeFile(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-  console.log(`Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG) aktarıldı -> ${outPath}`);
+
+  const generatedConcept = generateMissingConceptQuestions(finalized, manualConceptTermIds);
+  await writeFile(
+    generatedQuestionsPath,
+    `${JSON.stringify({ concept: generatedConcept }, null, 2)}\n`,
+    'utf8'
+  );
+
+  console.log(
+    `Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG, ${generatedConcept.length} otomatik soru) aktarıldı -> ${outPath}`
+  );
 }
 
 main().catch((err) => {
