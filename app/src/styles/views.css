@@ -206,6 +206,10 @@
   padding: 0;
 }
 
+.quiz-feedback-region {
+  flex-shrink: 0;
+}
+
 .quiz-feedback {
   margin-top: 14px;
   padding: 12px 14px;

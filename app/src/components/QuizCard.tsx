@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { ActiveQuizState, Term, VisualOption, VisualQuestion } from '../types';
 import { categoryColor } from '../utils/colors';
 import { measureFontMetrics } from '../utils/fontMetrics';
@@ -301,6 +301,19 @@ export function QuizCard({
   onStudyWrong,
   onClose,
 }: QuizCardProps) {
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const currentItem = !quiz.completed ? quiz.items[quiz.currentIndex] : null;
+  const currentAnswered = Boolean(currentItem?.selectedOptionId);
+  const currentQuestionId = currentItem?.question.id ?? '';
+
+  useEffect(() => {
+    if (!currentAnswered) return;
+    const raf = window.requestAnimationFrame(() => {
+      feedbackRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [currentAnswered, currentQuestionId]);
+
   if (quiz.completed) {
     const total = quiz.items.length;
     const correct = quiz.items.filter((i) => i.isCorrect).length;
@@ -456,6 +469,7 @@ export function QuizCard({
         )}
 
         <div
+          ref={feedbackRef}
           className={`quiz-feedback-region ${answered ? 'is-visible' : ''}`}
           role="status"
           aria-live="polite"

@@ -72,7 +72,7 @@
 }
 
 .bottom-mode-bar {
-  grid-row: 4;
+  grid-row: 5;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -198,12 +198,49 @@ main {
 
 .discover-view {
   display: grid;
-  grid-template-rows: 22px minmax(0, 1fr) 120px 46px;
+  grid-template-rows: 22px minmax(0, 1fr) auto 96px 46px;
   padding: 0 14px;
   overflow: visible;
-  gap: 4px;
+  gap: 0;
   min-height: 0;
   height: 100%;
+}
+
+.discover-view > .deck {
+  grid-row: 2;
+  margin-top: 4px;
+}
+
+.swipe-hint-bar {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  margin: 6px auto 0;
+  padding: 5px 8px 5px 12px;
+  border-radius: 14px;
+  background: #e2e5d9;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.swipe-hint-bar span {
+  text-align: center;
+}
+
+.swipe-hint-bar button {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  min-height: 26px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .discover-view.is-quiz {
@@ -1303,15 +1340,15 @@ main {
 
 /* Eylemler: 5 sütunlu simetrik grid, çok satırlı okunaklı etiketler */
 .card-actions {
-  grid-row: 3;
+  grid-row: 4;
   width: 100%;
   max-width: 440px;
-  margin: 0 auto;
+  margin: 4px auto 0;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 40px;
   gap: 6px;
   align-items: start;
-  padding: 12px 2px 2px;
+  padding: 8px 2px 2px;
   position: relative;
   z-index: 3;
 }
@@ -1474,25 +1511,35 @@ main {
   fill: currentColor;
 }
 
-/* Bildirim (toast) ve güncelleme bandı */
+/* Bildirim (toast) — üst çubuğun hemen altında, düğmeleri ve geri bildirimi örtmez */
 .toast {
   position: fixed;
-  bottom: calc(180px + env(safe-area-inset-bottom));
+  top: calc(62px + env(safe-area-inset-top));
+  bottom: auto;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -8px);
   z-index: 50;
-  background: rgba(37, 38, 32, 0.92);
+  background: rgba(37, 38, 32, 0.94);
   color: var(--paper);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 25px;
-  padding: 12px 17px;
+  padding: 9px 16px;
   font-size: 11px;
-  max-width: calc(100% - 40px);
+  max-width: calc(100% - 32px);
   width: max-content;
   text-align: center;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
   pointer-events: none;
-  animation: toast-in 0.25s var(--ease);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0s linear 0.2s;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0s linear 0s;
 }
 
 .sw-banner {
@@ -1533,7 +1580,7 @@ main {
   }
 
   .discover-view {
-    grid-template-rows: 24px minmax(0, 1fr) 124px 50px;
+    grid-template-rows: 24px minmax(0, 1fr) auto 100px 50px;
     padding: 0 20px;
   }
 
@@ -1631,8 +1678,12 @@ main {
   }
 
   .discover-view {
-    grid-template-rows: 20px minmax(0, 1fr) 104px 42px;
-    gap: 3px;
+    grid-template-rows: 20px minmax(0, 1fr) auto 90px 42px;
+    gap: 0;
+  }
+
+  .toast {
+    top: calc(52px + env(safe-area-inset-top));
   }
 
   .bottom-mode-bar {
@@ -1878,7 +1929,7 @@ main {
 
   .discover-view {
     padding: 0 10px;
-    grid-template-rows: 19px minmax(0, 1fr) 98px 40px;
+    grid-template-rows: 19px minmax(0, 1fr) auto 84px 40px;
   }
 
   .card-face {
@@ -1966,6 +2017,193 @@ main {
     min-height: 32px;
     font-size: 11px;
     padding: 5px 4px;
+  }
+}
+
+/* Kısa ve yatay ekranlar (844x390, 683x384 vb.) */
+@media (max-height: 500px) {
+  .shell {
+    height: calc(100dvh - 46px - env(safe-area-inset-bottom));
+  }
+
+  .header {
+    height: 44px;
+    min-height: 44px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    max-width: none;
+  }
+
+  main {
+    max-width: none;
+    overflow-y: auto;
+  }
+
+  .bottom-nav {
+    height: calc(46px + env(safe-area-inset-bottom));
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+    max-width: none;
+  }
+
+  .bottom-nav button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 36px;
+    padding: 2px 10px;
+  }
+
+  .toast {
+    top: calc(46px + env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .discover-view {
+    grid-template-columns: minmax(0, 1fr) 212px;
+    grid-template-rows: 20px auto minmax(244px, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 0 12px 6px;
+    height: 100%;
+  }
+
+  .discover-view.is-quiz {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 20px minmax(252px, 1fr) 8px;
+  }
+
+  .deck-topline {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .swipe-hint-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+    margin: 0;
+    padding: 3px 6px 3px 10px;
+  }
+
+  .discover-view > .deck {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    margin-top: 0;
+    max-width: none;
+    min-height: 244px;
+    height: 100%;
+  }
+
+  .discover-view.is-quiz > .deck {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 252px;
+  }
+
+  .card-face {
+    padding: 12px 16px 10px;
+  }
+
+  .specimen {
+    min-height: 82px;
+    margin: 0 -16px 6px;
+    padding: 0 16px;
+  }
+
+  .term-title {
+    font-size: 22px;
+    margin-bottom: 2px;
+  }
+
+  .term-title.long {
+    font-size: 19px;
+  }
+
+  .term-en {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .specimen-control {
+    padding-top: 6px;
+  }
+
+  .card-actions {
+    grid-column: 2;
+    grid-row: 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 8px 4px;
+    padding: 4px 0 0;
+    margin: 0;
+    align-self: center;
+    max-width: none;
+  }
+
+  .card-action-slot.action-repeat {
+    order: 1;
+  }
+
+  .card-action-slot.action-flip {
+    order: 2;
+  }
+
+  .card-action-slot.action-know {
+    order: 3;
+  }
+
+  .card-action-slot.action-undo {
+    order: 4;
+    grid-column: 1;
+  }
+
+  .card-action-slot.action-random {
+    order: 5;
+    grid-column: 3;
+  }
+
+  .action-circle-wrap {
+    height: 46px;
+  }
+
+  .action-circle,
+  .action-circle.flip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .small-action .action-circle {
+    width: 36px;
+    height: 36px;
+  }
+
+  .card-action-slot > span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .bottom-mode-bar {
+    grid-column: 2;
+    grid-row: 4;
+    padding: 2px 0 4px;
+    align-self: end;
+  }
+
+  .mode-switch {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 559px) {
+  .discover-view {
+    height: auto;
+    min-height: 100%;
+    padding-bottom: 12px;
+  }
+
+  .discover-view > .deck {
+    min-height: 280px;
   }
 }
 
