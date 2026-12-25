@@ -140,7 +140,7 @@
       "kind": "concept",
       "termId": "buyuk-harf",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çoklu harf büyüklükleri kullanılan dillerde harfin büyük hâline verilen ad. Majüskül.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çoklu harf ____ kullanılan dillerde harfin ____ hâline verilen ad. Majüskül.»",
       "options": [
         {
           "id": "a",
@@ -167,7 +167,7 @@
       "kind": "concept",
       "termId": "buyuk-harf-yuksekligi",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Taban hattından büyük harf hattına kadar olan dikey mesafe.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Taban hattından ____ harf hattına kadar olan dikey mesafe.»",
       "options": [
         {
           "id": "a",
@@ -869,7 +869,7 @@
       "kind": "concept",
       "termId": "inis-hatti",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıtipinde g, j, p, q ve y gibi inişe sahip küçük harflerin taban hattının altına inerek ulaştığı en alt noktayı belirleyen hayalî yatay çizgi.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıtipinde g, j, p, q ve y gibi ____ sahip küçük harflerin taban hattının altına inerek ulaştığı en alt noktayı belirleyen hayalî yatay çizgi.»",
       "options": [
         {
           "id": "a",
@@ -1058,7 +1058,7 @@
       "kind": "concept",
       "termId": "kisa-buyuk-harfler",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Standart büyük ____ daha kısa boyda tasarlanmış büyük ____.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Standart ____ harflerden daha ____ boyda tasarlanmış ____ harfler.»",
       "options": [
         {
           "id": "a",
@@ -1247,7 +1247,7 @@
       "kind": "concept",
       "termId": "kucuk-harf",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çoklu harf büyüklükleri kullanılan dillerde, harfin küçük hâline verilen ad. Minüskül.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çoklu harf büyüklükleri kullanılan dillerde, harfin ____ hâline verilen ad. Minüskül.»",
       "options": [
         {
           "id": "a",
@@ -1463,7 +1463,7 @@
       "kind": "concept",
       "termId": "sahte-egik",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Dik (roman) karakterlerin optik düzeltme yapılmadan, otomatik olarak ya da kullanıcı tarafından mekanik biçimde yana yatırılmasıyla oluşturulan yapay eğik biçim.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Dik (roman) karakterlerin optik düzeltme yapılmadan, otomatik olarak ya da kullanıcı tarafından mekanik biçimde yana yatırılmasıyla oluşturulan yapay ____ biçim.»",
       "options": [
         {
           "id": "a",
@@ -1571,7 +1571,7 @@
       "kind": "concept",
       "termId": "tek-katli-yapi",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Küçük a ve g harflerinde dikeyde tek bir kâse üzerine kurulu yalın harf yapısı.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Küçük a ve g harflerinde dikeyde ____ bir kâse üzerine kurulu yalın harf yapısı.»",
       "options": [
         {
           "id": "a",
@@ -1679,7 +1679,7 @@
       "kind": "concept",
       "termId": "ters-vurgu",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının tersine çevrilmesiyle ortaya çıkan ____ biçimi.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının ____ çevrilmesiyle ortaya çıkan ____ biçimi.»",
       "options": [
         {
           "id": "a",
@@ -2030,7 +2030,7 @@
       "kind": "concept",
       "termId": "yuz",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. Yazıyüzü.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. ____.»",
       "options": [
         {
           "id": "a",

@@ -13,7 +13,7 @@ Bu depo (`tipografitoplulugu/tipografi-oyunu`), 96 Türkçe tipografi terimini k
 2. **Üretilmiş dosyaları elle düzenleme:**
    - Üretilmiş (otomatik üzerine yazılan) dosyalar: `app/src/data/terms.json`, `app/src/data/generated-questions.json`, `app/public/specimens/`, `app/public/quiz/`.
    - İçerik değişikliklerini `sozluk.md`, `images-svg/` ve `app/scripts/import-sozluk.mjs` üzerinden yap, ardından `app` içinde `npm run sync-sozluk` çalıştır.
-   - `app/src/data/questions.json` elle yazılır ve düzenlenir.
+   - `app/src/data/questions.json` ve `app/src/data/mask-overrides.json` elle yazılır ve düzenlenir.
 3. **Veri ve geriye dönük uyumluluk:**
    - IndexedDB adını (`tipografi-sozlugu-db`) ve mağaza adlarını (`progress`, `meta`) değiştirme.
    - Yeni alanları isteğe bağlı (`?`) ekle.

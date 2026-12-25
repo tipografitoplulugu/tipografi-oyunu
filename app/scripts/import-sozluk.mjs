@@ -9,8 +9,11 @@ const svgSourceDir = resolve(__dirname, '../../images-svg');
 const svgOutDir = resolve(__dirname, '../public/specimens');
 const quizSvgOutDir = resolve(__dirname, '../public/quiz');
 const questionsPath = resolve(__dirname, '../src/data/questions.json');
+const maskOverridesPath = resolve(__dirname, '../src/data/mask-overrides.json');
 const generatedQuestionsPath = resolve(__dirname, '../src/data/generated-questions.json');
 const outPath = resolve(__dirname, '../src/data/terms.json');
+
+const STUDY_STRIP_OPACITY_LABELS = new Set(['optik-boyut', 'koyuluk']);
 
 const SVG_SLUG_ALIASES = {
   sans: 'sans-serif',
@@ -821,6 +824,42 @@ const SOFTENING_MAP = {
   T: '[tTdD]',
 };
 
+const MASK_GENERIC_PARTS = new Set([
+  'harf',
+  'harfler',
+  'harfi',
+  'hatti',
+  'hattı',
+  'cizgi',
+  'çizgi',
+  'yazi',
+  'yazı',
+  'alan',
+  'yapi',
+  'yapı',
+]);
+
+function normalizeTurkishMaskStems(part) {
+  const lower = part.toLocaleLowerCase('tr-TR');
+  const stems = new Set([lower]);
+  if (lower.endsWith('leri') || lower.endsWith('ları')) stems.add(lower.slice(0, -4));
+  if (lower.endsWith('ler') || lower.endsWith('lar')) stems.add(lower.slice(0, -3));
+  if (lower.endsWith('liği') || lower.endsWith('lığı')) {
+    stems.add(lower.slice(0, -4) + (lower.endsWith('liği') ? 'lik' : 'lık'));
+  }
+  if (lower.endsWith('si') || lower.endsWith('sı') || lower.endsWith('su') || lower.endsWith('sü')) {
+    const cut = lower.slice(0, -2);
+    if (cut.length >= 4) stems.add(cut);
+  }
+  if (
+    lower.length >= 5 &&
+    (lower.endsWith('i') || lower.endsWith('ı') || lower.endsWith('u') || lower.endsWith('ü'))
+  ) {
+    stems.add(lower.slice(0, -1));
+  }
+  return Array.from(stems).filter((s) => s.length >= 3);
+}
+
 function buildTurkishMaskRegex(candidate) {
   const chars = Array.from(candidate);
   const pattern = chars
@@ -834,10 +873,14 @@ function buildTurkishMaskRegex(candidate) {
       return `[${escapeRegExp(lower)}${escapeRegExp(upper)}]`;
     })
     .join('');
-  return new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}[A-Za-zÇĞİÖŞÜçğıöşü]*`, 'gu');
+  return new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}[A-Za-zÇĞİÖŞÜçğıöşü']*`, 'gu');
 }
 
-function maskTermInPrompt(text, termName) {
+function maskTermInPrompt(text, termName, termId = '', maskOverrides = {}) {
+  if (termId && typeof maskOverrides[termId] === 'string' && maskOverrides[termId].trim()) {
+    return maskOverrides[termId].trim();
+  }
+
   const candidates = new Set();
   const trimmed = termName.trim();
   if (trimmed) candidates.add(trimmed);
@@ -850,14 +893,19 @@ function maskTermInPrompt(text, termName) {
     candidates.add(parenMatch[1].trim());
   }
 
-  // Çok sözcüklü adların en az 4 harfli anlamlı alt parçalarını da maskele (genel ek kelimeler hariç)
-  const STOP_PARTS = new Set(['harf', 'çizgi', 'alan', 'hattı', 'yazı', 'büyük', 'küçük']);
-  const words = withoutParens.split(/\s+/);
-  if (words.length > 1) {
-    for (const w of words) {
-      if (w.length >= 5 && !STOP_PARTS.has(w.toLocaleLowerCase('tr-TR'))) {
-        candidates.add(w);
-      }
+  // Çok sözcüklü / tireli adların ayırt edici köklerini ve Türkçe ek çekimlerini de maskele
+  const parts = withoutParens
+    .split(/[\s-]+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 3);
+
+  for (const part of parts) {
+    const lower = part.toLocaleLowerCase('tr-TR');
+    if (parts.length > 1 && MASK_GENERIC_PARTS.has(lower)) continue;
+    if (termId === 'ana-hat' && (lower === 'ana' || lower === 'hat')) continue;
+    if (termId === 'taban-hatti-zemin' && lower === 'taban') continue;
+    for (const stem of normalizeTurkishMaskStems(part)) {
+      candidates.add(stem);
     }
   }
 
@@ -868,8 +916,15 @@ function maskTermInPrompt(text, termName) {
     result = result.replace(re, (match) => {
       const ml = match.toLocaleLowerCase('tr-TR');
       const cl = candidate.toLocaleLowerCase('tr-TR');
-      // "yüz" maskelerken ilgisiz "yüzey" sözcüğünü bölme
+      // İlgisiz sözcükleri koru
       if (cl === 'yüz' && ml.startsWith('yüzey')) return match;
+      if (cl === 'bağ' && ml.startsWith('bağımsız')) return match;
+      if (
+        termId === 'yazi' &&
+        (ml.startsWith('yazıyüz') || ml.startsWith('yazıtip') || ml.startsWith('yazıevi'))
+      ) {
+        return match;
+      }
       return '____';
     });
   }
@@ -913,7 +968,7 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds) {
     }
     if (distractors.length < 3) continue;
 
-    const maskedDef = maskTermInPrompt(term.card, term.name);
+    const maskedDef = term.maskedCard || maskTermInPrompt(term.card, term.name, term.id);
     generated.push({
       id: `q-gen-${term.id}`,
       kind: 'concept',
@@ -967,7 +1022,12 @@ async function main() {
     }
   }
 
+  const maskOverrides = existsSync(maskOverridesPath)
+    ? JSON.parse(await readFile(maskOverridesPath, 'utf8'))
+    : {};
+
   const svgById = new Map();
+  const studySvgById = new Map();
   let syncedQuizSvgCount = 0;
   if (existsSync(svgSourceDir)) {
     await rm(svgOutDir, { recursive: true, force: true });
@@ -987,6 +1047,15 @@ async function main() {
       const rawSlug = normalizeSlug(file.replace(/\.svg$/i, '').replace(/^ttt-sozluk-/, ''));
       const termId = SVG_SLUG_ALIASES[rawSlug] || rawSlug;
       svgById.set(termId, processSpecimenSvg(rawSvg));
+      if (STUDY_STRIP_OPACITY_LABELS.has(termId)) {
+        const strippedRaw = rawSvg.replace(/<path\b[^>]*\bopacity="0\.3"[^>]*\/>\s*/gi, '');
+        const processedStudy = processSpecimenSvg(strippedRaw);
+        const remainingPaths = (processedStudy.match(/<path\b/g) || []).length;
+        if (remainingPaths < 2) {
+          throw new Error(`${termId}-study.svg içinde yeterli glif yolu kalmadı (${remainingPaths})`);
+        }
+        studySvgById.set(termId, processedStudy);
+      }
     }
   }
 
@@ -1009,6 +1078,7 @@ async function main() {
       en: t.en,
       category: t.category,
       card: t.card,
+      maskedCard: maskTermInPrompt(t.card, t.name, t.id, maskOverrides),
       definition: t.definition,
       note: t.note,
       sample: t.sample,
@@ -1020,6 +1090,10 @@ async function main() {
       await writeFile(resolve(svgOutDir, `${t.id}.svg`), svgById.get(t.id), 'utf8');
       entry.svgSpecimen = `specimens/${t.id}.svg`;
       syncedSvgCount++;
+      if (studySvgById.has(t.id)) {
+        await writeFile(resolve(svgOutDir, `${t.id}-study.svg`), studySvgById.get(t.id), 'utf8');
+        entry.studySvgSpecimen = `specimens/${t.id}-study.svg`;
+      }
     }
 
     finalized.push(entry);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DeckMode, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
-import { hasDistinctNote as checkDistinctNote } from '../utils/termText';
+import { fallbackMaskTermName, hasDistinctNote as checkDistinctNote } from '../utils/termText';
 import { IconSave } from './Icons';
 import { SpecimenControl, SpecimenStage, type SpecimenState } from './specimens/SpecimenStage';
 
@@ -20,47 +20,6 @@ interface CardDeckProps {
 }
 
 const DOUBLE_TAP_GUARD_MS = 220;
-
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function turkishCaseInsensitivePattern(candidate: string): string {
-  return Array.from(candidate)
-    .map((ch) => {
-      const upper = ch.toLocaleUpperCase('tr');
-      const lower = ch.toLocaleLowerCase('tr');
-      if (upper === lower) return escapeRegExp(ch);
-      return `[${escapeRegExp(lower)}${escapeRegExp(upper)}]`;
-    })
-    .join('');
-}
-
-function maskTermName(text: string, termName: string): string {
-  const candidates = new Set<string>();
-  const trimmed = termName.trim();
-  if (trimmed) candidates.add(trimmed);
-
-  const withoutParens = trimmed.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
-  if (withoutParens && withoutParens.length >= 2) {
-    candidates.add(withoutParens);
-  }
-
-  const parenMatch = trimmed.match(/\(([^)]+)\)/);
-  if (parenMatch) {
-    const inside = parenMatch[1].trim();
-    if (inside.length >= 3) candidates.add(inside);
-  }
-
-  let result = text;
-  const sorted = Array.from(candidates).sort((a, b) => b.length - a.length);
-  for (const candidate of sorted) {
-    const pattern = turkishCaseInsensitivePattern(candidate);
-    const re = new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}`, 'gu');
-    result = result.replace(re, '____');
-  }
-  return result;
-}
 
 export function CardDeck({
   term,
@@ -385,7 +344,7 @@ export function CardDeck({
                       setStudyCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
                     }}
                   >
-                    {maskTermName(term.card, term.name)}
+                    {term.maskedCard ?? fallbackMaskTermName(term.card, term.name)}
                   </p>
                   {studyCanScrollDown && (
                     <div className="study-scroll-hint" aria-hidden="true">

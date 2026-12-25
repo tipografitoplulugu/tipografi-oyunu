@@ -128,10 +128,12 @@ export interface Term {
   en: string;
   category: Category;
   card: string;
+  maskedCard?: string;
   definition: string;
   note: string;
   sample: string;
   svgSpecimen?: string;
+  studySvgSpecimen?: string;
   interaction: InteractionConfig;
   related: string[];
 }

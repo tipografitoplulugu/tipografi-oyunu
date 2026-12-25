@@ -1,4 +1,4 @@
-import type { StaticSpecimenVariant, Term } from '../../types';
+import type { DeckMode, StaticSpecimenVariant, Term } from '../../types';
 import { SpecimenBaselineRow, SpecimenCapLine } from './SpecimenBaselineRow';
 
 const INK = '#252620';
@@ -54,9 +54,14 @@ export function getDetailSampleClass(variant?: StaticSpecimenVariant): string {
 interface TypographicSpecimenProps {
   term: Term;
   variant: StaticSpecimenVariant;
+  mode?: DeckMode;
 }
 
-export function TypographicSpecimen({ term, variant }: TypographicSpecimenProps) {
+export function TypographicSpecimen({
+  term,
+  variant,
+  mode = 'explore',
+}: TypographicSpecimenProps) {
   switch (variant) {
     case 'faux-italic':
       return (
@@ -661,9 +666,11 @@ export function TypographicSpecimen({ term, variant }: TypographicSpecimenProps)
             <line x1="252" y1="38" x2="252" y2="144" stroke={ACCENT} strokeWidth="2.2" />
             <line x1="244" y1="38" x2="260" y2="38" stroke={ACCENT} strokeWidth="2.2" />
             <line x1="244" y1="144" x2="260" y2="144" stroke={ACCENT} strokeWidth="2.2" />
-            <text x="266" y="96" fontFamily="var(--font-sans)" fontWeight="700" fontSize="16" fill={ACCENT}>
-              16pt
-            </text>
+            {mode === 'explore' && (
+              <text x="266" y="96" fontFamily="var(--font-sans)" fontWeight="700" fontSize="16" fill={ACCENT}>
+                16pt
+              </text>
+            )}
           </svg>
         </div>
       );
