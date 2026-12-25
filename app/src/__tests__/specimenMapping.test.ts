@@ -145,5 +145,13 @@ describe('specimen mapping regressions', () => {
         );
       }
     }
+
+    // clipPath içindeki transform'lu <rect>, bbox hesabını 0 0 kökenine çekmemeli
+    const glifSvg = SPECIMEN_SVGS['../../public/specimens/glif.svg'];
+    const viewBoxMatch = glifSvg.match(/viewBox="([^"]+)"/i);
+    expect(viewBoxMatch, 'glif.svg viewBox eksik').toBeTruthy();
+    const [vbX, vbY] = viewBoxMatch![1].trim().split(/\s+/).map(Number);
+    expect(vbX, 'glif.svg viewBox minX clipPath rect nedeniyle 0 olmamalı').toBeGreaterThan(100);
+    expect(vbY, 'glif.svg viewBox minY clipPath rect nedeniyle 0 olmamalı').toBeGreaterThan(20);
   });
 });

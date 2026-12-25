@@ -215,7 +215,9 @@ function computeSvgBBox(svg) {
     }
   }
 
-  const cleaned = withoutCanvas.replace(/<mask[\s\S]*?<\/mask>/gi, '');
+  const cleaned = withoutCanvas
+    .replace(/<mask[\s\S]*?<\/mask>/gi, '')
+    .replace(/<clipPath[\s\S]*?<\/clipPath>/gi, '');
 
   let minX = Infinity;
   let minY = Infinity;
