@@ -22,6 +22,7 @@ import {
   applyQuizOutcome,
   createEmptyProgress,
   isCardDue,
+  isCardUnseen,
   migrateLegacyProgressMap,
 } from '../utils/srs';
 
@@ -63,8 +64,9 @@ export function createInitialSession(terms: Term[], today: string): SessionState
 }
 
 /**
- * Yeni oturumda zamanı gelmiş (tekrar tarihi <= bugün) kartları deste başına önceliklendirir.
- * İlk kez açılışta "uyumlama" ilk sırada kalır.
+ * Yeni oturumda zamanı gelen tekrarlar ile görülmemiş terimleri 2 tekrara 1 yeni
+ * oranında karıştırır (K1); zamanı gelmemiş kartları sona bırakır.
+ * İlk kez açılışta varsayılan vitrin sırası korunur.
  */
 export function orderDeckWithDueFirst(
   terms: Term[],
@@ -77,16 +79,45 @@ export function orderDeckWithDueFirst(
   if (!hasAnyHistory) {
     return terms.map((t) => t.id);
   }
-  const due: string[] = [];
-  const rest: string[] = [];
-  for (const term of terms) {
-    if (isCardDue(progressMap[term.id], today)) {
-      due.push(term.id);
+
+  const dueEntries: Array<{ id: string; nextReviewDate: string; idx: number }> = [];
+  const unseen: string[] = [];
+  const upcoming: string[] = [];
+
+  terms.forEach((term, idx) => {
+    const p = progressMap[term.id];
+    if (isCardDue(p, today)) {
+      dueEntries.push({ id: term.id, nextReviewDate: p?.nextReviewDate ?? today, idx });
+    } else if (isCardUnseen(p)) {
+      unseen.push(term.id);
     } else {
-      rest.push(term.id);
+      upcoming.push(term.id);
+    }
+  });
+
+  dueEntries.sort((a, b) => {
+    if (a.nextReviewDate !== b.nextReviewDate) {
+      return a.nextReviewDate.localeCompare(b.nextReviewDate);
+    }
+    return a.idx - b.idx;
+  });
+
+  const due = dueEntries.map((entry) => entry.id);
+  const mixed: string[] = [];
+  let di = 0;
+  let ui = 0;
+  while (di < due.length || ui < unseen.length) {
+    for (let k = 0; k < 2 && di < due.length; k += 1) {
+      mixed.push(due[di]);
+      di += 1;
+    }
+    if (ui < unseen.length) {
+      mixed.push(unseen[ui]);
+      ui += 1;
     }
   }
-  return [...due, ...rest];
+
+  return [...mixed, ...upcoming];
 }
 
 function advanceDeckIndex(
@@ -167,19 +198,27 @@ export function restoreSessionState(
   }
 
   const isCustomDeckActive = Boolean(persistedSession.customDeckFilter && cleanedDeck.length > 0);
-  const baseDeck = isCustomDeckActive
-    ? cleanedDeck
-    : orderDeckWithDueFirst(terms, progressMap, todayKey);
   const isSameDay = persistedSession.lastSessionDate === todayKey;
 
   if (isSameDay) {
-    const resolvedIdx = savedTermId ? baseDeck.indexOf(savedTermId) : -1;
+    let sameDayDeck: string[];
+    if (isCustomDeckActive) {
+      sameDayDeck = cleanedDeck;
+    } else if (cleanedDeck.length > 0) {
+      const present = new Set(cleanedDeck);
+      const missingNew = terms.map((t) => t.id).filter((id) => !present.has(id));
+      sameDayDeck = [...cleanedDeck, ...missingNew];
+    } else {
+      sameDayDeck = orderDeckWithDueFirst(terms, progressMap, todayKey);
+    }
+
+    const resolvedIdx = savedTermId ? sameDayDeck.indexOf(savedTermId) : -1;
     const safeIndex = resolvedIdx >= 0 ? resolvedIdx : 0;
     return {
       ...persistedSession,
-      currentDeckIds: baseDeck,
+      currentDeckIds: sameDayDeck,
       deckIndex: safeIndex,
-      currentTermId: baseDeck[safeIndex] ?? null,
+      currentTermId: sameDayDeck[safeIndex] ?? null,
       deckCompletedMessage: isCustomDeckActive
         ? persistedSession.deckCompletedMessage ?? null
         : null,
@@ -191,7 +230,10 @@ export function restoreSessionState(
     };
   }
 
-  // Yeni gün: zamanı gelen tekrarlar önde, ilk uygun karttan başla
+  // Yeni gün: zamanı gelen tekrarlar ile görülmemiş terimler 2:1 karışır
+  const baseDeck = isCustomDeckActive
+    ? cleanedDeck
+    : orderDeckWithDueFirst(terms, progressMap, todayKey);
   return {
     ...persistedSession,
     currentDeckIds: baseDeck,
