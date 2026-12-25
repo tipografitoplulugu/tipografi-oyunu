@@ -391,3 +391,55 @@ test('#17 kısa ekranlarda (844x390 ve 683x384) kart ve kontroller görünür, t
   expect(fb.top).toBeGreaterThanOrEqual(0);
   expect(fb.bottom).toBeLessThanOrEqual(fb.vh + 2);
 });
+
+test('kart alt kenarı (.stack-back) ile buton satırı arasında yeterli boşluk bulunur', async ({
+  page,
+}) => {
+  const viewports = [
+    { width: 320, height: 568, minGap: 10 },
+    { width: 375, height: 667, minGap: 10 },
+    { width: 390, height: 844, minGap: 12 },
+    { width: 700, height: 960, minGap: 12 },
+  ];
+
+  await page.goto('/');
+  await page.waitForSelector('.term-card');
+  await seedDb(page, {
+    currentDeckIds: allIds,
+    deckIndex: 0,
+    currentTermId: allIds[0],
+    deckCompletedMessage: null,
+    customDeckFilter: null,
+    mode: 'explore',
+    roundEvaluatedIds: [],
+    usedQuestionIds: [],
+    activeQuiz: null,
+    lastSessionDate: todayKey(),
+    sessionInitialized: true,
+    swipeHintSeen: true,
+  });
+
+  for (const vp of viewports) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.reload();
+    await page.waitForSelector('.term-card');
+    await page.waitForTimeout(150);
+
+    const metrics = await page.evaluate(() => {
+      const stack = document.querySelector('.stack-back')!.getBoundingClientRect();
+      const knowBtn = document.querySelector('.card-actions .action-circle.know')!.getBoundingClientRect();
+      const actions = document.querySelector('.card-actions')!.getBoundingClientRect();
+      return {
+        stackBottom: stack.bottom,
+        btnTop: knowBtn.top,
+        actionsTop: actions.top,
+        gap: knowBtn.top - stack.bottom,
+      };
+    });
+
+    expect(
+      metrics.gap,
+      `${vp.width}x${vp.height} .stack-back alt kenarı (${metrics.stackBottom.toFixed(1)}) ile .action-circle.know üst kenarı (${metrics.btnTop.toFixed(1)}) arası boşluk yetersiz: ${metrics.gap.toFixed(1)}px`
+    ).toBeGreaterThanOrEqual(vp.minGap);
+  }
+});
