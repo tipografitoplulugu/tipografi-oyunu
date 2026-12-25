@@ -7,24 +7,32 @@ interface MockResponse {
   ok: boolean;
   status: number;
   type: string;
+  vary?: string;
   clone(): MockResponse;
 }
 
-function makeResponse(url: string, body: string, ok = true, status = 200): MockResponse {
+function makeResponse(
+  url: string,
+  body: string,
+  ok = true,
+  status = 200,
+  vary?: string
+): MockResponse {
   return {
     url,
     body,
     ok,
     status,
     type: 'basic',
+    vary,
     clone() {
-      return makeResponse(this.url, this.body, this.ok, this.status);
+      return makeResponse(this.url, this.body, this.ok, this.status, this.vary);
     },
   };
 }
 
 function createCacheStorage() {
-  const store = new Map<string, Map<string, MockResponse>>();
+  const store = new Map<string, Map<string, { res: MockResponse; origin?: string }>>();
   return {
     store,
     async open(name: string) {
@@ -34,17 +42,31 @@ function createCacheStorage() {
         store.set(name, bucket);
       }
       return {
-        async put(req: string | { url: string }, res: MockResponse) {
+        async put(req: string | { url: string; headers?: { origin?: string } }, res: MockResponse) {
           const key = typeof req === 'string' ? req : req.url;
-          bucket!.set(key, res.clone());
+          const origin = typeof req === 'string' ? undefined : req.headers?.origin;
+          bucket!.set(key, { res: res.clone(), origin });
         },
-        async match(req: string | { url: string }, options?: { ignoreSearch?: boolean }) {
+        async match(
+          req: string | { url: string; headers?: { origin?: string } },
+          options?: { ignoreSearch?: boolean; ignoreVary?: boolean }
+        ) {
           const rawKey = typeof req === 'string' ? req : req.url;
-          if (bucket!.has(rawKey)) return bucket!.get(rawKey)!.clone();
+          const reqOrigin = typeof req === 'string' ? undefined : req.headers?.origin;
+          const matchesVary = (entry: { res: MockResponse; origin?: string }) => {
+            if (options?.ignoreVary) return true;
+            if (entry.res.vary?.toLowerCase() === 'origin') {
+              return entry.origin === reqOrigin;
+            }
+            return true;
+          };
+
+          const exact = bucket!.get(rawKey);
+          if (exact && matchesVary(exact)) return exact.res.clone();
           if (options?.ignoreSearch) {
             const cleanKey = rawKey.split('?')[0];
             for (const [k, v] of bucket!.entries()) {
-              if (k.split('?')[0] === cleanKey) return v.clone();
+              if (k.split('?')[0] === cleanKey && matchesVary(v)) return v.res.clone();
             }
           }
           return undefined;
@@ -138,10 +160,14 @@ function instantiateSW(options: {
     async sendMessage(data: unknown) {
       listeners.get('message')?.({ data });
     },
-    async fetch(url: string, mode = 'cors'): Promise<MockResponse | undefined> {
+    async fetch(
+      url: string,
+      mode = 'cors',
+      headers?: { origin?: string }
+    ): Promise<MockResponse | undefined> {
       let result: Promise<MockResponse> | undefined;
       listeners.get('fetch')?.({
-        request: { url, method: 'GET', mode },
+        request: { url, method: 'GET', mode, headers },
         respondWith: (p: Promise<MockResponse>) => {
           result = p;
         },
@@ -272,5 +298,100 @@ describe('Service Worker atomik sürüm güncellemesi (Hata 1)', () => {
     const bJs = await swB.fetch(`${BASE}assets/app-B.js`);
     expect(bHtml?.body).toContain('app-B.js');
     expect(bJs?.body).toBe('console.log("B")');
+  });
+
+  it('paralel önbellekleme yapar ve tek bir dosya başarısız olursa yeni önbelleği siler (Faz 5 #18)', async () => {
+    const urls = Array.from({ length: 20 }, (_, i) => `assets/file-${i}.svg`);
+    const caches = createCacheStorage();
+    let maxInFlight = 0;
+    let inFlight = 0;
+
+    const swFast = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vfast',
+      precacheUrls: urls,
+      caches,
+      hasActiveWorker: false,
+      fetchImpl: async (req) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 40));
+        inFlight -= 1;
+        return makeResponse(req.url, '<svg/>');
+      },
+    });
+
+    const start = Date.now();
+    await swFast.install();
+    const elapsed = Date.now() - start;
+
+    expect(maxInFlight).toBeGreaterThanOrEqual(4);
+    expect(maxInFlight).toBeLessThanOrEqual(6);
+    expect(elapsed).toBeLessThan(350);
+
+    // Tek dosya 404 verirse tüm yeni önbellek silinmeli
+    const cachesFail = createCacheStorage();
+    const swPartialFail = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vpartial',
+      precacheUrls: urls,
+      caches: cachesFail,
+      hasActiveWorker: true,
+      fetchImpl: async (req) => {
+        if (req.url.endsWith('file-7.svg')) {
+          return makeResponse(req.url, 'missing', false, 404);
+        }
+        return makeResponse(req.url, '<svg/>');
+      },
+    });
+
+    await expect(swPartialFail.install()).rejects.toThrow();
+    expect(await cachesFail.keys()).toEqual([]);
+  });
+
+  it('Vary: Origin başlığıyla önbelleğe alınan varlıkları Origin başlığı taşıyan crossorigin istekle eşleştirir (ignoreVary)', async () => {
+    const caches = createCacheStorage();
+    const sw = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vvary',
+      precacheUrls: ['index.html', 'assets/app.js', 'assets/app.css'],
+      caches,
+      hasActiveWorker: false,
+      fetchImpl: async (req) => {
+        if (req.url.endsWith('index.html')) {
+          return makeResponse(req.url, '<html>ok</html>', true, 200, 'Origin');
+        }
+        if (req.url.endsWith('app.js')) {
+          return makeResponse(req.url, 'console.log("ok")', true, 200, 'Origin');
+        }
+        if (req.url.endsWith('app.css')) {
+          return makeResponse(req.url, 'body{}', true, 200, 'Origin');
+        }
+        throw new Error(`Beklenmeyen ağ isteği (çevrimdışı): ${req.url}`);
+      },
+    });
+
+    await sw.install();
+    await sw.activate();
+
+    // Çevrimdışı yenilemede vite'ın crossorigin etiketleri Origin başlığı gönderir
+    const swOffline = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vvary',
+      precacheUrls: ['index.html', 'assets/app.js', 'assets/app.css'],
+      caches,
+      hasActiveWorker: true,
+      fetchImpl: async (req) => {
+        throw new Error(`Çevrimdışı ağ isteği yapılmamalı: ${req.url}`);
+      },
+    });
+
+    const htmlRes = await swOffline.fetch(BASE, 'navigate', { origin: 'https://example.github.io' });
+    const jsRes = await swOffline.fetch(`${BASE}assets/app.js`, 'cors', {
+      origin: 'https://example.github.io',
+    });
+    const cssRes = await swOffline.fetch(`${BASE}assets/app.css`, 'cors', {
+      origin: 'https://example.github.io',
+    });
+
+    expect(htmlRes?.body).toBe('<html>ok</html>');
+    expect(jsRes?.body).toBe('console.log("ok")');
+    expect(cssRes?.body).toBe('body{}');
   });
 });

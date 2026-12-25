@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { ActiveQuizState, Term, VisualOption, VisualQuestion } from '../types';
 import { categoryColor } from '../utils/colors';
 import { measureFontMetrics } from '../utils/fontMetrics';
@@ -13,6 +13,52 @@ interface QuizCardProps {
   onClose: () => void;
 }
 
+function describeVisualOption(
+  question: VisualQuestion,
+  option: VisualOption,
+  idx: number
+): string {
+  const prefix = option.text ? `${option.text} — ` : question.referenceText ? `${question.referenceText} — ` : `Seçenek ${idx + 1} — `;
+  switch (option.variant) {
+    case 'kerning-av': {
+      const px = option.kerningPx ?? -5;
+      return `${prefix}A ve V harfleri arasında ${px > 0 ? `+${px}` : px} piksel uyumlama`;
+    }
+    case 'tracking-all': {
+      const px = option.trackingPx ?? 8;
+      return `${prefix}Tüm harfler arasında ${px > 0 ? `+${px}` : px} piksel döşeme`;
+    }
+    case 'leading-tight':
+    case 'leading-open': {
+      const linesPrefix = question.referenceLines?.length
+        ? `${question.referenceLines.join(' ')} — `
+        : prefix;
+      return `${linesPrefix}Satır aralığı ${option.leading ?? 1.35}`;
+    }
+    case 'weight-light':
+    case 'weight-heavy':
+      return `${prefix}Yazı ağırlığı ${option.weight ?? 400}`;
+    case 'align-left':
+      return `${prefix}Sola hizalı paragraf`;
+    case 'align-justify':
+      return `${prefix}İki yana yaslı paragraf`;
+    case 'baseline-on':
+      return `${prefix}Taban hattı çizgisi işaretli`;
+    case 'xheight-on':
+      return `${prefix}x-yüksekliği çizgisi işaretli`;
+    case 'ascender-mark':
+      return `${option.text ?? 'b'} — Çıkış bölgesi işaretli`;
+    case 'descender-mark':
+      return `${option.text ?? 'p'} — İniş bölgesi işaretli`;
+    case 'em-dash':
+      return `2024–2026 — Orta tire (–) kullanımı`;
+    case 'hyphen-dash':
+      return `2024-2026 — Kısa tire (-) kullanımı`;
+    default:
+      return `${prefix}Seçenek ${idx + 1}`;
+  }
+}
+
 function renderVisualSpecimen(
   question: VisualQuestion,
   option: VisualOption | null,
@@ -21,44 +67,59 @@ function renderVisualSpecimen(
   const variant = option?.variant;
   const text = question.referenceText;
 
-  // TAVAN / kerning vs tracking görsel karşılaştırma
+  // TAVAN / kerning vs tracking görsel karşılaştırma (yazı tipinin kendi kern tablosunu koru)
   if (
     variant === 'kerning-av' ||
     variant === 'tracking-all' ||
     (!option && (question.termId === 'harf-dosemesi' || question.termId === 'uyumlama'))
   ) {
-    const chars = Array.from(text);
-    const trackingPx = variant === 'tracking-all' ? option?.trackingPx ?? 8 : 0;
-    const kerningPx = variant === 'kerning-av' ? option?.kerningPx ?? -5 : 0;
+    if (variant === 'tracking-all') {
+      const trackingPx = option?.trackingPx ?? 8;
+      return (
+        <span
+          className={`visual-specimen-word ${showHighlight ? 'visual-gap-mark' : ''}`}
+          style={{
+            letterSpacing: `${trackingPx}px`,
+          }}
+        >
+          {text}
+        </span>
+      );
+    }
 
-    return (
-      <span
-        className="visual-specimen-word"
-        style={{
-          letterSpacing: `${trackingPx}px`,
-        }}
-      >
-        {chars.map((ch, idx) => {
-          const isAVPair =
-            variant === 'kerning-av' &&
-            idx < chars.length - 1 &&
-            ch === 'A' &&
-            chars[idx + 1] === 'V';
-          const highlightPair = showHighlight && isAVPair;
-          const highlightAll = showHighlight && variant === 'tracking-all' && idx < chars.length - 1;
+    if (variant === 'kerning-av') {
+      const kerningPx = option?.kerningPx ?? -5;
+      const avIdx = text.indexOf('AV');
+      const splitIdx = avIdx >= 0 ? avIdx + 1 : 1;
+      const before = text.slice(0, splitIdx);
+      const after = text.slice(splitIdx);
+      return (
+        <span className="visual-specimen-word">
+          {showHighlight && avIdx >= 0 ? (
+            <>
+              {text.slice(0, avIdx)}
+              <span className="visual-gap-mark">A</span>
+              <span
+                className="visual-gap-mark"
+                style={{ position: 'relative', left: `${kerningPx}px` }}
+              >
+                V
+              </span>
+              <span style={{ position: 'relative', left: `${kerningPx}px` }}>
+                {text.slice(avIdx + 2)}
+              </span>
+            </>
+          ) : (
+            <>
+              {before}
+              <span style={{ position: 'relative', left: `${kerningPx}px` }}>{after}</span>
+            </>
+          )}
+        </span>
+      );
+    }
 
-          return (
-            <span
-              key={idx}
-              className={highlightPair || highlightAll ? 'visual-gap-mark' : undefined}
-              style={isAVPair ? { marginRight: `${kerningPx}px` } : undefined}
-            >
-              {ch}
-            </span>
-          );
-        })}
-      </span>
-    );
+    return <span className="visual-specimen-word">{text}</span>;
   }
 
   // Satırlama karşılaştırma
@@ -249,6 +310,19 @@ export function QuizCard({
   onStudyWrong,
   onClose,
 }: QuizCardProps) {
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const currentItem = !quiz.completed ? quiz.items[quiz.currentIndex] : null;
+  const currentAnswered = Boolean(currentItem?.selectedOptionId);
+  const currentQuestionId = currentItem?.question.id ?? '';
+
+  useEffect(() => {
+    if (!currentAnswered) return;
+    const raf = window.requestAnimationFrame(() => {
+      feedbackRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [currentAnswered, currentQuestionId]);
+
   if (quiz.completed) {
     const total = quiz.items.length;
     const correct = quiz.items.filter((i) => i.isCorrect).length;
@@ -384,31 +458,40 @@ export function QuizCard({
                   .join(' ');
 
                 return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={cls}
-                    disabled={answered}
-                    aria-label={`${idx + 1}. görsel seçenek`}
-                    onClick={() => onAnswer(opt.id)}
-                  >
-                    {renderVisualSpecimen(question, opt, answered && isCorrectOpt)}
+                  <div key={opt.id} className="visual-option-item">
+                    <button
+                      type="button"
+                      className={cls}
+                      disabled={answered}
+                      aria-label={describeVisualOption(question, opt, idx)}
+                      onClick={() => onAnswer(opt.id)}
+                    >
+                      {renderVisualSpecimen(question, opt, answered && isCorrectOpt)}
+                    </button>
                     {answered && isCorrectOpt && (
                       <span className="visual-highlight-pill">{question.highlightLabel}</span>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>
           </>
         )}
 
-        {answered && (
-          <div className="quiz-feedback" role="status">
-            <strong>{item.isCorrect ? 'Doğru yanıt' : 'Doğru yanıt bu değildi'}</strong>
-            {question.explanation}
-          </div>
-        )}
+        <div
+          ref={feedbackRef}
+          className={`quiz-feedback-region ${answered ? 'is-visible' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {answered && (
+            <div className="quiz-feedback">
+              <strong>{item.isCorrect ? 'Doğru yanıt' : 'Doğru yanıt bu değildi'}</strong>
+              {question.explanation}
+            </div>
+          )}
+        </div>
 
         {answered && (
           <div className="quiz-footer">

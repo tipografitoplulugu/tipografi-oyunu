@@ -1,0 +1,393 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import type { QuestionPool, TermDataset } from '../src/types';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rawTerms = JSON.parse(readFileSync(resolve(__dirname, '../src/data/terms.json'), 'utf8')) as TermDataset;
+const rawQuestions = JSON.parse(readFileSync(resolve(__dirname, '../src/data/questions.json'), 'utf8')) as QuestionPool;
+
+const allIds = rawTerms.terms.map((t) => t.id);
+const tavanQ = rawQuestions.visual.find((q) => q.id === 'q-v-uyumlama-tavan')!;
+const conceptQ = rawQuestions.concept[0];
+
+function todayKey(): string {
+  const now = new Date();
+  return (
+    now.getFullYear() +
+    '-' +
+    String(now.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(now.getDate()).padStart(2, '0')
+  );
+}
+
+async function seedDb(
+  page: Page,
+  session: Record<string, unknown>,
+  progressItems: Array<Record<string, unknown>> = []
+) {
+  await page.evaluate(
+    async ({ s, items }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('tipografi-sozlugu-db', 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains('progress')) {
+            d.createObjectStore('progress', { keyPath: 'termId' });
+          }
+          if (!d.objectStoreNames.contains('meta')) {
+            d.createObjectStore('meta');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(['meta', 'progress'], 'readwrite');
+        tx.objectStore('meta').put(s, 'session');
+        for (const item of items) tx.objectStore('progress').put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    },
+    { s: session, items: progressItems }
+  );
+}
+
+async function assertMinFontSize11(page: Page, label: string) {
+  const small = await page.evaluate(() => {
+    const issues: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      if (!node.textContent?.trim()) continue;
+      const el = node.parentElement;
+      if (!el) continue;
+      if (el.closest('.sr-only, .sample-cap-anchor, [aria-hidden="true"]')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || Number(cs.opacity) === 0 || cs.display === 'none') continue;
+      const fs = parseFloat(cs.fontSize);
+      if (fs < 10.9) {
+        issues.push(`${el.tagName}.${el.className}: ${fs}px ("${node.textContent.trim().slice(0, 24)}")`);
+      }
+    }
+    return Array.from(new Set(issues));
+  });
+  expect(small, `11px altı metin (${label}): ${small.join(', ')}`).toEqual([]);
+}
+
+function rectsOverlap(
+  a: { left: number; top: number; right: number; bottom: number },
+  b: { left: number; top: number; right: number; bottom: number }
+): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve Quiz ekranlarında ihlal bildirmez', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForSelector('.term-card');
+
+  const categorySamples: Array<[string, string]> = [
+    ['uyumlama', 'Dizgi'],
+    ['x-yuksekligi', 'Anatomi'],
+    ['degisken-yazitipi', 'Yazı tasarımı'],
+    ['orta-tire', 'Noktalama'],
+  ];
+
+  for (const [termId, cat] of categorySamples) {
+    await seedDb(
+      page,
+      {
+        currentDeckIds: allIds,
+        deckIndex: allIds.indexOf(termId),
+        currentTermId: termId,
+        deckCompletedMessage: null,
+        customDeckFilter: null,
+        mode: 'explore',
+        roundEvaluatedIds: [],
+        usedQuestionIds: [],
+        activeQuiz: null,
+        lastSessionDate: todayKey(),
+        sessionInitialized: true,
+        swipeHintSeen: true,
+      },
+      [
+        {
+          termId: 'uyumlama',
+          saved: true,
+          selfStatus: 'know',
+          seen: true,
+          discoveryXpAwarded: true,
+          verifiedCorrectCount: 0,
+          verifiedWrongCount: 0,
+          isVerifiedMastered: false,
+          srsStage: 1,
+          updatedAt: Date.now(),
+        },
+      ]
+    );
+    await page.reload();
+    await page.waitForSelector('.term-card');
+    await page.waitForTimeout(150);
+
+    // Ön yüz (Keşfet)
+    const frontAxe = await new AxeBuilder({ page }).analyze();
+    expect(frontAxe.violations, `${cat} ön yüz`).toEqual([]);
+    await assertMinFontSize11(page, `${cat} ön yüz`);
+
+    // Arka yüz
+    await page.locator('.action-circle.flip').click();
+    await page.waitForTimeout(300);
+    const backAxe = await new AxeBuilder({ page }).analyze();
+    expect(backAxe.violations, `${cat} arka yüz`).toEqual([]);
+    await assertMinFontSize11(page, `${cat} arka yüz`);
+
+    // Hatırla modu
+    await page.getByRole('button', { name: 'Hatırla', exact: true }).click();
+    await page.waitForTimeout(150);
+    const studyAxe = await new AxeBuilder({ page }).analyze();
+    expect(studyAxe.violations, `${cat} Hatırla`).toEqual([]);
+    await assertMinFontSize11(page, `${cat} Hatırla`);
+  }
+
+  // Destem + Detay paneli
+  await page.locator('nav.bottom-nav button').nth(1).click();
+  await page.waitForSelector('.tile-main');
+  await page.waitForTimeout(380);
+  const colAxe = await new AxeBuilder({ page }).analyze();
+  expect(colAxe.violations, 'Destem').toEqual([]);
+  await assertMinFontSize11(page, 'Destem');
+
+  await page.locator('.tile-main').first().click();
+  await page.waitForSelector('dialog.detail-sheet[open]');
+  await page.waitForTimeout(380);
+  const detailAxe = await new AxeBuilder({ page }).analyze();
+  expect(detailAxe.violations, 'TermDetailSheet').toEqual([]);
+  await assertMinFontSize11(page, 'TermDetailSheet');
+  await page.locator('.sheet-close').click();
+
+  // Çetele
+  await page.locator('nav.bottom-nav button').nth(2).click();
+  await page.waitForSelector('.daily-goal-card');
+  await page.waitForTimeout(380);
+  const progAxe = await new AxeBuilder({ page }).analyze();
+  expect(progAxe.violations, 'Çetele').toEqual([]);
+  await assertMinFontSize11(page, 'Çetele');
+
+  // Mini test (kavram + görsel)
+  for (const [label, q] of [
+    ['Quiz kavram', conceptQ],
+    ['Quiz görsel', tavanQ],
+  ] as const) {
+    await seedDb(page, {
+      currentDeckIds: allIds,
+      deckIndex: 0,
+      currentTermId: allIds[0],
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      mode: 'explore',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: {
+        id: `quiz-axe-${q.id}`,
+        items: [{ question: q }],
+        currentIndex: 0,
+        completed: false,
+        skipped: false,
+        createdAt: Date.now(),
+      },
+      lastSessionDate: todayKey(),
+      sessionInitialized: true,
+      swipeHintSeen: true,
+    });
+    await page.reload();
+    await page.waitForSelector('.quiz-card');
+    await page.waitForTimeout(380);
+    const preAxe = await new AxeBuilder({ page }).analyze();
+    expect(preAxe.violations, `${label} öncesi`).toEqual([]);
+    await assertMinFontSize11(page, `${label} öncesi`);
+
+    const optLocator = q.kind === 'visual' ? '.visual-option-card' : '.quiz-option';
+    await page.locator(optLocator).first().click();
+    await page.waitForSelector('.quiz-feedback');
+    await page.waitForTimeout(380);
+    const postAxe = await new AxeBuilder({ page }).analyze();
+    expect(postAxe.violations, `${label} sonrası`).toEqual([]);
+    await assertMinFontSize11(page, `${label} sonrası`);
+  }
+});
+
+test('#16 ve K6: kısa adlar, tek seferlik kaydırma ipucu, h1, lang=en, aria-hidden ve kalıcı canlı bölgeler', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForSelector('.term-card');
+  await page.waitForSelector('.term-card');
+
+  // Keşfet ekranında h1 var
+  await expect(page.locator('h1')).toHaveCount(1);
+
+  // Üç ana düğmenin kısa erişilebilir adları
+  await expect(page.getByRole('button', { name: 'Tekrar et', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Çevir', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Biliyorum', exact: true })).toBeVisible();
+
+  // Sözlük bağlantısı görünen metinle eşleşiyor
+  const dictLabel = await page.locator('.header-dictionary-link').getAttribute('aria-label');
+  expect(dictLabel?.startsWith('Sözlük')).toBe(true);
+
+  // lang="en" ve aria-hidden damgalar
+  const termEnLangs = await page.locator('.term-en').evaluateAll((els) =>
+    els.map((el) => el.getAttribute('lang'))
+  );
+  expect(termEnLangs.every((l) => l === 'en')).toBe(true);
+  expect(await page.locator('.swipe-stamp.stamp-left').getAttribute('aria-hidden')).toBe('true');
+  expect(await page.locator('.swipe-stamp.stamp-right').getAttribute('aria-hidden')).toBe('true');
+
+  // Kalıcı toast canlı bölgesi boşken de DOM'da
+  await expect(page.locator('.toast[role="status"][aria-live="polite"]')).toHaveCount(1);
+
+  // K6: İlk açılışta kaydırma ipucu görünür, ilk değerlendirmeden sonra kaybolur ve yenilemede çıkmaz
+  await expect(page.locator('.swipe-hint-bar')).toBeVisible();
+  await page.getByRole('button', { name: 'Biliyorum', exact: true }).click();
+  await page.waitForTimeout(420);
+  await expect(page.locator('.swipe-hint-bar')).toHaveCount(0);
+  await page.reload();
+  await page.waitForSelector('.term-card');
+  await expect(page.locator('.swipe-hint-bar')).toHaveCount(0);
+
+  // Görsel soru seçenekleri parametreli aria-label taşır & geri bildirim canlı bölgesi baştan DOM'da
+  await seedDb(page, {
+    currentDeckIds: allIds,
+    deckIndex: 0,
+    currentTermId: allIds[0],
+    deckCompletedMessage: null,
+    customDeckFilter: null,
+    mode: 'explore',
+    roundEvaluatedIds: [],
+    usedQuestionIds: [],
+    activeQuiz: {
+      id: 'quiz-a11y-labels',
+      items: [{ question: tavanQ }],
+      currentIndex: 0,
+      completed: false,
+      skipped: false,
+      createdAt: Date.now(),
+    },
+    lastSessionDate: todayKey(),
+    sessionInitialized: true,
+    swipeHintSeen: true,
+  });
+  await page.reload();
+  await page.waitForSelector('.quiz-card');
+  await expect(page.locator('.quiz-feedback-region[role="status"][aria-live="polite"]')).toHaveCount(1);
+
+  const optionLabels = await page
+    .locator('.visual-option-card')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') || ''));
+  expect(optionLabels[0]).not.toMatch(/^\d+\. görsel seçenek$/);
+  expect(optionLabels[1]).not.toMatch(/^\d+\. görsel seçenek$/);
+  expect(optionLabels.join(' ')).toMatch(/uyumlama|döşeme|piksel/i);
+});
+
+test('#17 kısa ekranlarda (844x390 ve 683x384) kart ve kontroller görünür, toast düğmeleri örtmez', async ({
+  page,
+}) => {
+  for (const vp of [
+    { width: 844, height: 390 },
+    { width: 683, height: 384 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.goto('/');
+    await page.waitForSelector('.term-card');
+    await page.waitForTimeout(150);
+
+    const check = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const selectors = [
+        '.term-title',
+        '.specimen',
+        '.specimen-control input[type="range"]',
+        '.action-circle.repeat',
+        '.action-circle.flip',
+        '.action-circle.know',
+      ];
+      return selectors.map((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return { sel, missing: true, h: 0, inView: false };
+        const r = el.getBoundingClientRect();
+        return {
+          sel,
+          missing: false,
+          h: r.height,
+          inView: r.top >= -1 && r.left >= -1 && r.right <= vw + 1 && r.bottom <= vh + 1,
+        };
+      });
+    });
+
+    for (const item of check) {
+      expect(item.missing, `${vp.width}x${vp.height} ${item.sel} eksik`).toBe(false);
+      expect(item.h, `${vp.width}x${vp.height} ${item.sel} çok kısa`).toBeGreaterThanOrEqual(16);
+      expect(item.inView, `${vp.width}x${vp.height} ${item.sel} viewport dışında`).toBe(true);
+    }
+  }
+
+  // Toast düğmeleri örtmemeli (390x844)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForSelector('.term-card');
+  await page.waitForSelector('.term-card');
+  await page.getByRole('button', { name: 'Biliyorum', exact: true }).click();
+  await page.waitForTimeout(420);
+  const overlapCheck = await page.evaluate(() => {
+    const t = document.querySelector('.toast')!.getBoundingClientRect();
+    const a = document.querySelector('.card-actions')!.getBoundingClientRect();
+    return { t: { left: t.left, top: t.top, right: t.right, bottom: t.bottom }, a: { left: a.left, top: a.top, right: a.right, bottom: a.bottom } };
+  });
+  expect(rectsOverlap(overlapCheck.t, overlapCheck.a), 'Toast düğmeleri örtüyor').toBe(false);
+
+  // 320x568 mini test geri bildirimi görünür alana kaydırılmalı
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedDb(page, {
+    currentDeckIds: allIds,
+    deckIndex: 0,
+    currentTermId: allIds[0],
+    deckCompletedMessage: null,
+    customDeckFilter: null,
+    mode: 'explore',
+    roundEvaluatedIds: [],
+    usedQuestionIds: [],
+    activeQuiz: {
+      id: 'quiz-scroll-320',
+      items: [{ question: tavanQ }],
+      currentIndex: 0,
+      completed: false,
+      skipped: false,
+      createdAt: Date.now(),
+    },
+    lastSessionDate: todayKey(),
+    sessionInitialized: true,
+    swipeHintSeen: true,
+  });
+  await page.reload();
+  await page.waitForSelector('.quiz-card');
+  await page.locator('.visual-option-card').first().click();
+  await page.waitForTimeout(450);
+  const fb = await page.evaluate(() => {
+    const r = document.querySelector('.quiz-feedback')!.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, vh: window.innerHeight };
+  });
+  expect(fb.top).toBeGreaterThanOrEqual(0);
+  expect(fb.bottom).toBeLessThanOrEqual(fb.vh + 2);
+});

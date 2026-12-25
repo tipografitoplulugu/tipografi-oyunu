@@ -52,10 +52,10 @@
 }
 
 .brand-text {
-  font-size: 9.5px;
-  line-height: 1.15;
+  font-size: 11px;
+  line-height: 1.1;
   font-weight: 620;
-  letter-spacing: -0.15px;
+  letter-spacing: -0.25px;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -68,10 +68,11 @@
   color: var(--ink);
   text-align: center;
   white-space: nowrap;
+  margin: 0;
 }
 
 .bottom-mode-bar {
-  grid-row: 4;
+  grid-row: 5;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -103,7 +104,7 @@
   line-height: 1.2;
   min-height: 32px;
   position: relative;
-  color: #7d7f73;
+  color: #4b4d44;
   white-space: nowrap;
   transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
@@ -183,11 +184,13 @@ main {
   max-width: 620px;
   margin: 0 auto;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .view {
+  flex: 1 1 0;
   min-height: 0;
-  height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 20px 24px;
@@ -196,13 +199,50 @@ main {
 }
 
 .discover-view {
+  flex: 1 1 0;
   display: grid;
-  grid-template-rows: 22px minmax(0, 1fr) 120px 46px;
+  grid-template-rows: 22px minmax(0, 1fr) auto 96px 46px;
   padding: 0 14px;
   overflow: visible;
-  gap: 4px;
+  gap: 0;
   min-height: 0;
-  height: 100%;
+}
+
+.discover-view > .deck {
+  grid-row: 2;
+  margin-top: 4px;
+}
+
+.swipe-hint-bar {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  margin: 6px auto 0;
+  padding: 5px 8px 5px 12px;
+  border-radius: 14px;
+  background: #e2e5d9;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.swipe-hint-bar span {
+  text-align: center;
+}
+
+.swipe-hint-bar button {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  min-height: 26px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .discover-view.is-quiz {
@@ -218,8 +258,8 @@ main {
   padding: 0 8px;
   margin: 0;
   color: var(--muted-soft);
-  font-size: 9px;
-  letter-spacing: 1.1px;
+  font-size: 11px;
+  letter-spacing: 0.7px;
   font-weight: 500;
   line-height: 1;
   min-width: 0;
@@ -239,8 +279,8 @@ main {
 }
 
 .deck-exit-btn {
-  font-size: 9px;
-  letter-spacing: 0.4px;
+  font-size: 11px;
+  letter-spacing: 0.2px;
   text-decoration: underline;
   color: var(--ink);
   padding: 4px 2px;
@@ -283,6 +323,17 @@ main {
 .stack-middle {
   transform: translateY(5px) scale(0.985) rotate(-1deg);
   background: var(--stack-mid);
+}
+
+.deck-loading-card {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  width: 100%;
+  border-radius: 25px;
+  border: 1px solid rgba(37, 38, 32, 0.05);
+  background: #e5e5dc;
+  box-shadow: 0 4px 18px rgba(41, 43, 33, 0.04);
 }
 
 /* Kart ve 3B dönüş */
@@ -401,8 +452,8 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 10px;
-  letter-spacing: 0.7px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
   line-height: 1;
 }
 
@@ -411,10 +462,10 @@ main {
   align-items: center;
   gap: 5px;
   border: 1px solid rgba(37, 38, 32, 0.21);
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 20px;
-  font-size: 9px;
-  letter-spacing: 1px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
   line-height: 1;
   color: var(--ink);
@@ -433,7 +484,7 @@ main {
 .card-back > .category-tag {
   align-self: flex-start;
   flex-shrink: 0;
-  font-size: 8px;
+  font-size: 11px;
   border-color: rgba(255, 255, 255, 0.27);
   color: var(--paper);
 }
@@ -588,11 +639,11 @@ main {
   right: 24px;
   top: 6px;
   transform: translateY(-1px);
-  font-size: 7px;
-  color: rgba(37, 38, 32, 0.38);
-  letter-spacing: 0.6px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.2px;
   background: var(--card);
-  padding: 3px 0 3px 7px;
+  padding: 2px 0 2px 7px;
   z-index: 2;
   pointer-events: none;
   white-space: nowrap;
@@ -902,7 +953,7 @@ main {
   font-size: 12px;
   line-height: 1.3;
   margin: 0 0 6px;
-  color: rgba(37, 38, 32, 0.5);
+  color: var(--muted);
 }
 
 .term-definition {
@@ -928,8 +979,34 @@ main {
   letter-spacing: -0.15px;
 }
 
+.study-definition-wrap {
+  position: relative;
+  flex: 0 1 36%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .study-definition {
-  max-height: 36%;
+  max-height: 100%;
+  touch-action: pan-y;
+}
+
+.study-scroll-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(to bottom, transparent, var(--card) 82%);
+  color: rgba(37, 38, 32, 0.72);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+  padding-bottom: 1px;
 }
 
 .study-prompt {
@@ -937,7 +1014,7 @@ main {
   line-height: 1.6;
   flex-shrink: 0;
   padding: 0;
-  color: rgba(37, 38, 32, 0.65);
+  color: #3f4139;
   margin: 0;
 }
 
@@ -946,8 +1023,8 @@ main {
   font-size: 12px;
   font-weight: 400;
   margin-top: 5px;
-  opacity: 0.72;
-  color: var(--ink);
+  opacity: 1;
+  color: var(--muted);
 }
 
 /* Sürgü kontrolü */
@@ -959,15 +1036,15 @@ main {
   align-items: center;
   gap: 12px;
   min-height: 22px;
-  color: rgba(37, 38, 32, 0.48);
-  font-size: 9px;
+  color: var(--muted);
+  font-size: 11px;
   position: relative;
   z-index: 4;
 }
 
 .specimen-control label {
   white-space: nowrap;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .specimen-control input[type='range'] {
@@ -1014,7 +1091,7 @@ main {
 }
 
 .specimen-control output {
-  font-size: 9px;
+  font-size: 11px;
   min-width: 27px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1029,9 +1106,9 @@ main {
   padding: 16px 0 0;
   margin: 0;
   flex-shrink: 0;
-  font-size: 7px;
-  letter-spacing: 0.7px;
-  color: rgba(37, 38, 32, 0.5);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  color: var(--muted);
   min-height: 32px;
   gap: 8px;
 }
@@ -1039,18 +1116,18 @@ main {
 .term-bottom b {
   font-weight: 400;
   margin: 0 4px;
-  color: rgba(37, 38, 32, 0.25);
+  color: var(--muted);
 }
 
 .term-bottom-flip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
   padding: 5px 0 5px 8px;
   letter-spacing: 0;
-  color: rgba(37, 38, 32, 0.65);
+  color: #3f4139;
   position: relative;
 }
 
@@ -1079,9 +1156,17 @@ main {
 
 .card-back .term-en {
   font-size: 12px;
-  color: rgba(245, 244, 239, 0.52);
+  color: rgba(245, 244, 239, 0.78);
   margin-bottom: 18px;
   padding-bottom: 0;
+}
+
+.back-body-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 .back-body {
@@ -1089,12 +1174,31 @@ main {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   padding-right: 2px;
+  padding-bottom: 12px;
+}
+
+.back-scroll-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(to bottom, transparent, var(--ink) 80%);
+  color: var(--sage);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+  padding-bottom: 2px;
 }
 
 .back-heading {
-  font-size: 9px;
-  letter-spacing: 1.7px;
+  font-size: 11px;
+  letter-spacing: 1px;
   color: var(--sage);
   margin: 0 0 10px;
   flex-shrink: 0;
@@ -1140,8 +1244,8 @@ main {
 
 .back-tip-box > span {
   display: block;
-  font-size: 8.5px;
-  letter-spacing: 1.5px;
+  font-size: 11px;
+  letter-spacing: 0.9px;
   color: var(--sage);
   margin-bottom: 6px;
   font-weight: 500;
@@ -1151,7 +1255,7 @@ main {
   margin: 0;
   font-size: clamp(12.5px, 1.8dvh, 15px);
   line-height: 1.5;
-  color: rgba(245, 244, 239, 0.88);
+  color: rgba(245, 244, 239, 0.92);
 }
 
 .card-related {
@@ -1165,10 +1269,10 @@ main {
 }
 
 .card-related button {
-  border: 1px solid rgba(245, 244, 239, 0.16);
+  border: 1px solid rgba(245, 244, 239, 0.24);
   border-radius: 20px;
-  padding: 9px 11px;
-  font-size: 10px;
+  padding: 8px 11px;
+  font-size: 11px;
   line-height: 1;
   min-height: 30px;
   color: var(--sage-soft);
@@ -1189,7 +1293,7 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 10px;
+  font-size: 11px;
   color: #d2d5c9;
   width: 100%;
   text-align: left;
@@ -1238,15 +1342,15 @@ main {
 
 /* Eylemler: 5 sütunlu simetrik grid, çok satırlı okunaklı etiketler */
 .card-actions {
-  grid-row: 3;
+  grid-row: 4;
   width: 100%;
   max-width: 440px;
-  margin: 0 auto;
+  margin: 4px auto 0;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 40px;
   gap: 6px;
   align-items: start;
-  padding: 12px 2px 2px;
+  padding: 8px 2px 2px;
   position: relative;
   z-index: 3;
 }
@@ -1268,7 +1372,7 @@ main {
 
 .card-action-slot > span {
   font-size: 11px;
-  color: #4f5448;
+  color: #464840;
   font-weight: 500;
   line-height: 1.22;
   letter-spacing: -0.1px;
@@ -1278,7 +1382,7 @@ main {
 }
 
 .card-action-slot.small-action > span {
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -1334,8 +1438,8 @@ main {
   height: 38px;
   background: transparent;
   box-shadow: none;
-  border: 1px solid #daddd2;
-  color: #929a82;
+  border: 1px solid #cfd3c6;
+  color: #52544b;
 }
 
 /* 38px görsel daire, 44x44px erişilebilir dokunma alanı */
@@ -1389,9 +1493,9 @@ main {
   gap: 5px;
   min-width: 54px;
   min-height: 44px;
-  font-size: 9px;
+  font-size: 11px;
   padding: 3px 8px;
-  color: #9a9e92;
+  color: #52544b;
   position: relative;
 }
 
@@ -1409,25 +1513,62 @@ main {
   fill: currentColor;
 }
 
-/* Bildirim (toast) ve güncelleme bandı */
+/* Bildirim (toast) — üst çubuğun hemen altında, düğmeleri ve geri bildirimi örtmez */
 .toast {
   position: fixed;
-  bottom: calc(180px + env(safe-area-inset-bottom));
+  top: calc(62px + env(safe-area-inset-top));
+  bottom: auto;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -8px);
   z-index: 50;
-  background: rgba(37, 38, 32, 0.92);
+  background: rgba(37, 38, 32, 0.94);
   color: var(--paper);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 25px;
-  padding: 12px 17px;
+  padding: 9px 16px;
   font-size: 11px;
-  max-width: calc(100% - 40px);
+  max-width: calc(100% - 32px);
   width: max-content;
   text-align: center;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
   pointer-events: none;
-  animation: toast-in 0.25s var(--ease);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0s linear 0.2s;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0s linear 0s;
+}
+
+.storage-warning-banner {
+  flex-shrink: 0;
+  margin: 0 14px 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f8ddd3;
+  border: 1px solid #b25f48;
+  color: #4f1f14;
+  font-size: 11px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.storage-warning-banner button {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  min-height: 28px;
+  border-radius: 9px;
+  background: #4f1f14;
+  color: #f5f4ef;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .sw-banner {
@@ -1468,7 +1609,7 @@ main {
   }
 
   .discover-view {
-    grid-template-rows: 24px minmax(0, 1fr) 124px 50px;
+    grid-template-rows: 24px minmax(0, 1fr) auto 100px 50px;
     padding: 0 20px;
   }
 
@@ -1529,7 +1670,7 @@ main {
   }
 
   .brand-text {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .header-dictionary-link {
@@ -1558,7 +1699,7 @@ main {
   }
 
   .brand-text {
-    font-size: 8.5px;
+    font-size: 11px;
   }
 
   .header-title {
@@ -1566,8 +1707,12 @@ main {
   }
 
   .discover-view {
-    grid-template-rows: 20px minmax(0, 1fr) 104px 42px;
-    gap: 3px;
+    grid-template-rows: 20px minmax(0, 1fr) auto 90px 42px;
+    gap: 0;
+  }
+
+  .toast {
+    top: calc(52px + env(safe-area-inset-top));
   }
 
   .bottom-mode-bar {
@@ -1608,7 +1753,7 @@ main {
   }
 
   .term-en {
-    font-size: 10px;
+    font-size: 11px;
     margin-bottom: 8px;
   }
 
@@ -1620,27 +1765,27 @@ main {
 
   .specimen-control {
     padding-top: 10px;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .specimen-control label,
   .specimen-control output {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .term-bottom {
-    font-size: 6px;
+    font-size: 11px;
     padding-top: 8px;
     min-height: 26px;
   }
 
   .term-bottom-flip {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .category-tag {
-    font-size: 8px;
-    padding: 7px 9px;
+    font-size: 11px;
+    padding: 5px 9px;
   }
 
   .card-meta {
@@ -1676,13 +1821,13 @@ main {
   }
 
   .card-action-slot > span {
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.2;
     max-width: 98px;
   }
 
   .card-action-slot.small-action > span {
-    font-size: 9.5px;
+    font-size: 11px;
   }
 
   .card-back {
@@ -1728,13 +1873,13 @@ main {
   }
 
   .card-related button {
-    font-size: 9px;
-    padding: 8px 9px;
+    font-size: 11px;
+    padding: 7px 9px;
     min-height: 27px;
   }
 
   .back-link {
-    font-size: 9px;
+    font-size: 11px;
     padding-top: 11px;
   }
 
@@ -1757,7 +1902,7 @@ main {
 
   .anatomy-callout {
     padding: 6px 10px;
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 4px;
   }
 }
@@ -1765,8 +1910,8 @@ main {
 /* Çok kısa ve dar ekranlar (320×568) */
 @media (max-width: 350px) {
   .header {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 8px;
+    padding-right: 8px;
     gap: 4px;
   }
 
@@ -1776,12 +1921,11 @@ main {
   }
 
   .brand-text {
-    font-size: 7.5px;
-    line-height: 1.12;
+    display: none;
   }
 
   .brand-btn {
-    gap: 5px;
+    gap: 4px;
   }
 
   .header-title {
@@ -1789,9 +1933,9 @@ main {
   }
 
   .header-dictionary-link {
-    font-size: 10px;
-    padding: 5px 8px;
-    gap: 3px;
+    font-size: 11px;
+    padding: 5px 7px;
+    gap: 2px;
     min-height: 28px;
   }
 
@@ -1812,7 +1956,7 @@ main {
 
   .discover-view {
     padding: 0 10px;
-    grid-template-rows: 19px minmax(0, 1fr) 98px 40px;
+    grid-template-rows: 19px minmax(0, 1fr) auto 84px 40px;
   }
 
   .card-face {
@@ -1863,13 +2007,13 @@ main {
   }
 
   .card-action-slot > span {
-    font-size: 10px;
-    line-height: 1.18;
+    font-size: 11px;
+    line-height: 1.15;
     max-width: 86px;
   }
 
   .card-action-slot.small-action > span {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .bottom-nav {
@@ -1891,15 +2035,227 @@ main {
   }
 
   .sample-note {
-    font-size: 6.5px;
+    font-size: 11px;
     padding: 2px 0 2px 5px;
   }
 
   .specimen-align-tabs button,
   .metrics-toggle button {
     min-height: 32px;
-    font-size: 9px;
+    font-size: 11px;
     padding: 5px 4px;
+  }
+}
+
+/* Kısa ve yatay ekranlar (844x390, 683x384 vb.) */
+@media (max-height: 500px) {
+  .shell {
+    height: calc(100dvh - 46px - env(safe-area-inset-bottom));
+  }
+
+  .header {
+    height: 44px;
+    min-height: 44px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    max-width: none;
+  }
+
+  main {
+    max-width: none;
+    overflow-y: auto;
+  }
+
+  .bottom-nav {
+    height: calc(46px + env(safe-area-inset-bottom));
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+    max-width: none;
+  }
+
+  .bottom-nav button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 36px;
+    padding: 2px 10px;
+  }
+
+  .toast {
+    top: calc(46px + env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .discover-view {
+    grid-template-columns: minmax(0, 1fr) 212px;
+    grid-template-rows: 18px auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 0 12px 6px;
+    height: 100%;
+  }
+
+  .discover-view.is-quiz {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 18px minmax(0, 1fr) 6px;
+  }
+
+  .deck-topline {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .swipe-hint-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+    margin: 0;
+    padding: 2px 6px 2px 10px;
+  }
+
+  .swipe-hint-bar button {
+    min-height: 22px;
+    padding: 2px 8px;
+  }
+
+  .discover-view > .deck {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    margin-top: 0;
+    max-width: none;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .discover-view.is-quiz > .deck {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .card-face {
+    padding: 10px 14px 8px;
+  }
+
+  .card-meta {
+    height: 24px;
+  }
+
+  .bookmark-btn-inner {
+    width: 28px;
+    height: 28px;
+  }
+
+  .specimen {
+    min-height: 56px;
+    margin: 0 -14px 4px;
+    padding: 0 14px;
+  }
+
+  .term-title {
+    font-size: 20px;
+    line-height: 1.05;
+    margin-bottom: 1px;
+  }
+
+  .term-title.long {
+    font-size: 18px;
+  }
+
+  .term-en {
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+
+  .specimen-control {
+    padding-top: 4px;
+    min-height: 20px;
+  }
+
+  .card-actions {
+    grid-column: 2;
+    grid-row: 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 4px 4px;
+    padding: 2px 0 0;
+    margin: 0;
+    align-self: center;
+    max-width: none;
+  }
+
+  .card-action-slot {
+    gap: 2px;
+  }
+
+  .card-action-slot.action-repeat {
+    order: 1;
+  }
+
+  .card-action-slot.action-flip {
+    order: 2;
+  }
+
+  .card-action-slot.action-know {
+    order: 3;
+  }
+
+  .card-action-slot.action-undo {
+    order: 4;
+    grid-column: 1;
+  }
+
+  .card-action-slot.action-random {
+    order: 5;
+    grid-column: 3;
+  }
+
+  .action-circle-wrap {
+    height: 42px;
+  }
+
+  .action-circle,
+  .action-circle.flip {
+    width: 42px;
+    height: 42px;
+  }
+
+  .small-action .action-circle {
+    width: 32px;
+    height: 32px;
+  }
+
+  .card-action-slot > span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .bottom-mode-bar {
+    grid-column: 2;
+    grid-row: 4;
+    padding: 0;
+    align-self: end;
+  }
+
+  .mode-switch {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .mode-switch button {
+    min-height: 26px;
+    padding: 4px 10px;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 559px) {
+  .discover-view {
+    height: auto;
+    min-height: 100%;
+    padding-bottom: 12px;
+  }
+
+  .discover-view > .deck {
+    min-height: 280px;
   }
 }
 

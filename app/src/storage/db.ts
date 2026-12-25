@@ -4,14 +4,109 @@ const DB_NAME = 'tipografi-sozlugu-db';
 const DB_VERSION = 1;
 const STORE_PROGRESS = 'progress';
 const STORE_META = 'meta';
+const SYNC_CHANNEL_NAME = 'tipografi-sozlugu-sync';
 
 export interface PersistedData {
   progressMap: Record<string, TermProgress>;
   stats: AppStats | null;
   session: SessionState | null;
+  storageAvailable: boolean;
 }
 
-const memoryFallback: PersistedData = {
+export interface StatsDelta {
+  xpDelta?: number;
+  addDaily?: { dateKey: string; termId: string };
+  removeDaily?: { dateKey: string; termId: string };
+  quizAnsweredDelta?: number;
+  quizCorrectDelta?: number;
+}
+
+const TAB_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+let syncChannel: BroadcastChannel | null = null;
+function getSyncChannel(): BroadcastChannel | null {
+  if (typeof BroadcastChannel === 'undefined') return null;
+  if (!syncChannel) {
+    try {
+      syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    } catch {
+      return null;
+    }
+  }
+  return syncChannel;
+}
+
+export function broadcastStorageSync(): void {
+  const ch = getSyncChannel();
+  if (!ch) return;
+  try {
+    ch.postMessage({ type: 'sync', tabId: TAB_ID, updatedAt: Date.now() });
+  } catch {
+    // Kanal kapalıysa sessizce geç
+  }
+}
+
+export function subscribeStorageSync(onSync: () => void): () => void {
+  const ch = getSyncChannel();
+  if (!ch) return () => {};
+  const handler = (event: MessageEvent) => {
+    const data = event.data as { type?: string; tabId?: string } | null;
+    if (data?.type === 'sync' && data.tabId !== TAB_ID) {
+      onSync();
+    }
+  };
+  ch.addEventListener('message', handler);
+  return () => ch.removeEventListener('message', handler);
+}
+
+export function createEmptyStats(): AppStats {
+  return {
+    xp: 0,
+    dailyEvaluatedByDate: {},
+    quizAnsweredCount: 0,
+    quizCorrectCount: 0,
+  };
+}
+
+export function applyStatsDelta(base: AppStats, delta: StatsDelta): AppStats {
+  const nextDaily = { ...base.dailyEvaluatedByDate };
+  if (delta.addDaily) {
+    const { dateKey, termId } = delta.addDaily;
+    const existing = nextDaily[dateKey] ?? [];
+    if (!existing.includes(termId)) {
+      nextDaily[dateKey] = [...existing, termId];
+    }
+  }
+  if (delta.removeDaily) {
+    const { dateKey, termId } = delta.removeDaily;
+    const existing = nextDaily[dateKey] ?? [];
+    nextDaily[dateKey] = existing.filter((id) => id !== termId);
+  }
+
+  return {
+    xp: Math.max(0, base.xp + (delta.xpDelta ?? 0)),
+    dailyEvaluatedByDate: nextDaily,
+    quizAnsweredCount: Math.max(0, base.quizAnsweredCount + (delta.quizAnsweredDelta ?? 0)),
+    quizCorrectCount: Math.max(0, base.quizCorrectCount + (delta.quizCorrectDelta ?? 0)),
+  };
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.persist) {
+    return false;
+  }
+  try {
+    if (navigator.storage.persisted) {
+      const already = await navigator.storage.persisted();
+      if (already) return true;
+    }
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+const memoryFallback: Omit<PersistedData, 'storageAvailable'> = {
   progressMap: {},
   stats: null,
   session: null,
@@ -54,6 +149,7 @@ export async function loadPersistedData(): Promise<PersistedData> {
       progressMap: { ...memoryFallback.progressMap },
       stats: memoryFallback.stats,
       session: memoryFallback.session,
+      storageAvailable: false,
     };
   }
 
@@ -78,50 +174,145 @@ export async function loadPersistedData(): Promise<PersistedData> {
           progressMap: map,
           stats: (statsReq.result as AppStats) ?? null,
           session: (sessionReq.result as SessionState) ?? null,
+          storageAvailable: true,
         });
       };
 
       tx.onerror = () => {
-        resolve({ progressMap: {}, stats: null, session: null });
+        resolve({
+          progressMap: {},
+          stats: null,
+          session: null,
+          storageAvailable: false,
+        });
       };
     } catch {
-      resolve({ progressMap: {}, stats: null, session: null });
+      resolve({
+        progressMap: {},
+        stats: null,
+        session: null,
+        storageAvailable: false,
+      });
     }
   });
 }
 
-export async function saveProgressItem(item: TermProgress): Promise<void> {
+export async function saveProgressItem(item: TermProgress): Promise<boolean> {
   memoryFallback.progressMap[item.termId] = item;
   const db = await openDB();
-  if (!db) return;
+  if (!db) return false;
 
-  await new Promise<void>((resolve) => {
+  return new Promise<boolean>((resolve) => {
     try {
       const tx = db.transaction(STORE_PROGRESS, 'readwrite');
       tx.objectStore(STORE_PROGRESS).put(item);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+      tx.oncomplete = () => {
+        broadcastStorageSync();
+        resolve(true);
+      };
+      tx.onerror = () => resolve(false);
     } catch {
-      resolve();
+      resolve(false);
     }
   });
 }
 
-export async function saveMetaValue<T>(key: 'stats' | 'session', value: T): Promise<void> {
+export async function commitProgressAndStatsTransaction(
+  item: TermProgress | null,
+  delta: StatsDelta,
+  options?: { guardDiscoveryXpTermId?: string }
+): Promise<{ stats: AppStats; ok: boolean }> {
+  const fallbackBase = memoryFallback.stats ?? createEmptyStats();
+  const fallbackItem = options?.guardDiscoveryXpTermId
+    ? memoryFallback.progressMap[options.guardDiscoveryXpTermId]
+    : undefined;
+  const fallbackDelta: StatsDelta =
+    options?.guardDiscoveryXpTermId && fallbackItem?.discoveryXpAwarded
+      ? { ...delta, xpDelta: 0 }
+      : delta;
+  const fallbackNext = applyStatsDelta(fallbackBase, fallbackDelta);
+
+  if (item) {
+    memoryFallback.progressMap[item.termId] = item;
+  }
+  memoryFallback.stats = fallbackNext;
+
+  const db = await openDB();
+  if (!db) {
+    return { stats: fallbackNext, ok: false };
+  }
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction([STORE_PROGRESS, STORE_META], 'readwrite');
+      const progressStore = tx.objectStore(STORE_PROGRESS);
+      const metaStore = tx.objectStore(STORE_META);
+
+      const statsReq = metaStore.get('stats');
+      const existingProgressReq = options?.guardDiscoveryXpTermId
+        ? progressStore.get(options.guardDiscoveryXpTermId)
+        : null;
+
+      let committedStats: AppStats = fallbackNext;
+      let resolvedExisting: TermProgress | undefined;
+      let gotStats = false;
+      let gotProgress = existingProgressReq === null;
+
+      const tryCommit = () => {
+        if (!gotStats || !gotProgress) return;
+        const currentStats = (statsReq.result as AppStats | undefined) ?? createEmptyStats();
+        const effectiveDelta: StatsDelta =
+          options?.guardDiscoveryXpTermId && resolvedExisting?.discoveryXpAwarded
+            ? { ...delta, xpDelta: 0 }
+            : delta;
+        committedStats = applyStatsDelta(currentStats, effectiveDelta);
+        memoryFallback.stats = committedStats;
+        metaStore.put(committedStats, 'stats');
+        if (item) {
+          progressStore.put(item);
+        }
+      };
+
+      statsReq.onsuccess = () => {
+        gotStats = true;
+        tryCommit();
+      };
+
+      if (existingProgressReq) {
+        existingProgressReq.onsuccess = () => {
+          resolvedExisting = existingProgressReq.result as TermProgress | undefined;
+          gotProgress = true;
+          tryCommit();
+        };
+      }
+
+      tx.oncomplete = () => {
+        broadcastStorageSync();
+        resolve({ stats: committedStats, ok: true });
+      };
+      tx.onerror = () => resolve({ stats: fallbackNext, ok: false });
+      tx.onabort = () => resolve({ stats: fallbackNext, ok: false });
+    } catch {
+      resolve({ stats: fallbackNext, ok: false });
+    }
+  });
+}
+
+export async function saveMetaValue<T>(key: 'stats' | 'session', value: T): Promise<boolean> {
   if (key === 'stats') memoryFallback.stats = value as unknown as AppStats;
   if (key === 'session') memoryFallback.session = value as unknown as SessionState;
 
   const db = await openDB();
-  if (!db) return;
+  if (!db) return false;
 
-  await new Promise<void>((resolve) => {
+  return new Promise<boolean>((resolve) => {
     try {
       const tx = db.transaction(STORE_META, 'readwrite');
       tx.objectStore(STORE_META).put(value, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
     } catch {
-      resolve();
+      resolve(false);
     }
   });
 }
