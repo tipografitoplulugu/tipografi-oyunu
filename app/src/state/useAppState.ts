@@ -8,6 +8,7 @@ import type {
   AppStats,
   CustomDeckFilter,
   DeckMode,
+  MainDeckBookmark,
   SessionState,
   Term,
   TermProgress,
@@ -120,6 +121,43 @@ export function orderDeckWithDueFirst(
   return [...mixed, ...upcoming];
 }
 
+function captureMainDeckBookmark(session: SessionState): MainDeckBookmark | null {
+  const deckIds = [...session.currentDeckIds];
+  if (deckIds.length === 0) return null;
+  const termId =
+    session.currentTermId && deckIds.includes(session.currentTermId)
+      ? session.currentTermId
+      : deckIds[session.deckIndex] ?? deckIds[0];
+  const deckIndex = Math.max(deckIds.indexOf(termId), 0);
+  return {
+    deckIds,
+    termId,
+    deckIndex,
+    mode: session.mode,
+  };
+}
+
+function resolveBookmarkInTerms(
+  bookmark: MainDeckBookmark | null | undefined,
+  terms: Term[]
+): { deckIds: string[]; deckIndex: number; termId: string; mode?: DeckMode } | null {
+  if (!bookmark) return null;
+  const validIds = new Set(terms.map((t) => t.id));
+  const cleaned = bookmark.deckIds.filter((id) => validIds.has(id));
+  if (cleaned.length === 0) return null;
+  const present = new Set(cleaned);
+  const missing = terms.map((t) => t.id).filter((id) => !present.has(id));
+  const deckIds = [...cleaned, ...missing];
+  const idx = validIds.has(bookmark.termId) ? deckIds.indexOf(bookmark.termId) : -1;
+  const safeIndex = idx >= 0 ? idx : Math.min(Math.max(bookmark.deckIndex, 0), deckIds.length - 1);
+  return {
+    deckIds,
+    deckIndex: safeIndex,
+    termId: deckIds[safeIndex],
+    mode: bookmark.mode,
+  };
+}
+
 function advanceDeckIndex(
   prev: SessionState,
   fromIndex: number
@@ -222,6 +260,8 @@ export function restoreSessionState(
       deckCompletedMessage: isCustomDeckActive
         ? persistedSession.deckCompletedMessage ?? null
         : null,
+      savedMainDeck: persistedSession.savedMainDeck ?? null,
+      returnToMainDeck: isCustomDeckActive ? null : persistedSession.returnToMainDeck ?? null,
       activeQuiz: null,
       lastSessionDate: todayKey,
       roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
@@ -242,6 +282,8 @@ export function restoreSessionState(
     deckCompletedMessage: isCustomDeckActive
       ? persistedSession.deckCompletedMessage ?? null
       : null,
+    savedMainDeck: isCustomDeckActive ? persistedSession.savedMainDeck ?? null : null,
+    returnToMainDeck: null,
     activeQuiz: null,
     lastSessionDate: todayKey,
     roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
@@ -310,8 +352,21 @@ export function applyCardEvaluation(
     ? session.roundEvaluatedIds
     : [...session.roundEvaluatedIds, currentTerm.id];
 
-  const { nextIndex, completedMessage } = advanceDeckIndex(session, session.deckIndex);
-  const nextTermId = session.currentDeckIds[nextIndex] ?? null;
+  let { nextIndex, completedMessage } = advanceDeckIndex(session, session.deckIndex);
+  let nextTermId = session.currentDeckIds[nextIndex] ?? null;
+  let nextReturnToMainDeck: MainDeckBookmark | null = session.returnToMainDeck ?? null;
+  if (!session.customDeckFilter && session.returnToMainDeck) {
+    const returnIdx = session.currentDeckIds.indexOf(session.returnToMainDeck.termId);
+    if (returnIdx >= 0) {
+      nextIndex = returnIdx;
+      nextTermId = session.currentDeckIds[returnIdx];
+    } else {
+      nextIndex = Math.min(Math.max(session.returnToMainDeck.deckIndex, 0), Math.max(session.currentDeckIds.length - 1, 0));
+      nextTermId = session.currentDeckIds[nextIndex] ?? null;
+    }
+    completedMessage = null;
+    nextReturnToMainDeck = null;
+  }
 
   if (nextRoundIds.length >= ROUND_SIZE) {
     const seenTermIds = Object.values(nextProgressMap)
@@ -344,6 +399,7 @@ export function applyCardEvaluation(
             deckIndex: nextIndex,
             currentTermId: nextTermId,
             deckCompletedMessage: completedMessage,
+            returnToMainDeck: nextReturnToMainDeck,
             roundEvaluatedIds: [],
             usedQuestionIds: nextUsedIds,
             activeQuiz: quiz,
@@ -368,6 +424,7 @@ export function applyCardEvaluation(
       addedToDaily,
       previousRoundEvaluatedIds: [...session.roundEvaluatedIds],
       previousDeckCompletedMessage: session.deckCompletedMessage ?? null,
+      previousReturnToMainDeck: session.returnToMainDeck ?? null,
       action,
     };
 
@@ -380,6 +437,7 @@ export function applyCardEvaluation(
           deckIndex: nextIndex,
           currentTermId: nextTermId,
           deckCompletedMessage: completedMessage,
+          returnToMainDeck: nextReturnToMainDeck,
           roundEvaluatedIds: [],
           lastSessionDate: todayKey,
         },
@@ -403,6 +461,7 @@ export function applyCardEvaluation(
     addedToDaily,
     previousRoundEvaluatedIds: [...session.roundEvaluatedIds],
     previousDeckCompletedMessage: session.deckCompletedMessage ?? null,
+    previousReturnToMainDeck: session.returnToMainDeck ?? null,
     action,
   };
 
@@ -415,6 +474,7 @@ export function applyCardEvaluation(
         deckIndex: nextIndex,
         currentTermId: nextTermId,
         deckCompletedMessage: completedMessage,
+        returnToMainDeck: nextReturnToMainDeck,
         roundEvaluatedIds: nextRoundIds,
         lastSessionDate: todayKey,
       },
@@ -487,6 +547,10 @@ export function applyUndo(state: CoreAppState): {
             : safeIndex,
         currentTermId: restoredTermId,
         deckCompletedMessage: undoSnapshot.previousDeckCompletedMessage,
+        returnToMainDeck:
+          undoSnapshot.previousReturnToMainDeck !== undefined
+            ? undoSnapshot.previousReturnToMainDeck
+            : session.returnToMainDeck ?? null,
         roundEvaluatedIds: [...undoSnapshot.previousRoundEvaluatedIds],
       },
       undoSnapshot: null,
@@ -605,6 +669,10 @@ export function applyStudyWrongQuizTerms(
     return { next: applyCloseQuizToDeck(state), started: false };
   }
 
+  const savedMainDeck = !state.session.customDeckFilter
+    ? state.session.returnToMainDeck ?? captureMainDeckBookmark(state.session)
+    : state.session.savedMainDeck ?? null;
+
   return {
     next: {
       ...state,
@@ -615,6 +683,8 @@ export function applyStudyWrongQuizTerms(
         currentTermId: uniqueIds[0] ?? null,
         deckCompletedMessage: null,
         customDeckFilter: 'repeat',
+        savedMainDeck,
+        returnToMainDeck: null,
         mode: 'study',
         activeQuiz: null,
         roundEvaluatedIds: [],
@@ -622,6 +692,134 @@ export function applyStudyWrongQuizTerms(
       undoSnapshot: null,
     },
     started: true,
+  };
+}
+
+export function applyOpenTermInDeck(
+  state: CoreAppState,
+  termId: string,
+  terms: Term[],
+  preferredMode?: DeckMode
+): CoreAppState {
+  const { session } = state;
+  const idx = session.currentDeckIds.indexOf(termId);
+  if (idx >= 0 && !session.activeQuiz) {
+    const currentId = session.currentTermId ?? session.currentDeckIds[session.deckIndex];
+    const shouldBookmark = !session.customDeckFilter && termId !== currentId;
+    return {
+      ...state,
+      session: {
+        ...session,
+        deckIndex: idx,
+        currentTermId: termId,
+        deckCompletedMessage: null,
+        returnToMainDeck: shouldBookmark
+          ? session.returnToMainDeck ?? captureMainDeckBookmark(session)
+          : session.returnToMainDeck ?? null,
+        mode: preferredMode ?? session.mode,
+      },
+    };
+  }
+
+  const savedResolved = resolveBookmarkInTerms(session.savedMainDeck, terms);
+  const fullIds = savedResolved ? savedResolved.deckIds : terms.map((t) => t.id);
+  const fullIdx = Math.max(fullIds.indexOf(termId), 0);
+  const returnBookmark = !session.customDeckFilter
+    ? session.returnToMainDeck ?? captureMainDeckBookmark(session)
+    : session.savedMainDeck ?? null;
+
+  return {
+    ...state,
+    session: {
+      ...session,
+      currentDeckIds: fullIds,
+      deckIndex: fullIdx,
+      currentTermId: fullIds[fullIdx] ?? null,
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      savedMainDeck: null,
+      returnToMainDeck: returnBookmark && returnBookmark.termId !== termId ? returnBookmark : null,
+      activeQuiz: null,
+      mode: preferredMode ?? session.mode,
+    },
+    undoSnapshot: null,
+  };
+}
+
+export function applyStartCustomDeck(
+  state: CoreAppState,
+  filter: CustomDeckFilter,
+  terms: Term[],
+  todayKey: string
+): { next: CoreAppState; started: boolean } {
+  const ids = terms
+    .filter((term) => {
+      const p = state.progressMap[term.id];
+      if (filter === 'saved') return Boolean(p?.saved);
+      if (filter === 'repeat') return p?.selfStatus === 'repeat' || isCardDue(p, todayKey);
+      return p?.selfStatus === 'know';
+    })
+    .map((t) => t.id);
+
+  if (ids.length === 0) {
+    return { next: state, started: false };
+  }
+
+  const savedMainDeck = !state.session.customDeckFilter
+    ? state.session.returnToMainDeck ?? captureMainDeckBookmark(state.session)
+    : state.session.savedMainDeck ?? null;
+
+  return {
+    next: {
+      ...state,
+      session: {
+        ...state.session,
+        currentDeckIds: ids,
+        deckIndex: 0,
+        currentTermId: ids[0] ?? null,
+        deckCompletedMessage: null,
+        customDeckFilter: filter,
+        savedMainDeck,
+        returnToMainDeck: null,
+        mode: 'study',
+        roundEvaluatedIds: [],
+        activeQuiz: null,
+      },
+      undoSnapshot: null,
+    },
+    started: true,
+  };
+}
+
+export function applyExitCustomDeck(
+  state: CoreAppState,
+  terms: Term[],
+  todayKey: string
+): CoreAppState {
+  const restored = resolveBookmarkInTerms(state.session.savedMainDeck, terms);
+  const deckIds = restored
+    ? restored.deckIds
+    : orderDeckWithDueFirst(terms, state.progressMap, todayKey);
+  const deckIndex = restored ? restored.deckIndex : 0;
+  const termId = restored ? restored.termId : deckIds[0] ?? null;
+  const mode = restored?.mode ?? state.session.mode;
+
+  return {
+    ...state,
+    session: {
+      ...state.session,
+      currentDeckIds: deckIds,
+      deckIndex,
+      currentTermId: termId,
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      savedMainDeck: null,
+      returnToMainDeck: null,
+      roundEvaluatedIds: [],
+      activeQuiz: null,
+      mode,
+    },
+    undoSnapshot: null,
   };
 }
 
@@ -660,6 +858,7 @@ export function applyDayRollover(
       deckIndex: 0,
       currentTermId: ordered[0] ?? null,
       deckCompletedMessage: null,
+      returnToMainDeck: null,
       lastSessionDate: nextTodayKey,
     },
     undoSnapshot: null,
@@ -1029,38 +1228,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       setDetailTermId(null);
       setIsFlipped(false);
       setMarkDeckCardResetKey((k) => k + 1);
-
-      const prev = coreRef.current;
-      const idx = prev.session.currentDeckIds.indexOf(termId);
-      if (idx >= 0 && !prev.session.activeQuiz) {
-        commitCore({
-          ...prev,
-          session: {
-            ...prev.session,
-            deckIndex: idx,
-            currentTermId: termId,
-            deckCompletedMessage: null,
-            mode: preferredMode ?? prev.session.mode,
-          },
-        });
-      } else {
-        const fullIds = content.terms.map((t) => t.id);
-        const fullIdx = Math.max(fullIds.indexOf(termId), 0);
-        commitCore({
-          ...prev,
-          session: {
-            ...prev.session,
-            currentDeckIds: fullIds,
-            deckIndex: fullIdx,
-            currentTermId: fullIds[fullIdx] ?? null,
-            deckCompletedMessage: null,
-            customDeckFilter: null,
-            activeQuiz: null,
-            mode: preferredMode ?? prev.session.mode,
-          },
-          undoSnapshot: null,
-        });
-      }
+      commitCore(applyOpenTermInDeck(coreRef.current, termId, content.terms, preferredMode));
       setViewState('discover');
     },
     [commitCore, content.terms, syncLiveTodayForAction]
@@ -1069,36 +1237,13 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const startCustomDeck = useCallback(
     (filter: CustomDeckFilter) => {
       const liveToday = syncLiveTodayForAction();
-      const curr = coreRef.current;
-      const ids = content.terms
-        .filter((term) => {
-          const p = curr.progressMap[term.id];
-          if (filter === 'saved') return Boolean(p?.saved);
-          if (filter === 'repeat') return p?.selfStatus === 'repeat' || isCardDue(p, liveToday);
-          return p?.selfStatus === 'know';
-        })
-        .map((t) => t.id);
-
-      if (ids.length === 0) {
+      const result = applyStartCustomDeck(coreRef.current, filter, content.terms, liveToday);
+      if (!result.started) {
         showToast('Bu listede henüz terim yok.');
         return;
       }
 
-      commitCore({
-        ...curr,
-        session: {
-          ...curr.session,
-          currentDeckIds: ids,
-          deckIndex: 0,
-          currentTermId: ids[0] ?? null,
-          deckCompletedMessage: null,
-          customDeckFilter: filter,
-          mode: 'study',
-          roundEvaluatedIds: [],
-          activeQuiz: null,
-        },
-        undoSnapshot: null,
-      });
+      commitCore(result.next);
       setIsFlipped(false);
       setMarkDeckCardResetKey((k) => k + 1);
       setViewState('discover');
@@ -1108,22 +1253,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const exitCustomDeck = useCallback(() => {
     const liveToday = syncLiveTodayForAction();
-    const prev = coreRef.current;
-    const ordered = orderDeckWithDueFirst(content.terms, prev.progressMap, liveToday);
-    commitCore({
-      ...prev,
-      session: {
-        ...prev.session,
-        currentDeckIds: ordered,
-        deckIndex: 0,
-        currentTermId: ordered[0] ?? null,
-        deckCompletedMessage: null,
-        customDeckFilter: null,
-        roundEvaluatedIds: [],
-        activeQuiz: null,
-      },
-      undoSnapshot: null,
-    });
+    commitCore(applyExitCustomDeck(coreRef.current, content.terms, liveToday));
     setIsFlipped(false);
     setMarkDeckCardResetKey((k) => k + 1);
   }, [commitCore, content.terms, syncLiveTodayForAction]);

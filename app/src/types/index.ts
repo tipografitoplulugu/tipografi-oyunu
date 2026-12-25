@@ -271,7 +271,15 @@ export interface UndoSnapshot {
   addedToDaily: boolean;
   previousRoundEvaluatedIds: string[];
   previousDeckCompletedMessage: string | null;
+  previousReturnToMainDeck?: MainDeckBookmark | null;
   action: 'know' | 'repeat';
+}
+
+export interface MainDeckBookmark {
+  deckIds: string[];
+  termId: string;
+  deckIndex: number;
+  mode?: DeckMode;
 }
 
 export interface SessionState {
@@ -280,6 +288,8 @@ export interface SessionState {
   currentTermId?: string | null;
   deckCompletedMessage?: string | null;
   customDeckFilter: CustomDeckFilter | null;
+  savedMainDeck?: MainDeckBookmark | null;
+  returnToMainDeck?: MainDeckBookmark | null;
   mode: DeckMode;
   roundEvaluatedIds: string[];
   usedQuestionIds: string[];
