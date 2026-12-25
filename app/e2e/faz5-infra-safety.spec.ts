@@ -19,7 +19,18 @@ test('#18 sw.js precache listesinde .woff bulunmaz, .woff2 bulunur ve çevrimdı
   const swReady = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return false;
     await navigator.serviceWorker.ready;
-    return true;
+    if (navigator.serviceWorker.controller) return true;
+    return await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(Boolean(navigator.serviceWorker.controller)), 4000);
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        () => {
+          clearTimeout(timer);
+          resolve(true);
+        },
+        { once: true }
+      );
+    });
   });
   expect(swReady).toBe(true);
 
@@ -79,6 +90,7 @@ test('#20 IndexedDB açılamadığında uygulama hazır olur, [role="alert"] uya
   await page.goto('/');
   await expect(page.locator('.term-card')).toBeVisible();
   await expect(page.locator('.storage-warning-banner[role="alert"]')).toBeVisible();
+  await expect(page.locator('.mode-switch')).toBeInViewport();
 
   await page.waitForTimeout(300);
   const axe = await new AxeBuilder({ page }).analyze();

@@ -184,11 +184,13 @@ main {
   max-width: 620px;
   margin: 0 auto;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .view {
+  flex: 1 1 0;
   min-height: 0;
-  height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 20px 24px;
@@ -197,13 +199,13 @@ main {
 }
 
 .discover-view {
+  flex: 1 1 0;
   display: grid;
   grid-template-rows: 22px minmax(0, 1fr) auto 96px 46px;
   padding: 0 14px;
   overflow: visible;
   gap: 0;
   min-height: 0;
-  height: 100%;
 }
 
 .discover-view > .deck {
@@ -1543,6 +1545,7 @@ main {
 }
 
 .storage-warning-banner {
+  flex-shrink: 0;
   margin: 0 14px 6px;
   padding: 8px 12px;
   border-radius: 12px;
