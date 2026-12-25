@@ -7,6 +7,11 @@ import type {
   VisualQuestion,
 } from '../types';
 
+export interface QuizSelectionContext {
+  seenTermIds: readonly string[];
+  dueSeenTermIds?: readonly string[];
+}
+
 export function shuffle<T>(items: readonly T[], rng: () => number = Math.random): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -25,93 +30,130 @@ function shuffleQuestionOptions(q: QuizQuestion, rng: () => number): QuizQuestio
   return { ...q, options: [a, b] };
 }
 
-function pickBestCandidate<T extends QuizQuestion>(
-  pool: readonly T[],
-  preferredTermIds: Set<string>,
-  excludeTermIds: Set<string>,
-  usedQuestionIds: Set<string>,
-  allowFallbackOutsideRound: boolean,
+function pickFromTier<T extends QuizQuestion>(
+  candidates: readonly T[],
+  usedSet: Set<string>,
   rng: () => number
-): T | null {
-  const unused = (list: T[]) => list.filter((q) => !usedQuestionIds.has(q.id));
+): { question: T; usedReset: boolean } | null {
+  if (candidates.length === 0) return null;
 
-  // 1) Turdaki farklı terimlerden daha önce sorulmamış olan
-  const inRoundDiff = pool.filter(
-    (q) => preferredTermIds.has(q.termId) && !excludeTermIds.has(q.termId)
-  );
-  const inRoundDiffUnused = unused(inRoundDiff);
-  if (inRoundDiffUnused.length > 0) return shuffle(inRoundDiffUnused, rng)[0];
-  if (inRoundDiff.length > 0) return shuffle(inRoundDiff, rng)[0];
+  const isManual = (q: T) => q.kind !== 'concept' || !q.isGenerated;
+  const manual = candidates.filter(isManual);
+  const generated = candidates.filter((q) => !isManual(q));
 
-  if (!allowFallbackOutsideRound) return null;
-
-  // 2) Tüm havuzdan farklı terimlerden daha önce sorulmamış olan
-  const outsideDiff = pool.filter((q) => !excludeTermIds.has(q.termId));
-  const outsideDiffUnused = unused(outsideDiff);
-  if (outsideDiffUnused.length > 0) return shuffle(outsideDiffUnused, rng)[0];
-  if (outsideDiff.length > 0) return shuffle(outsideDiff, rng)[0];
+  const manualUnused = manual.filter((q) => !usedSet.has(q.id));
+  if (manualUnused.length > 0) {
+    return { question: shuffle(manualUnused, rng)[0], usedReset: false };
+  }
+  const generatedUnused = generated.filter((q) => !usedSet.has(q.id));
+  if (generatedUnused.length > 0) {
+    return { question: shuffle(generatedUnused, rng)[0], usedReset: false };
+  }
 
   return null;
 }
 
+function pickByTiers<T extends QuizQuestion>(
+  pool: readonly T[],
+  tiers: readonly Set<string>[],
+  excludeTermIds: Set<string>,
+  usedSet: Set<string>,
+  rng: () => number
+): T | null {
+  for (const tier of tiers) {
+    const tierCandidates = pool.filter((q) => tier.has(q.termId) && !excludeTermIds.has(q.termId));
+    const picked = pickFromTier(tierCandidates, usedSet, rng);
+    if (picked) return picked.question;
+  }
+  return null;
+}
+
 /**
- * 5 farklı kartın ardından gelen 2 soruluk "Kendini sına" oturumunu üretir.
- * - 1. soru: 4 seçenekli kavram sorusu
- * - 2. soru: Görsel karşılaştırma sorusu
- * Mümkün olduğunda iki soru da o turda görülen ve birbirinden farklı terimlerden seçilir.
- * Küçük kişisel destelerde uygun soru kalmazsa null döner (sonsuz döngü olmaz).
+ * 5 farklı kartın ardından gelen 2 soruluk "Kendini sına" oturumunu üretir (K3):
+ * - Görülmemiş terimlerden ASLA soru seçmez.
+ * - Öncelik sırası: turdaki terimler -> zamanı gelmiş görülmüş terimler -> diğer görülmüş terimler.
+ * - Her kademede elle yazılmış sorular üretilmiş sorulara göre önceliklidir.
+ * - Kullanılmış soru havuzu tükenince havuzu sıfırlar (`usedQuestionIdsReset: true`).
  */
 export function buildMiniQuiz(
   roundTermIds: readonly string[],
   allowedTermIds: readonly string[],
   questions: QuestionPool,
   usedQuestionIds: readonly string[],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  context?: QuizSelectionContext
 ): ActiveQuizState | null {
   const roundSet = new Set(roundTermIds);
   const allowedSet = new Set(allowedTermIds);
-  const usedSet = new Set(usedQuestionIds);
+  const dueSet = new Set(context?.dueSeenTermIds ?? []);
+  const seenSet = new Set<string>([...(context?.seenTermIds ?? []), ...roundTermIds]);
 
-  const conceptPool = questions.concept.filter((q) => allowedSet.has(q.termId));
-  const visualPool = questions.visual.filter((q) => allowedSet.has(q.termId));
-
-  // Küçük kişisel destede önce turdaki terimlerden, olmazsa izinli desteden seç
-  let q1: ConceptQuestion | null = pickBestCandidate(
-    conceptPool,
-    roundSet,
-    new Set(),
-    usedSet,
-    false,
-    rng
-  );
-  if (!q1) {
-    q1 = pickBestCandidate(conceptPool, roundSet, new Set(), usedSet, true, rng);
+  // Görülmemiş terimleri kesin olarak dışla
+  const eligibleIds = new Set<string>();
+  for (const id of allowedSet) {
+    if (seenSet.has(id)) {
+      eligibleIds.add(id);
+    }
   }
 
-  const excludeForQ2 = new Set<string>(q1 ? [q1.termId] : []);
-  let q2: VisualQuestion | null = pickBestCandidate(
-    visualPool,
-    roundSet,
-    excludeForQ2,
-    usedSet,
-    false,
-    rng
-  );
-  if (!q2) {
-    q2 = pickBestCandidate(visualPool, roundSet, excludeForQ2, usedSet, true, rng);
+  const dueOnlySet = new Set<string>();
+  const otherSeenSet = new Set<string>();
+  for (const id of eligibleIds) {
+    if (roundSet.has(id)) continue;
+    if (dueSet.has(id)) dueOnlySet.add(id);
+    else otherSeenSet.add(id);
   }
 
-  // Eğer q1 seçilince aynı terim yüzünden q2 bulunamadıysa, ters sırayla dene
-  if (!q2 && visualPool.length > 0) {
-    q2 = pickBestCandidate(visualPool, roundSet, new Set(), usedSet, true, rng);
+  const tiers = [roundSet, dueOnlySet, otherSeenSet];
+  const conceptPool = questions.concept.filter((q) => eligibleIds.has(q.termId));
+  const visualPool = questions.visual.filter((q) => eligibleIds.has(q.termId));
+
+  if (conceptPool.length === 0 && visualPool.length === 0) {
+    return null;
   }
 
-  const items: ActiveQuizItem[] = [];
-  if (q1) items.push({ question: shuffleQuestionOptions(q1, rng) });
-  if (q2 && (!q1 || q2.id !== q1.id)) {
-    items.push({ question: shuffleQuestionOptions(q2, rng) });
+  const selectPair = (usedSet: Set<string>): Array<ConceptQuestion | VisualQuestion> => {
+    const q1 =
+      pickByTiers(conceptPool, tiers, new Set(), usedSet, rng) ??
+      pickByTiers(visualPool, tiers, new Set(), usedSet, rng);
+
+    const excludeForQ2 = new Set<string>(q1 ? [q1.termId] : []);
+    let q2: ConceptQuestion | VisualQuestion | null = null;
+    if (q1?.kind === 'concept') {
+      q2 =
+        pickByTiers(visualPool, tiers, excludeForQ2, usedSet, rng) ??
+        pickByTiers(conceptPool, tiers, excludeForQ2, usedSet, rng);
+    } else if (q1?.kind === 'visual') {
+      q2 =
+        pickByTiers(conceptPool, tiers, excludeForQ2, usedSet, rng) ??
+        pickByTiers(visualPool, tiers, excludeForQ2, usedSet, rng);
+    }
+
+    // Slot 1 tur dışından seçilmediyse zaten garanti; q1 turdan yoksa q2'yi turdan zorlamayı dene
+    const result: Array<ConceptQuestion | VisualQuestion> = [];
+    if (q1) result.push(q1);
+    if (q2 && (!q1 || q2.id !== q1.id)) result.push(q2);
+    return result;
+  };
+
+  let usedReset = false;
+  let picked = selectPair(new Set(usedQuestionIds));
+  if (picked.length === 0 && usedQuestionIds.length > 0) {
+    usedReset = true;
+    picked = selectPair(new Set());
+  } else if (
+    picked.length === 1 &&
+    usedQuestionIds.length > 0 &&
+    conceptPool.length + visualPool.length > 1
+  ) {
+    const fresh = selectPair(new Set());
+    if (fresh.length > picked.length) {
+      usedReset = true;
+      picked = fresh;
+    }
   }
 
+  const items: ActiveQuizItem[] = picked.map((q) => ({ question: shuffleQuestionOptions(q, rng) }));
   if (items.length === 0) {
     return null;
   }
@@ -123,5 +165,6 @@ export function buildMiniQuiz(
     completed: false,
     skipped: false,
     createdAt: Date.now(),
+    usedQuestionIdsReset: usedReset || undefined,
   };
 }

@@ -2,6 +2,9 @@
 app/node_modules/
 app/dist/
 app/.vite/
+app/test-results/
+app/playwright-report/
+*.tsbuildinfo
 *.local
 
 # İşletim sistemi

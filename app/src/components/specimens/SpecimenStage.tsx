@@ -75,11 +75,13 @@ export function SpecimenStage({ term, mode, state }: StageProps) {
     case 'static':
     default: {
       if (term.svgSpecimen) {
+        const svgPath =
+          mode === 'study' && term.studySvgSpecimen ? term.studySvgSpecimen : term.svgSpecimen;
         return (
           <div className="specimen no-guides is-svg-asset" aria-hidden="true">
             <img
               className="specimen-svg-img"
-              src={`${import.meta.env.BASE_URL}${term.svgSpecimen}`}
+              src={`${import.meta.env.BASE_URL}${svgPath}`}
               alt=""
               draggable={false}
             />
@@ -87,7 +89,7 @@ export function SpecimenStage({ term, mode, state }: StageProps) {
         );
       }
       const variant = interaction.type === 'static' ? interaction.variant ?? 'default' : 'default';
-      return <TypographicSpecimen term={term} variant={variant} />;
+      return <TypographicSpecimen term={term} variant={variant} mode={mode} />;
     }
   }
 }

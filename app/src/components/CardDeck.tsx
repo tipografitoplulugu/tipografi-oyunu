@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DeckMode, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
+import { fallbackMaskTermName, hasDistinctNote as checkDistinctNote } from '../utils/termText';
 import { IconSave } from './Icons';
 import { SpecimenControl, SpecimenStage, type SpecimenState } from './specimens/SpecimenStage';
 
@@ -18,49 +19,7 @@ interface CardDeckProps {
   externalExit?: 'left' | 'right' | null;
 }
 
-const EXIT_DURATION_MS = 310;
 const DOUBLE_TAP_GUARD_MS = 220;
-
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function turkishCaseInsensitivePattern(candidate: string): string {
-  return Array.from(candidate)
-    .map((ch) => {
-      const upper = ch.toLocaleUpperCase('tr');
-      const lower = ch.toLocaleLowerCase('tr');
-      if (upper === lower) return escapeRegExp(ch);
-      return `[${escapeRegExp(lower)}${escapeRegExp(upper)}]`;
-    })
-    .join('');
-}
-
-function maskTermName(text: string, termName: string): string {
-  const candidates = new Set<string>();
-  const trimmed = termName.trim();
-  if (trimmed) candidates.add(trimmed);
-
-  const withoutParens = trimmed.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
-  if (withoutParens && withoutParens.length >= 2) {
-    candidates.add(withoutParens);
-  }
-
-  const parenMatch = trimmed.match(/\(([^)]+)\)/);
-  if (parenMatch) {
-    const inside = parenMatch[1].trim();
-    if (inside.length >= 3) candidates.add(inside);
-  }
-
-  let result = text;
-  const sorted = Array.from(candidates).sort((a, b) => b.length - a.length);
-  for (const candidate of sorted) {
-    const pattern = turkishCaseInsensitivePattern(candidate);
-    const re = new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}`, 'gu');
-    result = result.replace(re, '____');
-  }
-  return result;
-}
 
 export function CardDeck({
   term,
@@ -76,6 +35,8 @@ export function CardDeck({
   externalExit = null,
 }: CardDeckProps) {
   const cardRef = useRef<HTMLElement | null>(null);
+  const backBodyRef = useRef<HTMLDivElement | null>(null);
+  const studyDefRef = useRef<HTMLParagraphElement | null>(null);
   const pointerState = useRef<{
     active: boolean;
     pointerId: number;
@@ -97,12 +58,12 @@ export function CardDeck({
   });
 
   const lastTapTimeRef = useRef(0);
-  const exitTimerRef = useRef<number | null>(null);
 
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [exitDir, setExitDir] = useState<'left' | 'right' | null>(null);
   const [enterKey, setEnterKey] = useState(0);
+  const [backCanScrollDown, setBackCanScrollDown] = useState(false);
+  const [studyCanScrollDown, setStudyCanScrollDown] = useState(false);
 
   // Etkileşimli örnek durumları (kontrol tanımın altında yer aldığı için burada tutulur)
   const [kerning, setKerning] = useState(
@@ -127,7 +88,6 @@ export function CardDeck({
   useEffect(() => {
     setDragOffset(0);
     setIsDragging(false);
-    setExitDir(null);
     setEnterKey((k) => k + 1);
     setKerning(term.interaction.type === 'kerning' ? term.interaction.initial : -16);
     setKerningInteracted(false);
@@ -160,33 +120,6 @@ export function CardDeck({
     setAlignment,
   };
 
-  useEffect(() => {
-    if (externalExit) {
-      setExitDir(externalExit);
-    }
-  }, [externalExit]);
-
-  useEffect(() => {
-    return () => {
-      if (exitTimerRef.current) {
-        window.clearTimeout(exitTimerRef.current);
-      }
-    };
-  }, []);
-
-  const triggerExit = useCallback(
-    (dir: 'left' | 'right') => {
-      if (exitDir) return;
-      setExitDir(dir);
-      exitTimerRef.current = window.setTimeout(() => {
-        onEvaluate(dir === 'right' ? 'know' : 'repeat');
-        setExitDir(null);
-        setDragOffset(0);
-      }, EXIT_DURATION_MS);
-    },
-    [exitDir, onEvaluate]
-  );
-
   const isInteractiveTarget = (target: EventTarget | null): boolean => {
     if (!(target instanceof Element)) return false;
     return Boolean(
@@ -195,7 +128,7 @@ export function CardDeck({
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (exitDir || e.button > 0) return;
+    if (externalExit || e.button > 0) return;
     if (isInteractiveTarget(e.target)) return;
 
     pointerState.current = {
@@ -213,7 +146,7 @@ export function CardDeck({
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     const st = pointerState.current;
-    if (!st.active || st.pointerId !== e.pointerId) return;
+    if (!st.active || st.pointerId !== e.pointerId || externalExit) return;
 
     const dx = e.clientX - st.startX;
     const dy = e.clientY - st.startY;
@@ -233,6 +166,7 @@ export function CardDeck({
         }
       } else {
         st.lockedAxis = 'y';
+        st.moved = true;
         return;
       }
     }
@@ -254,18 +188,18 @@ export function CardDeck({
     st.lockedAxis = 'none';
     setIsDragging(false);
 
-    if (wasHorizontal && !cancelled) {
+    if (wasHorizontal && !cancelled && !externalExit) {
       const cardWidth = cardRef.current?.offsetWidth ?? 358;
       const threshold = Math.min(cardWidth * 0.23, 90);
       if (Math.abs(dx) >= threshold) {
-        triggerExit(dx > 0 ? 'right' : 'left');
+        onEvaluate(dx > 0 ? 'know' : 'repeat');
         return;
       }
     }
 
     setDragOffset(0);
 
-    if (wasTap && !isInteractiveTarget(e.target)) {
+    if (wasTap && !externalExit && !isInteractiveTarget(e.target)) {
       const now = Date.now();
       if (now - lastTapTimeRef.current > DOUBLE_TAP_GUARD_MS) {
         lastTapTimeRef.current = now;
@@ -273,6 +207,39 @@ export function CardDeck({
       }
     }
   };
+
+  useEffect(() => {
+    const updateScrollHints = () => {
+      const bb = backBodyRef.current;
+      if (bb) {
+        setBackCanScrollDown(bb.scrollHeight - bb.scrollTop - bb.clientHeight > 4);
+      } else {
+        setBackCanScrollDown(false);
+      }
+      const sd = studyDefRef.current;
+      if (sd) {
+        setStudyCanScrollDown(sd.scrollHeight - sd.scrollTop - sd.clientHeight > 4);
+      } else {
+        setStudyCanScrollDown(false);
+      }
+    };
+
+    if (backBodyRef.current) backBodyRef.current.scrollTop = 0;
+    if (studyDefRef.current) studyDefRef.current.scrollTop = 0;
+    updateScrollHints();
+
+    const raf = window.requestAnimationFrame(updateScrollHints);
+    const ro =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollHints) : null;
+    if (ro) {
+      if (backBodyRef.current) ro.observe(backBodyRef.current);
+      if (studyDefRef.current) ro.observe(studyDefRef.current);
+    }
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [term.id, mode, isFlipped]);
 
   const cardBg = categoryColor(term.category);
   const rotation = dragOffset * 0.045;
@@ -283,13 +250,7 @@ export function CardDeck({
   const isLongTitle = term.name.length > 14;
   const isDenseNote = term.note.length > 110;
   const trimmedDef = term.definition.trim();
-  const trimmedCard = term.card.trim();
-  const trimmedNote = term.note.trim();
-  const hasDistinctNote =
-    trimmedNote.length > 0 &&
-    trimmedNote !== trimmedDef &&
-    trimmedNote !== trimmedCard &&
-    !trimmedDef.includes(trimmedNote);
+  const hasDistinctNote = checkDistinctNote(term);
   const saved = Boolean(progress?.saved);
   const relatedTerms = term.related
     .map((id) => allTermsById[id])
@@ -298,7 +259,7 @@ export function CardDeck({
   const cardStyle: CSSProperties = {
     ['--card' as string]: cardBg,
     transform:
-      exitDir === null && dragOffset !== 0
+      externalExit === null && dragOffset !== 0
         ? `translateX(${dragOffset}px) rotate(${rotation}deg)`
         : undefined,
   };
@@ -307,9 +268,9 @@ export function CardDeck({
     'term-card',
     isFlipped ? 'flipped' : '',
     isDragging ? 'dragging' : '',
-    exitDir === 'right' ? 'exit-right' : '',
-    exitDir === 'left' ? 'exit-left' : '',
-    !isDragging && !exitDir && enterKey > 0 ? 'card-enter' : '',
+    externalExit === 'right' ? 'exit-right' : '',
+    externalExit === 'left' ? 'exit-left' : '',
+    !isDragging && !externalExit && enterKey > 0 ? 'card-enter' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -350,8 +311,10 @@ export function CardDeck({
                   className={`bookmark-btn ${saved ? 'saved' : ''}`}
                   aria-label={saved ? 'Kayıtlardan çıkar' : 'Desteme kaydet'}
                   aria-pressed={saved}
+                  disabled={Boolean(externalExit)}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (externalExit) return;
                     onToggleSave(term.id);
                   }}
                 >
@@ -367,14 +330,28 @@ export function CardDeck({
             {mode === 'explore' ? (
               <>
                 <h2 className={`term-title ${isLongTitle ? 'long' : ''}`}>{term.name}</h2>
-                <p className="term-en">{term.en}</p>
+                <p className="term-en" lang="en">{term.en}</p>
               </>
             ) : (
               <>
                 <p className="study-question">Bu hangi tipografi terimi?</p>
-                <p className="term-definition study-definition" data-interactive="true">
-                  {maskTermName(term.card, term.name)}
-                </p>
+                <div className="study-definition-wrap">
+                  <p
+                    ref={studyDefRef}
+                    className="term-definition study-definition"
+                    onScroll={(e) => {
+                      const el = e.currentTarget;
+                      setStudyCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+                    }}
+                  >
+                    {term.maskedCard ?? fallbackMaskTermName(term.card, term.name)}
+                  </p>
+                  {studyCanScrollDown && (
+                    <div className="study-scroll-hint" aria-hidden="true">
+                      <span>↓</span>
+                    </div>
+                  )}
+                </div>
               </>
             )}
 
@@ -391,34 +368,48 @@ export function CardDeck({
               {mode === 'study' ? 'YANIT' : term.category}
             </span>
             <h2 className={`term-title ${isLongTitle ? 'long' : ''}`}>{term.name}</h2>
-            <p className="term-en">{term.en}</p>
+            <p className="term-en" lang="en">{term.en}</p>
 
-            <div className="back-body" data-interactive="true">
-              {mode === 'explore' ? (
-                <>
-                  <p className="back-heading">TANIM</p>
-                  <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
-                    {term.definition}
-                  </p>
-                  {hasDistinctNote && (
-                    <div className="back-tip-box">
-                      <span>AKLINDA KALSIN</span>
-                      <p>{term.note}</p>
-                    </div>
-                  )}
-                </>
-              ) : hasDistinctNote ? (
-                <>
-                  <p className="back-heading">AKLINDA KALSIN</p>
-                  <p className={`back-note ${isDenseNote ? 'dense' : ''}`}>{term.note}</p>
-                </>
-              ) : (
-                <>
-                  <p className="back-heading">TANIM</p>
-                  <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
-                    {term.definition}
-                  </p>
-                </>
+            <div className="back-body-wrap">
+              <div
+                ref={backBodyRef}
+                className="back-body"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  setBackCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+                }}
+              >
+                {mode === 'explore' ? (
+                  <>
+                    <p className="back-heading">TANIM</p>
+                    <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
+                      {term.definition}
+                    </p>
+                    {hasDistinctNote && (
+                      <div className="back-tip-box">
+                        <span>AKLINDA KALSIN</span>
+                        <p>{term.note}</p>
+                      </div>
+                    )}
+                  </>
+                ) : hasDistinctNote ? (
+                  <>
+                    <p className="back-heading">AKLINDA KALSIN</p>
+                    <p className={`back-note ${isDenseNote ? 'dense' : ''}`}>{term.note}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="back-heading">TANIM</p>
+                    <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
+                      {term.definition}
+                    </p>
+                  </>
+                )}
+              </div>
+              {backCanScrollDown && (
+                <div className="back-scroll-hint" aria-hidden="true">
+                  <span>↓</span>
+                </div>
               )}
             </div>
 
@@ -428,8 +419,10 @@ export function CardDeck({
                   <button
                     key={rel.id}
                     type="button"
+                    disabled={Boolean(externalExit)}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (externalExit) return;
                       onOpenRelated(rel.id);
                     }}
                   >
@@ -441,10 +434,10 @@ export function CardDeck({
           </div>
         </div>
 
-        <div className="swipe-stamp stamp-left" style={{ opacity: leftStampOpacity }}>
+        <div className="swipe-stamp stamp-left" aria-hidden="true" style={{ opacity: leftStampOpacity }}>
           TEKRAR ET
         </div>
-        <div className="swipe-stamp stamp-right" style={{ opacity: rightStampOpacity }}>
+        <div className="swipe-stamp stamp-right" aria-hidden="true" style={{ opacity: rightStampOpacity }}>
           BİLİYORUM
         </div>
       </article>

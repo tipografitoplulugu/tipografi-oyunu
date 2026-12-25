@@ -2,7 +2,7 @@
   "meta": {
     "isDemo": false,
     "version": "2.0.0",
-    "title": "Tipografi Sözlüğü: Temel Terimler",
+    "title": "Tipografi Oyunu: Temel Terimler",
     "sourceNote": "Türkçe Tipografi Topluluğu — sozluk.md dosyasından üretilmiştir."
   },
   "terms": [
@@ -12,6 +12,7 @@
       "en": "kerning, to kern",
       "category": "Dizgi",
       "card": "Karakter çiftleri arasındaki alan uyumunun, karakter yapılarına göre fiziksel (taşınabilir yazı, dizgi, tipo-baskı vb.) ya da dijital olarak ayarlanması işlemi.",
+      "maskedCard": "Karakter çiftleri arasındaki alan uyumunun, karakter yapılarına göre fiziksel (taşınabilir yazı, dizgi, tipo-baskı vb.) ya da dijital olarak ayarlanması işlemi.",
       "definition": "Karakter çiftleri arasındaki alan uyumunun, karakter yapılarına göre fiziksel (taşınabilir yazı, dizgi, tipo-baskı vb.) ya da dijital olarak ayarlanması işlemi.",
       "note": "Uyumlama ile harf döşemesi birbirine karıştırılmamalıdır.",
       "sample": "AV",
@@ -26,7 +27,6 @@
       },
       "related": [
         "harf-dosemesi",
-        "dizgi",
         "doseme"
       ]
     },
@@ -36,6 +36,7 @@
       "en": "tracking, letter spacing",
       "category": "Dizgi",
       "card": "Karakterler arasında bulunan boşluğun, fiziksel ya da dijital olarak eşit miktarda artırılması veya azaltılması.",
+      "maskedCard": "Karakterler arasında bulunan boşluğun, fiziksel ya da dijital olarak eşit miktarda artırılması veya azaltılması.",
       "definition": "Karakterler arasında bulunan boşluğun, fiziksel ya da dijital olarak eşit miktarda artırılması veya azaltılması.",
       "note": "Harf döşemesi, genel döşeme kavramının alt başlıklarından biridir; metindeki tüm karakterler arasındaki boşluğu eşit miktarda değiştirir. Belirli karakter çiftlerine özel olarak uygulanan ayardan (bkz. uyumlama) ayrıdır.",
       "sample": "ARALIK",
@@ -48,7 +49,8 @@
       },
       "related": [
         "doseme",
-        "uyumlama"
+        "uyumlama",
+        "sozcuk-dosemesi"
       ]
     },
     {
@@ -57,6 +59,7 @@
       "en": "leading, line spacing",
       "category": "Dizgi",
       "card": "1. Bir satırın taban hattı ile altındaki satırın taban hattı arasındaki mesafenin fiziksel ya da dijital olarak ayarlanması.",
+      "maskedCard": "1. Bir satırın taban hattı ile altındaki satırın taban hattı arasındaki mesafenin fiziksel ya da dijital olarak ayarlanması.",
       "definition": "1. Bir satırın taban hattı ile altındaki satırın taban hattı arasındaki mesafenin fiziksel ya da dijital olarak ayarlanması. Satır döşemesi. 2. Bir satırın taban hattı ile altındaki satırın taban hattı arasındaki mesafenin değeri.",
       "note": "1. Bir satırın taban hattı ile altındaki satırın taban hattı arasındaki mesafenin fiziksel ya da dijital olarak ayarlanması.",
       "sample": "Satır",
@@ -73,9 +76,7 @@
         ]
       },
       "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
+        "doseme"
       ]
     },
     {
@@ -84,6 +85,7 @@
       "en": "variable font, OpenType font variations",
       "category": "Yazı tasarımı",
       "card": "Tek bir dosya üzerinden ağırlık, genişlik, eğim ve optik boyut gibi eksenlerin dinamik olarak değiştirilebildiği yazıtipi biçimi.",
+      "maskedCard": "Tek bir dosya üzerinden ağırlık, genişlik, eğim ve optik boyut gibi eksenlerin dinamik olarak değiştirilebildiği ____ biçimi.",
       "definition": "Tek bir dosya üzerinden ağırlık, genişlik, eğim ve optik boyut gibi eksenlerin dinamik olarak değiştirilebildiği yazıtipi biçimi.",
       "note": "Tek bir dosya üzerinden ağırlık, genişlik, eğim ve optik boyut gibi eksenlerin dinamik olarak değiştirilebildiği yazıtipi biçimi.",
       "sample": "Aa",
@@ -95,11 +97,7 @@
         "initial": 650,
         "step": 10
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "x-yuksekligi",
@@ -107,6 +105,7 @@
       "en": "x-height",
       "category": "Anatomi",
       "card": "Taban hattı ile ana hat arasında kalan, küçük harf yüksekliğine eşit mesafe.",
+      "maskedCard": "Taban hattı ile ana hat arasında kalan, küçük harf ____ eşit mesafe.",
       "definition": "Taban hattı ile ana hat arasında kalan, küçük harf yüksekliğine eşit mesafe.",
       "note": "inişi ve çıkışı bulunmayan küçük karakterlerin uzunluğunu belirleyen ölçü, karakterlerin gövdelerini ortak bir yüksekliğe bağlar.",
       "sample": "Hpx",
@@ -116,7 +115,8 @@
       },
       "related": [
         "taban-hatti-zemin",
-        "ana-hat"
+        "ana-hat",
+        "goz"
       ]
     },
     {
@@ -125,6 +125,7 @@
       "en": "stem",
       "category": "Anatomi",
       "card": "Bir karakterin yapısını taşıyan dikey çizgi.",
+      "maskedCard": "Bir karakterin yapısını taşıyan dikey çizgi.",
       "definition": "Bir karakterin yapısını taşıyan dikey çizgi.",
       "note": "Tanımların çoğu gövdeyi yalnızca dikey çizgi olarak esas alıp eğimli çizgilerden ayırırken, bazı kaynaklar kavramı eğimli çizgileri de kapsayacak şekilde genişleterek karakterdeki başlıca dikey ve diyagonal çizgileri veya dikey çizgisi bulunmayan harflerdeki ana düz diyagonal çizgileri de gövde sayar.",
       "sample": "d",
@@ -133,9 +134,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ters-vurgu"
       ],
       "svgSpecimen": "specimens/govde.svg"
     },
@@ -145,6 +144,7 @@
       "en": "weight",
       "category": "Yazı tasarımı",
       "card": "Bir karakteri oluşturan çizgilerin, karakterin yüksekliğine oranla kalınlığı.",
+      "maskedCard": "Bir karakteri oluşturan çizgilerin, karakterin yüksekliğine oranla kalınlığı.",
       "definition": "Bir karakteri oluşturan çizgilerin, karakterin yüksekliğine oranla kalınlığı.",
       "note": "Bir karakteri oluşturan çizgilerin, karakterin yüksekliğine oranla kalınlığı.",
       "sample": "Aa",
@@ -157,9 +157,8 @@
         "step": 10
       },
       "related": [
-        "bag",
-        "buyuk-harf",
-        "calkanti"
+        "koyuluk",
+        "yazi-tasarimcisi"
       ]
     },
     {
@@ -168,6 +167,7 @@
       "en": "baseline",
       "category": "Anatomi",
       "card": "Dizgi esnasında ve yazı tasarımında, görsel algı açısından, aynı hizada görünmeleri amacıyla karakterlerin oturtulduğu hat. Zemin.",
+      "maskedCard": "Dizgi esnasında ve yazı tasarımında, görsel algı açısından, aynı hizada görünmeleri amacıyla karakterlerin oturtulduğu hat. ____.",
       "definition": "Dizgi esnasında ve yazı tasarımında, görsel algı açısından, aynı hizada görünmeleri amacıyla karakterlerin oturtulduğu hat. Zemin.",
       "note": "taban hattı, karakterlerin aynı hizada görünmelerini sağlar.",
       "sample": "Hpx",
@@ -176,9 +176,10 @@
         "word": "Hpx"
       },
       "related": [
-        "aciklik",
         "ana-hat",
-        "asma"
+        "buyuk-harf-yuksekligi",
+        "cati",
+        "inis-hatti"
       ]
     },
     {
@@ -187,6 +188,7 @@
       "en": "aperture",
       "category": "Anatomi",
       "card": "Glif anatomisinde odanın dışarıya doğru açılmasını sağlayan, kısmi açıklık veya boşluk.",
+      "maskedCard": "Glif anatomisinde odanın dışarıya doğru açılmasını sağlayan, kısmi ____ veya boşluk.",
       "definition": "Glif anatomisinde odanın dışarıya doğru açılmasını sağlayan, kısmi açıklık veya boşluk.",
       "note": "Oda (counter) tamamen veya kısmen çevrelenmiş negatif alan (boşluk) iken, açıklık (aperture) bu kısmi alanın genişliğini veya açıklık derecesini ifade eder.",
       "sample": "ch",
@@ -196,8 +198,7 @@
       },
       "related": [
         "oda",
-        "ana-hat",
-        "asma"
+        "goz"
       ],
       "svgSpecimen": "specimens/aciklik.svg"
     },
@@ -207,6 +208,7 @@
       "en": "mean line, midline, x-line",
       "category": "Anatomi",
       "card": "Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p,…",
+      "maskedCard": "Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p,…",
       "definition": "Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p, q, y) ana gövdelerinin ulaştığı üst sınırı belirleyen hayalî yatay çizgi.",
       "note": "Taban hattı ile ana hat arasındaki dikey mesafe, yazıtipinin x-yüksekliğini (x-height) belirler. Genellikle küçük x harfinin üst hizası esas alınır.",
       "sample": "xh",
@@ -228,6 +230,7 @@
       "en": "overshoot",
       "category": "Anatomi",
       "card": "Genelde yuvarlak hatlı karakterlerde (O, o, C, c gibi), üstü ve altı düz kesimli karakterlerle (H, I, x, ı gibi) görsel olarak aynı boyutta algılanmaları amacıyla taban…",
+      "maskedCard": "Genelde yuvarlak hatlı karakterlerde (O, o, C, c gibi), üstü ve altı düz kesimli karakterlerle (H, I, x, ı gibi) görsel olarak aynı boyutta algılanmaları amacıyla taban…",
       "definition": "Genelde yuvarlak hatlı karakterlerde (O, o, C, c gibi), üstü ve altı düz kesimli karakterlerle (H, I, x, ı gibi) görsel olarak aynı boyutta algılanmaları amacıyla taban hattının altına veya x-yüksekliği ile büyük harf hattının üstüne taşırılan kısım.",
       "note": "h’nin omzu ile o’nun üst ve alt kavisleri, düz hatlarla aynı boyda algılanmak için ana hattı ve taban hattını hafifçe aşar.",
       "sample": "Ho",
@@ -236,9 +239,8 @@
         "variant": "overshoot"
       },
       "related": [
-        "aciklik",
         "ana-hat",
-        "ayak"
+        "cati"
       ],
       "svgSpecimen": "specimens/asma.svg"
     },
@@ -248,6 +250,7 @@
       "en": "foot, feet",
       "category": "Anatomi",
       "card": "1. Karakterin gövdesinin taban hattına oturan alt kısmı.",
+      "maskedCard": "1. Karakterin gövdesinin taban hattına oturan alt kısmı.",
       "definition": "1. Karakterin gövdesinin taban hattına oturan alt kısmı. 2. Metal hurufat parçasının en altında yer alan, aralarındaki olukla birbirinden ayrılan ve gövdenin dizgi yüzeyine düz biçimde oturmasını sağlayan iki taban çıkıntısı.",
       "note": "Metal hurufat dökümünde kalıptan çıkan artık metal parçası (jet) kırılıp planyalandığında iki ayak arasında bir oluk (groove) oluşur. Bu sayede her hurufat ayakları üzerinde eşit yükseklikte durur.",
       "sample": "r",
@@ -255,11 +258,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/ayak.svg"
     },
     {
@@ -268,6 +267,7 @@
       "en": "leg",
       "category": "Anatomi",
       "card": "Büyük R, büyük K ve küçük k karakterlerinde bulunan, gövdeden ayrılarak aşağı doğru uzanan alt çizgi.",
+      "maskedCard": "Büyük R, büyük K ve küçük k karakterlerinde bulunan, gövdeden ayrılarak aşağı doğru uzanan alt çizgi.",
       "definition": "Büyük R, büyük K ve küçük k karakterlerinde bulunan, gövdeden ayrılarak aşağı doğru uzanan alt çizgi.",
       "note": "k'nın gövdesinden aşağı yönelen çizgisi bacak, yukarı yönelen çizgisi ise kolu oluşturur.",
       "sample": "Kk",
@@ -275,11 +275,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/bacak.svg"
     },
     {
@@ -288,6 +284,7 @@
       "en": "ligature",
       "category": "Yazı tasarımı",
       "card": "Bazı karakterlerin yan yana geldiklerinde, yapıları gereği, birbirleriyle olan rahatsız edici etkileşimini azaltmak ya da görsel zenginlik katmak amacıyla bağlanarak…",
+      "maskedCard": "Bazı karakterlerin yan yana geldiklerinde, yapıları gereği, birbirleriyle olan rahatsız edici etkileşimini azaltmak ya da görsel zenginlik katmak amacıyla ____…",
       "definition": "Bazı karakterlerin yan yana geldiklerinde, yapıları gereği, birbirleriyle olan rahatsız edici etkileşimini azaltmak ya da görsel zenginlik katmak amacıyla bağlanarak tasarlanmış ve tek bir glif olmuş hâllerine verilen ad. Ligatür.",
       "note": "Bağlar, tipografi pratiğinde başlıca standart ve seçmeli (discretionary ligatures) olmak üzere iki temel grupta ele alınır.",
       "sample": "fi",
@@ -307,6 +304,7 @@
       "en": "finial",
       "category": "Anatomi",
       "card": "Serif içermeyen bir çizginin kavisli ya da incelerek sonlanan ucu.",
+      "maskedCard": "Serif içermeyen bir çizginin kavisli ya da incelerek sonlanan ucu.",
       "definition": "Serif içermeyen bir çizginin kavisli ya da incelerek sonlanan ucu.",
       "note": "Felici, finial terimini bir sözcüğün, cümlenin veya satırın sonunda kullanılmak üzere tasarlanan çalkantılı (swash) küçük harf varyasyonu (terminal character) olarak tanımlar ve bunu terminal teriminden ayırır.",
       "sample": "ce",
@@ -328,6 +326,7 @@
       "en": "link",
       "category": "Anatomi",
       "card": "Çift katlı g harfinde kâse ile ilmiği birbirine bağlayan, çoğunlukla kıvrımlı kısa çizgi.",
+      "maskedCard": "Çift katlı g harfinde kâse ile ilmiği birbirine bağlayan, çoğunlukla kıvrımlı kısa çizgi.",
       "definition": "Çift katlı g harfinde kâse ile ilmiği birbirine bağlayan, çoğunlukla kıvrımlı kısa çizgi.",
       "note": "ğ’nin boynu üst kâse ile alt ilmik arasında süreklilik kurarak harfin iki katını birbirine bağlar.",
       "sample": "g",
@@ -348,6 +347,7 @@
       "en": "uppercase, capital letter",
       "category": "Yazı tasarımı",
       "card": "Çoklu harf büyüklükleri kullanılan dillerde harfin büyük hâline verilen ad. Majüskül.",
+      "maskedCard": "Çoklu harf ____ kullanılan dillerde harfin ____ hâline verilen ad. Majüskül.",
       "definition": "Çoklu harf büyüklükleri kullanılan dillerde harfin büyük hâline verilen ad. Majüskül.",
       "note": "Çoklu harf büyüklükleri kullanılan dillerde harfin büyük hâline verilen ad. Majüskül.",
       "sample": "AB",
@@ -355,11 +355,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "calkanti"
-      ]
+      "related": []
     },
     {
       "id": "buyuk-harf-yuksekligi",
@@ -367,6 +363,7 @@
       "en": "cap height",
       "category": "Anatomi",
       "card": "Taban hattından büyük harf hattına kadar olan dikey mesafe.",
+      "maskedCard": "Taban hattından ____ harf hattına kadar olan dikey mesafe.",
       "definition": "Taban hattından büyük harf hattına kadar olan dikey mesafe.",
       "note": "Taban hattından büyük harf hattına kadar olan dikey mesafe.",
       "sample": "HT",
@@ -376,7 +373,8 @@
       },
       "related": [
         "taban-hatti-zemin",
-        "cati"
+        "cati",
+        "cikis-hatti"
       ]
     },
     {
@@ -385,6 +383,7 @@
       "en": "swash",
       "category": "Yazı tasarımı",
       "card": "Karakterlere dekoratif bir görünüm kazandırmak amacıyla eklenen veya karakterin mevcut çizgisinin uzatılmasıyla oluşturulan dekoratif süsleme.",
+      "maskedCard": "Karakterlere dekoratif bir görünüm kazandırmak amacıyla eklenen veya karakterin mevcut çizgisinin uzatılmasıyla oluşturulan dekoratif süsleme.",
       "definition": "Karakterlere dekoratif bir görünüm kazandırmak amacıyla eklenen veya karakterin mevcut çizgisinin uzatılmasıyla oluşturulan dekoratif süsleme.",
       "note": "e’nin alt çizgisi olağan bitiş noktasını geçip yukarı kıvrılarak harfe dekoratif bir uzantı kazandırır.",
       "sample": "e",
@@ -393,9 +392,7 @@
         "variant": "swash"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "bitis"
       ],
       "svgSpecimen": "specimens/calkanti.svg"
     },
@@ -405,6 +402,7 @@
       "en": "crotch",
       "category": "Anatomi",
       "card": "A, K, V, W, Y gibi karakterlerde iki çizginin birleştiği yerin iç açısı veya bu birleşimin oluşturduğu yer.",
+      "maskedCard": "A, K, V, W, Y gibi karakterlerde iki çizginin birleştiği yerin iç açısı veya bu birleşimin oluşturduğu yer.",
       "definition": "A, K, V, W, Y gibi karakterlerde iki çizginin birleştiği yerin iç açısı veya bu birleşimin oluşturduğu yer.",
       "note": "Bazı kaynaklarda çatal (crotch), iki çizginin (örneğin V harfinde) birleştiği dar açı olarak da tanımlanmaktadır.",
       "sample": "yV",
@@ -424,6 +422,7 @@
       "en": "capline",
       "category": "Anatomi",
       "card": "Büyük harflerin (H, E, T gibi üst kısmı düz olanların) üst kenarlarının hizalandığı, taban hattına paralel hayalî hat. Büyük harf hattı.",
+      "maskedCard": "Büyük harflerin (H, E, T gibi üst kısmı düz olanların) üst kenarlarının hizalandığı, taban hattına paralel hayalî hat. Büyük harf hattı.",
       "definition": "Büyük harflerin (H, E, T gibi üst kısmı düz olanların) üst kenarlarının hizalandığı, taban hattına paralel hayalî hat. Büyük harf hattı.",
       "note": "Yuvarlak biçimli büyük harfler (O, C, S gibi) bu hattı hafifçe aşar (bkz. aşma).",
       "sample": "HE",
@@ -434,7 +433,8 @@
       "related": [
         "taban-hatti-zemin",
         "asma",
-        "buyuk-harf-yuksekligi"
+        "buyuk-harf-yuksekligi",
+        "cikis-hatti"
       ]
     },
     {
@@ -443,6 +443,7 @@
       "en": "ascender",
       "category": "Anatomi",
       "card": "Karakterin x-yüksekliğinden yukarıya doğru uzanan kısmına verilen ad.",
+      "maskedCard": "Karakterin x-yüksekliğinden yukarıya doğru uzanan kısmına verilen ad.",
       "definition": "Karakterin x-yüksekliğinden yukarıya doğru uzanan kısmına verilen ad.",
       "note": "d ve h’nin x-yüksekliğini aşan gövdeleri çıkışı oluşturur.",
       "sample": "dh",
@@ -451,9 +452,7 @@
         "variant": "metric-ascender"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ana-hat"
       ],
       "svgSpecimen": "specimens/cikis.svg"
     },
@@ -463,6 +462,7 @@
       "en": "ascender line",
       "category": "Anatomi",
       "card": "Bir yazıtipinde b, d, f, h, k ve l gibi çıkışa sahip küçük harflerin ulaştığı en yüksek noktayı belirleyen hayalî yatay çizgi.",
+      "maskedCard": "Bir yazıtipinde b, d, f, h, k ve l gibi ____ sahip küçük harflerin ulaştığı en yüksek noktayı belirleyen hayalî yatay çizgi.",
       "definition": "Bir yazıtipinde b, d, f, h, k ve l gibi çıkışa sahip küçük harflerin ulaştığı en yüksek noktayı belirleyen hayalî yatay çizgi.",
       "note": "Çıkış hattını, yazıtipindeki en yüksek noktaya ulaşan karakterin çıkışı belirler ve büyük harf yüksekliğini belirleyen çatının (büyük harf hattı) üzerinde yer alabilir.",
       "sample": "Hh",
@@ -482,6 +482,7 @@
       "en": "double storey",
       "category": "Anatomi",
       "card": "Küçük a ve g harflerinde dikey doğrultuda üst üste iki yapısal bölümden oluşan harf yapısı.",
+      "maskedCard": "Küçük a ve g harflerinde dikey doğrultuda üst üste iki yapısal bölümden oluşan harf yapısı.",
       "definition": "Küçük a ve g harflerinde dikey doğrultuda üst üste iki yapısal bölümden oluşan harf yapısı.",
       "note": "Tarihî olarak serifli roman yazıyüzlerine dayanan bu yapı, hümanist ve grotesk serifsizlerde de yaygın biçimde kullanılır. Çift katlı g harfindeki alt ilmik çoğunlukla kapalı, bazı tasarımlarda ise açık olabilir.",
       "sample": "ag",
@@ -490,9 +491,8 @@
         "variant": "serif"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "boyun",
+        "ilmik"
       ],
       "svgSpecimen": "specimens/cift-katli-yapi.svg"
     },
@@ -502,6 +502,7 @@
       "en": "stroke",
       "category": "Anatomi",
       "card": "Bir karakterin biçimini oluşturan çizgisel ögelerden her biri.",
+      "maskedCard": "Bir karakterin biçimini oluşturan ____ ögelerden her biri.",
       "definition": "Bir karakterin biçimini oluşturan çizgisel ögelerden her biri.",
       "note": "Bir karakterin biçimini oluşturan çizgisel ögelerden her biri.",
       "sample": "H",
@@ -510,9 +511,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "incelme"
       ],
       "svgSpecimen": "specimens/cizgi.svg"
     },
@@ -522,6 +521,7 @@
       "en": "teardrop terminal",
       "category": "Anatomi",
       "card": "Tam daire yerine bir su damlasını andıran biçimde sonlanan terminal.",
+      "maskedCard": "Tam daire yerine bir su ____ andıran biçimde sonlanan ____.",
       "definition": "Tam daire yerine bir su damlasını andıran biçimde sonlanan terminal.",
       "note": "c’nin üst ucunda terminalin daralan bağlantısı, damla biçimini dairesel top terminalden ayırır.",
       "sample": "c",
@@ -529,11 +529,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/damla-terminal.svg"
     },
     {
@@ -542,6 +538,7 @@
       "en": "spur",
       "category": "Anatomi",
       "card": "Karakterin ana çizgisinden dışarı doğru uzanan, çoğunlukla eğri bir çizginin düz bir gövdeyle birleştiği noktada bulunan küçük çıkıntı.",
+      "maskedCard": "Karakterin ana çizgisinden dışarı doğru uzanan, çoğunlukla eğri bir çizginin düz bir gövdeyle birleştiği noktada bulunan küçük çıkıntı.",
       "definition": "Karakterin ana çizgisinden dışarı doğru uzanan, çoğunlukla eğri bir çizginin düz bir gövdeyle birleştiği noktada bulunan küçük çıkıntı.",
       "note": "diken, büyük G harfinin alt kısmında, bazen de f, a, c, j, r, y harflerinin uçlarında veya küçük l harfinin gövdesinde bulunabilir.",
       "sample": "bG",
@@ -549,11 +546,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/diken.svg"
     },
     {
@@ -562,6 +555,7 @@
       "en": "vertex",
       "category": "Anatomi",
       "card": "Karakterin alt kısmında iki çizginin birleştiği nokta.",
+      "maskedCard": "Karakterin alt kısmında iki çizginin birleştiği nokta.",
       "definition": "Karakterin alt kısmında iki çizginin birleştiği nokta.",
       "note": "V ve v harflerinde çizgiler alt kısımda tek bir noktada, W ve w harflerinde ise iki ayrı noktada birleşir. Bu noktalar sivri, yatay kesilmiş veya yuvarlatılmış olabilir.",
       "sample": "vW",
@@ -571,8 +565,7 @@
       },
       "related": [
         "tepe",
-        "aciklik",
-        "ana-hat"
+        "catal"
       ],
       "svgSpecimen": "specimens/dip.svg"
     },
@@ -582,6 +575,7 @@
       "en": "bracket",
       "category": "Anatomi",
       "card": "Serif ile gövde arasındaki bağlantıyı sağlayan, genellikle kavisli veya üçgen/kama şeklinde ara biçim.",
+      "maskedCard": "Serif ile gövde arasındaki bağlantıyı sağlayan, genellikle kavisli veya üçgen/kama şeklinde ara biçim.",
       "definition": "Serif ile gövde arasındaki bağlantıyı sağlayan, genellikle kavisli veya üçgen/kama şeklinde ara biçim.",
       "note": "Serif ile gövdenin bir dirsek aracılığıyla yumuşak ve üçgen/kama biçiminde birleşmesi dirsekli (bracketed); serif ile karakter gövdesinin bir dirsek aracılığı olmaksızın doğrudan ve keskin bir geçişle birleşmesi dirseksiz (unbracketed) olarak adlandırılır.",
       "sample": "nl",
@@ -589,11 +583,7 @@
         "type": "static",
         "variant": "bracket"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/dirsek.svg"
     },
     {
@@ -602,6 +592,7 @@
       "en": "diacritic, diacritical mark",
       "category": "Noktalama",
       "card": "Telaffuz, ton ve diğer ayırıcı unsurları belirtmek amacıyla bir glife eklenen başka bir glif. Aksan işareti, ayırıcı im.",
+      "maskedCard": "Telaffuz, ton ve diğer ayırıcı unsurları belirtmek amacıyla bir glife eklenen başka bir glif. Aksan işareti, ayırıcı im.",
       "definition": "Telaffuz, ton ve diğer ayırıcı unsurları belirtmek amacıyla bir glife eklenen başka bir glif. Aksan işareti, ayırıcı im.",
       "note": "Telaffuz, ton ve diğer ayırıcı unsurları belirtmek amacıyla bir glife eklenen başka bir glif. Aksan işareti, ayırıcı im.",
       "sample": "çğş",
@@ -612,7 +603,7 @@
       "related": [
         "glif",
         "karakter",
-        "karakter-seti"
+        "tac"
       ],
       "svgSpecimen": "specimens/diyakritik.svg"
     },
@@ -622,6 +613,7 @@
       "en": "typesetting",
       "category": "Dizgi",
       "card": "Harf, sözcük ve satırların okunabilir metin blokları ve sayfa düzenleri oluşturacak biçimde düzenlenmesi.",
+      "maskedCard": "Harf, sözcük ve satırların okunabilir metin blokları ve sayfa düzenleri oluşturacak biçimde düzenlenmesi.",
       "definition": "Harf, sözcük ve satırların okunabilir metin blokları ve sayfa düzenleri oluşturacak biçimde düzenlenmesi.",
       "note": "Harf, sözcük ve satırların okunabilir metin blokları ve sayfa düzenleri oluşturacak biçimde düzenlenmesi.",
       "sample": "Aa",
@@ -630,9 +622,8 @@
         "variant": "default"
       },
       "related": [
-        "doseme",
-        "harf-dosemesi",
-        "punto"
+        "bitis",
+        "tipografi"
       ]
     },
     {
@@ -641,6 +632,7 @@
       "en": "spacing",
       "category": "Dizgi",
       "card": "Harfler, sözcükler ve satırlar arasındaki boşluğun ayarlanması.",
+      "maskedCard": "Harfler, sözcükler ve satırlar arasındaki boşluğun ayarlanması.",
       "definition": "Harfler, sözcükler ve satırlar arasındaki boşluğun ayarlanması.",
       "note": "Döşeme bir şemsiye terimdir. Sadece harfler arasında yapılmadığından harf döşemesi (tracking, letter spacing), sözcük döşemesi (word spacing) veya satır döşemesi (line spacing, bkz.",
       "sample": "Harf",
@@ -661,6 +653,7 @@
       "en": "italic",
       "category": "Yazı tasarımı",
       "card": "Dik (roman) karşılığından ayrı tasarlanan, genellikle sağa eğimli yazı stili.",
+      "maskedCard": "Dik (roman) karşılığından ayrı tasarlanan, genellikle sağa eğimli yazı stili.",
       "definition": "Dik (roman) karşılığından ayrı tasarlanan, genellikle sağa eğimli yazı stili.",
       "note": "Dik (roman) karşılığından ayrı tasarlanan, genellikle sağa eğimli yazı stili.",
       "sample": "Aa",
@@ -668,11 +661,7 @@
         "type": "static",
         "variant": "serif-italic"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "eklem",
@@ -680,6 +669,7 @@
       "en": "joint",
       "category": "Anatomi",
       "card": "Çizginin gövdeye bağlandığı yer.",
+      "maskedCard": "Çizginin gövdeye bağlandığı yer.",
       "definition": "Çizginin gövdeye bağlandığı yer.",
       "note": "P'de eklem kasenin gövdeye bağlandığı yer",
       "sample": "P",
@@ -687,11 +677,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/eklem.svg"
     },
     {
@@ -700,6 +686,7 @@
       "en": "axis",
       "category": "Anatomi",
       "card": "1. Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru.",
+      "maskedCard": "1. Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru.",
       "definition": "1. Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru. 2. Değişken yazıtipinde ağırlık, genişlik, eğim veya optik boyut gibi bir tasarım özelliğinin belirli bir alt ve üst değer arasında değiştirilebildiği parametre.",
       "note": "Küçük o harfinde eksen, kavsin en ince iki noktasını birleştiren hayalî doğrudur. Bu doğrunun yönü vurguyu, dikeyle yaptığı açı ise vurgu açısını ifade eder. Kontrast çok düşük olduğunda bu iki noktayı ayırt etmek güçleşir.",
       "sample": "o",
@@ -719,6 +706,7 @@
       "en": "oldstyle figures, oldstyle numerals",
       "category": "Yazı tasarımı",
       "card": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban…",
+      "maskedCard": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban…",
       "definition": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği rakam takımı.",
       "note": "Büyük harf yüksekliğinde olup taban hattında biten rakamlardan (lining figures) farklı olarak eski biçem rakamların yükseklikleri ve taban hattına göre konumları değişir. Yaygın bir yazı tasarımında 0, 1 ve 2 x-yüksekliği düzeyinde kalır.",
       "sample": "1894",
@@ -726,11 +714,7 @@
         "type": "static",
         "variant": "oldstyle-nums"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/eski-bicem-rakamlar.svg"
     },
     {
@@ -739,6 +723,7 @@
       "en": "beak",
       "category": "Anatomi",
       "card": "Karakterlerin uçlarında bulunan üçgen ya da kama biçimli çıkıntı.",
+      "maskedCard": "Karakterlerin uçlarında bulunan üçgen ya da kama biçimli çıkıntı.",
       "definition": "Karakterlerin uçlarında bulunan üçgen ya da kama biçimli çıkıntı.",
       "note": "S ve T harflerinin üst vuruş uçlarında yer alan gaga, kola ve çizgi sonuna sivri bir bitiş kazandırır.",
       "sample": "ST",
@@ -746,11 +731,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/gaga.svg"
     },
     {
@@ -759,6 +740,7 @@
       "en": "flare",
       "category": "Anatomi",
       "card": "Bir çizginin sonuna doğru giderek genişlediği kısım.",
+      "maskedCard": "Bir çizginin sonuna doğru giderek genişlediği kısım.",
       "definition": "Bir çizginin sonuna doğru giderek genişlediği kısım.",
       "note": "Tersi için bkz. incelme (taper).",
       "sample": "I",
@@ -767,9 +749,7 @@
         "variant": "flare"
       },
       "related": [
-        "incelme",
-        "aciklik",
-        "ana-hat"
+        "incelme"
       ],
       "svgSpecimen": "specimens/genisleme.svg"
     },
@@ -779,6 +759,7 @@
       "en": "width",
       "category": "Yazı tasarımı",
       "card": "Bir karakterin kapladığı toplam yatay alan, karakterin kendisi ile sol ve sağ yan boşluklarının toplamı.",
+      "maskedCard": "Bir karakterin kapladığı toplam yatay alan, karakterin kendisi ile sol ve sağ yan boşluklarının toplamı.",
       "definition": "Bir karakterin kapladığı toplam yatay alan, karakterin kendisi ile sol ve sağ yan boşluklarının toplamı.",
       "note": "Bir yazı ailesinde genişlik, karakter biçimlerinin yatay ölçüsünü belirtir. Değişken yazıtiplerinde ise genişlik ekseni varsa bu ölçü, daraltılmış (condensed) ile genişletilmiş (expanded) arasında değiştirilebilir.",
       "sample": "AAA",
@@ -787,9 +768,7 @@
         "variant": "condensed-wide"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "koyuluk"
       ]
     },
     {
@@ -798,6 +777,7 @@
       "en": "glyph",
       "category": "Yazı tasarımı",
       "card": "Bir karakteri veya karakter grubunu temsil eden görsel öge.",
+      "maskedCard": "Bir karakteri veya karakter grubunu temsil eden görsel öge.",
       "definition": "Bir karakteri veya karakter grubunu temsil eden görsel öge.",
       "note": "Bir karakteri veya karakter grubunu temsil eden görsel öge.",
       "sample": "g",
@@ -807,8 +787,9 @@
       },
       "related": [
         "karakter",
-        "agirlik",
-        "bag"
+        "bag",
+        "diyakritik",
+        "tac"
       ]
     },
     {
@@ -817,6 +798,7 @@
       "en": "eye",
       "category": "Anatomi",
       "card": "Küçük e harfinin içinde bulunan kapalı oda.",
+      "maskedCard": "Küçük e harfinin içinde bulunan kapalı oda.",
       "definition": "Küçük e harfinin içinde bulunan kapalı oda.",
       "note": "Kaynakların bir bölümü göz (eye) terimini küçük e harfinin üstte kalan kapalı oda bölümü olarak tanımlar ve anatomi şemalarında bu biçimde gösterir.",
       "sample": "e",
@@ -838,6 +820,7 @@
       "en": "lettering",
       "category": "Yazı tasarımı",
       "card": "Geleneksel veya dijital araçlarla harf çizme eylemi, bu eylemle oluşturulmuş harfler.",
+      "maskedCard": "Geleneksel veya dijital araçlarla harf çizme eylemi, bu eylemle oluşturulmuş harfler.",
       "definition": "Geleneksel veya dijital araçlarla harf çizme eylemi, bu eylemle oluşturulmuş harfler.",
       "note": "Geleneksel veya dijital araçlarla harf çizme eylemi, bu eylemle oluşturulmuş harfler.",
       "sample": "Aa",
@@ -846,9 +829,7 @@
         "variant": "script"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "yazi-tasarimi"
       ]
     },
     {
@@ -857,6 +838,7 @@
       "en": "loop",
       "category": "Anatomi",
       "card": "1. Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı…",
+      "maskedCard": "1. Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı…",
       "definition": "1. Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı çevreleyen alt kavisli bölümü. 2. Özellikle el yazısı ve kaligrafi temelli yazıtiplerinde, harflerin iniş (g, j, y) veya çıkış (b, f, h, k, l) bölümlerinde çizginin kendi üzerine dönerek oluşturduğu halka.",
       "note": "Bir odayı çevreleyen kavisli çizgiler genel olarak kâse (bowl) adıyla anılsa da tipografi literatüründe çift katlı küçük g harfinin alt bölümü bu kurala istisna oluşturarak ilmik (loop) olarak adlandırılır.",
       "sample": "g",
@@ -876,6 +858,7 @@
       "en": "taper",
       "category": "Anatomi",
       "card": "Bir çizginin sonuna doğru giderek inceldiği kısım.",
+      "maskedCard": "Bir çizginin sonuna doğru giderek inceldiği kısım.",
       "definition": "Bir çizginin sonuna doğru giderek inceldiği kısım.",
       "note": "Kaynaklarda taper terimi, müstakil bir anatomik terimden çok serif, terminal ve çizgi biçimlerini niteleyen sıfat hâliyle (tapered — incelen/daralan) kullanılır.",
       "sample": "u",
@@ -886,7 +869,8 @@
       "related": [
         "serif",
         "terminal",
-        "cizgi"
+        "cizgi",
+        "genisleme"
       ],
       "svgSpecimen": "specimens/incelme.svg"
     },
@@ -896,6 +880,7 @@
       "en": "descender",
       "category": "Anatomi",
       "card": "Karakterin taban hattından (zeminden) aşağı doğru uzanan kısmına verilen ad.",
+      "maskedCard": "Karakterin taban hattından (zeminden) aşağı doğru uzanan kısmına verilen ad.",
       "definition": "Karakterin taban hattından (zeminden) aşağı doğru uzanan kısmına verilen ad.",
       "note": "j’nin çizgisi taban hattını geçtiği noktada iniş başlar ve çizgi hattın altında kıvrılarak sonlanır.",
       "sample": "jp",
@@ -904,9 +889,7 @@
         "variant": "metric-descender"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ana-hat"
       ],
       "svgSpecimen": "specimens/inis.svg"
     },
@@ -916,6 +899,7 @@
       "en": "descender line",
       "category": "Anatomi",
       "card": "Bir yazıtipinde g, j, p, q ve y gibi inişe sahip küçük harflerin taban hattının altına inerek ulaştığı en alt noktayı belirleyen hayalî yatay çizgi.",
+      "maskedCard": "Bir yazıtipinde g, j, p, q ve y gibi ____ sahip küçük harflerin taban hattının altına inerek ulaştığı en alt noktayı belirleyen hayalî yatay çizgi.",
       "definition": "Bir yazıtipinde g, j, p, q ve y gibi inişe sahip küçük harflerin taban hattının altına inerek ulaştığı en alt noktayı belirleyen hayalî yatay çizgi.",
       "note": "İniş hattını, yazıtipindeki en alt noktaya ulaşan karakterin inişi belirler. Bazı kaynaklarda beard line (sakal çizgisi) olarak da anılır.",
       "sample": "Pp",
@@ -924,9 +908,7 @@
         "variant": "metric-descender"
       },
       "related": [
-        "taban-hatti-zemin",
-        "aciklik",
-        "ana-hat"
+        "taban-hatti-zemin"
       ],
       "svgSpecimen": "specimens/inis-hatti.svg"
     },
@@ -936,6 +918,7 @@
       "en": "hook",
       "category": "Anatomi",
       "card": "Gövdenin düz kısmının bittiği yerden başlayıp terminale kadar giden, bir ucu serbest kavisli kısım.",
+      "maskedCard": "Gövdenin düz kısmının bittiği yerden başlayıp terminale kadar giden, bir ucu serbest kavisli kısım.",
       "definition": "Gövdenin düz kısmının bittiği yerden başlayıp terminale kadar giden, bir ucu serbest kavisli kısım.",
       "note": "f’nin gövdesi sağa dönerek kancayı oluşturur ve kavis bir terminalle sonlanır.",
       "sample": "f",
@@ -943,11 +926,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kanca.svg"
     },
     {
@@ -956,6 +935,7 @@
       "en": "blackletter",
       "category": "Yazı tasarımı",
       "card": "Ağırlıklı olarak Avrupa’nın kuzeyinde görülen; Bastarda, Fraktur, Quadrata, Rotunda ve Textura gibi çeşitleri olan yazı üslubunun genel adı.",
+      "maskedCard": "Ağırlıklı olarak Avrupa’nın kuzeyinde görülen; Bastarda, Fraktur, Quadrata, Rotunda ve Textura gibi çeşitleri olan yazı üslubunun genel adı.",
       "definition": "Ağırlıklı olarak Avrupa’nın kuzeyinde görülen; Bastarda, Fraktur, Quadrata, Rotunda ve Textura gibi çeşitleri olan yazı üslubunun genel adı.",
       "note": "Ağırlıklı olarak Avrupa’nın kuzeyinde görülen; Bastarda, Fraktur, Quadrata, Rotunda ve Textura gibi çeşitleri olan yazı üslubunun genel adı.",
       "sample": "Aa",
@@ -963,11 +943,7 @@
         "type": "static",
         "variant": "blackletter"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "karakter",
@@ -975,6 +951,7 @@
       "en": "character",
       "category": "Noktalama",
       "card": "Tekil olarak bir anlam ifade eden, yazıtipinde yer alan harf, rakam, sembol, diyakritik veya noktalama işareti gibi her bir öge.",
+      "maskedCard": "Tekil olarak bir anlam ifade eden, yazıtipinde yer alan harf, rakam, sembol, diyakritik veya noktalama işareti gibi her bir öge.",
       "definition": "Tekil olarak bir anlam ifade eden, yazıtipinde yer alan harf, rakam, sembol, diyakritik veya noktalama işareti gibi her bir öge.",
       "note": "Tekil olarak bir anlam ifade eden, yazıtipinde yer alan harf, rakam, sembol, diyakritik veya noktalama işareti gibi her bir öge.",
       "sample": "A&",
@@ -984,8 +961,9 @@
       },
       "related": [
         "diyakritik",
-        "karakter-seti",
-        "nokta"
+        "bag",
+        "glif",
+        "karakter-seti"
       ]
     },
     {
@@ -994,6 +972,7 @@
       "en": "character set",
       "category": "Noktalama",
       "card": "Bir yazıtipinin içerdiği veya desteklediği harf, rakam, noktalama işareti ve diğer sembollerden oluşan karakterler bütünü.",
+      "maskedCard": "Bir yazıtipinin içerdiği veya desteklediği harf, rakam, noktalama işareti ve diğer sembollerden oluşan ____ bütünü.",
       "definition": "Bir yazıtipinin içerdiği veya desteklediği harf, rakam, noktalama işareti ve diğer sembollerden oluşan karakterler bütünü.",
       "note": "Bu sözlükte karakter seti, bir yazıtipinin içerdiği karakterlerin bütününü ifade eder. Bilişimde ise aynı terim karakter kodlaması (character encoding) anlamında da kullanılabildiğinden iki kavram karıştırılmamalıdır.",
       "sample": "A–z",
@@ -1002,9 +981,7 @@
         "variant": "default"
       },
       "related": [
-        "karakter",
-        "diyakritik",
-        "nokta"
+        "karakter"
       ]
     },
     {
@@ -1013,6 +990,7 @@
       "en": "bowl",
       "category": "Anatomi",
       "card": "d, b, o, g, D ve B gibi karakterlerde bulunan, odayı çevreleyen kısım.",
+      "maskedCard": "d, b, o, g, D ve B gibi karakterlerde bulunan, odayı çevreleyen kısım.",
       "definition": "d, b, o, g, D ve B gibi karakterlerde bulunan, odayı çevreleyen kısım.",
       "note": "a’nın alt bölümündeki kâse, çizgisiyle çevrelediği negatif alanın, yani odanın biçimini belirler.",
       "sample": "ad",
@@ -1022,8 +1000,8 @@
       },
       "related": [
         "oda",
-        "aciklik",
-        "ana-hat"
+        "boyun",
+        "goz"
       ],
       "svgSpecimen": "specimens/kase.svg"
     },
@@ -1033,6 +1011,7 @@
       "en": "arc",
       "category": "Anatomi",
       "card": "İki gövdeyi birbirine bağlayan, gövdelerin düz kısmı bittiği yerden başlayan kavisli kısım.",
+      "maskedCard": "İki gövdeyi birbirine bağlayan, gövdelerin düz kısmı bittiği yerden başlayan kavisli kısım.",
       "definition": "İki gövdeyi birbirine bağlayan, gövdelerin düz kısmı bittiği yerden başlayan kavisli kısım.",
       "note": "m’deki iki kemer komşu gövdeleri birbirine bağlar.",
       "sample": "m",
@@ -1041,9 +1020,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "yay"
       ],
       "svgSpecimen": "specimens/kemer.svg"
     },
@@ -1053,6 +1030,7 @@
       "en": "ink trap",
       "category": "Yazı tasarımı",
       "card": "Kesişme yerlerinde oluşabilecek mürekkep dağılmalarını en aza indirmek amacıyla karakterlerin formlarına yerleştirilen negatif alan.",
+      "maskedCard": "Kesişme yerlerinde oluşabilecek mürekkep dağılmalarını en aza indirmek amacıyla karakterlerin formlarına yerleştirilen negatif alan.",
       "definition": "Kesişme yerlerinde oluşabilecek mürekkep dağılmalarını en aza indirmek amacıyla karakterlerin formlarına yerleştirilen negatif alan.",
       "note": "Baskı teknolojisinin evrimi ve ekrana yönelik yazıların kullanılmasıyla modern yazıyüzlerinde kırpmalar genellikle geleneksel niyetlerinden ziyade estetik ve biçimsel amaçlara hizmet eder.",
       "sample": "M",
@@ -1060,11 +1038,7 @@
         "type": "static",
         "variant": "ink-trap"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kirpma.svg"
     },
     {
@@ -1073,6 +1047,7 @@
       "en": "small caps",
       "category": "Yazı tasarımı",
       "card": "Standart büyük harflerden daha kısa boyda tasarlanmış büyük harfler.",
+      "maskedCard": "Standart ____ harflerden daha ____ boyda tasarlanmış ____ harfler.",
       "definition": "Standart büyük harflerden daha kısa boyda tasarlanmış büyük harfler.",
       "note": "Kısa-büyük harfler; gövde metninin görsel akışını ve dokusunu bozmadan kısaltmaları (TDK, NATO gibi), paragraf girişlerini, alt başlıkları veya vurgu gerektiren bölümleri dizmek için kullanılan, x-yüksekliği düzeyinde ya da ondan biraz daha uzun tasarlanan büyük harflerdir.",
       "sample": "TİPO",
@@ -1080,11 +1055,7 @@
         "type": "static",
         "variant": "small-caps"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "kol",
@@ -1092,6 +1063,7 @@
       "en": "arm",
       "category": "Anatomi",
       "card": "Çoğunlukla bir karakterin gövde çizgisinden bağımsız, yatay veya çapraz olarak gövdenin bir ya da iki tarafına doğru çıkan çizgiye verilen ad.",
+      "maskedCard": "Çoğunlukla bir karakterin gövde çizgisinden bağımsız, yatay veya çapraz olarak gövdenin bir ya da iki tarafına doğru çıkan çizgiye verilen ad.",
       "definition": "Çoğunlukla bir karakterin gövde çizgisinden bağımsız, yatay veya çapraz olarak gövdenin bir ya da iki tarafına doğru çıkan çizgiye verilen ad.",
       "note": "Kol, kaynakların bir bölümünde E ve F harflerinde olduğu gibi bir ucu harfe bağlı, diğer ucu serbest kalan yatay vuruş olarak tanımlanırken, bazı kaynaklarda T ve E harflerindeki gibi bir veya her iki ucu da serbest yatay çıkıntı vuruşlarını kapsayacak biçimde ele alınır.",
       "sample": "FK",
@@ -1100,9 +1072,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "ters-vurgu"
       ],
       "svgSpecimen": "specimens/kol.svg"
     },
@@ -1112,6 +1082,7 @@
       "en": "contrast",
       "category": "Yazı tasarımı",
       "card": "Bir karakterin en kalın çizgisinin en ince çizgisine oranı.",
+      "maskedCard": "Bir karakterin en kalın çizgisinin en ince çizgisine oranı.",
       "definition": "Bir karakterin en kalın çizgisinin en ince çizgisine oranı.",
       "note": "Kontrast, çizgi kalınlıkları arasındaki oranı, vurgu ise bu kalınlıkların yönsel dağılımını ifade eder. Aynı kontrasta sahip iki karakterin vurgu yönleri farklı olabilir.",
       "sample": "oo",
@@ -1121,7 +1092,9 @@
       },
       "related": [
         "vurgu",
-        "eksen"
+        "eksen",
+        "ters-vurgu",
+        "yazi-tasarimcisi"
       ],
       "svgSpecimen": "specimens/kontrast.svg"
     },
@@ -1131,6 +1104,7 @@
       "en": "grade",
       "category": "Yazı tasarımı",
       "card": "1. Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan koyuluğunu (tipografik…",
+      "maskedCard": "1. Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan ____ (tipografik…",
       "definition": "1. Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan koyuluğunu (tipografik rengini) düzenleyen yazıtipi özelliği. 2. Değişken yazıtiplerinde bu ayarı sağlayan özel eksen (GRAD).",
       "note": "İlk bakışta ağırlık (weight) ile benzer görünse de koyuluğun amacı farklıdır. Ağırlık, metnin farklı bölümleri arasında hiyerarşi ve vurgu oluşturmak için kullanılır.",
       "sample": "cc",
@@ -1142,7 +1116,8 @@
         "genislik",
         "agirlik"
       ],
-      "svgSpecimen": "specimens/koyuluk.svg"
+      "svgSpecimen": "specimens/koyuluk.svg",
+      "studySvgSpecimen": "specimens/koyuluk-study.svg"
     },
     {
       "id": "kopru",
@@ -1150,6 +1125,7 @@
       "en": "bar, crossbar",
       "category": "Anatomi",
       "card": "A, H, R, e ve f karakterlerinde bulunan yatay veya eğimli çizgi.",
+      "maskedCard": "A, H, R, e ve f karakterlerinde bulunan yatay veya eğimli çizgi.",
       "definition": "A, H, R, e ve f karakterlerinde bulunan yatay veya eğimli çizgi.",
       "note": "Birçok kaynakta bar ile crossbar eş anlamlı kullanılır. Bazı kaynaklarda, A ve H karakterlerindeki gibi iki çizgiyi bağladığı durumlarda crossbar terimi; f ve t karakterlerindeki gibi gövdeyi kesen durumlarda cross stroke terimi kullanılır.",
       "sample": "AH",
@@ -1157,11 +1133,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kopru.svg"
     },
     {
@@ -1170,6 +1142,7 @@
       "en": "ear",
       "category": "Anatomi",
       "card": "Genellikle küçük g veya r harfinde görülen, gövdeden dışarı doğru uzanan küçük çizgi.",
+      "maskedCard": "Genellikle küçük g veya r harfinde görülen, gövdeden dışarı doğru uzanan küçük çizgi.",
       "definition": "Genellikle küçük g veya r harfinde görülen, gövdeden dışarı doğru uzanan küçük çizgi.",
       "note": "Çift katlı g’nin üst sağındaki kulak, üst kâseden dışarı uzanan ayırt edici küçük bir çıkıntıdır.",
       "sample": "g",
@@ -1177,11 +1150,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kulak.svg"
     },
     {
@@ -1190,6 +1159,7 @@
       "en": "tail",
       "category": "Anatomi",
       "card": "Büyük Q ve küçük y gibi harflerde çoğunlukla taban hattının altına uzanan çizgi.",
+      "maskedCard": "Büyük Q ve küçük y gibi harflerde çoğunlukla taban hattının altına uzanan çizgi.",
       "definition": "Büyük Q ve küçük y gibi harflerde çoğunlukla taban hattının altına uzanan çizgi.",
       "note": "Bazı kaynaklarda R karakterinin gövdesine bağlanan eğimli çizgi kuyruk, bazılarında bacak (leg) olarak geçmektedir. Bazı kaynaklarda ise karakterlere eklenen dekoratif çizgilerin de (swash) kuyruk olarak adlandırıldığı belirtilmektedir.",
       "sample": "Qy",
@@ -1197,11 +1167,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/kuyruk.svg"
     },
     {
@@ -1210,6 +1176,7 @@
       "en": "lowercase",
       "category": "Yazı tasarımı",
       "card": "Çoklu harf büyüklükleri kullanılan dillerde, harfin küçük hâline verilen ad. Minüskül.",
+      "maskedCard": "Çoklu harf büyüklükleri kullanılan dillerde, harfin ____ hâline verilen ad. Minüskül.",
       "definition": "Çoklu harf büyüklükleri kullanılan dillerde, harfin küçük hâline verilen ad. Minüskül.",
       "note": "Çoklu harf büyüklükleri kullanılan dillerde, harfin küçük hâline verilen ad. Minüskül.",
       "sample": "ab",
@@ -1218,9 +1185,8 @@
         "variant": "default"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "ana-hat",
+        "bitis"
       ]
     },
     {
@@ -1229,6 +1195,7 @@
       "en": "slab serif",
       "category": "Yazı tasarımı",
       "card": "Serifleri kalın, dikdörtgen ya da kare biçimli olan yazı stili.",
+      "maskedCard": "____ kalın, dikdörtgen ya da kare biçimli olan yazı stili.",
       "definition": "Serifleri kalın, dikdörtgen ya da kare biçimli olan yazı stili.",
       "note": "Serifleri kalın, dikdörtgen ya da kare biçimli olan yazı stili.",
       "sample": "Hh",
@@ -1236,11 +1203,7 @@
         "type": "static",
         "variant": "slab"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "nokta",
@@ -1248,6 +1211,7 @@
       "en": "tittle, dot",
       "category": "Noktalama",
       "card": "Küçük i, j ve büyük İ harfinin üstünde yer alan öge.",
+      "maskedCard": "Küçük i, j ve büyük İ harfinin üstünde yer alan öge.",
       "definition": "Küçük i, j ve büyük İ harfinin üstünde yer alan öge.",
       "note": "i ve j’nin üzerindeki nokta, gövdeden ayrı duran ama harfin kendi yapısına ait bir bileşendir.",
       "sample": "ij",
@@ -1255,11 +1219,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/nokta.svg"
     },
     {
@@ -1268,6 +1228,7 @@
       "en": "counter — open & closed",
       "category": "Anatomi",
       "card": "Glif anatomisinde gövde tarafından tamamen veya kısmen çevrelenmiş negatif alan (boşluk).",
+      "maskedCard": "Glif anatomisinde gövde tarafından tamamen veya kısmen çevrelenmiş negatif alan (boşluk).",
       "definition": "Glif anatomisinde gövde tarafından tamamen veya kısmen çevrelenmiş negatif alan (boşluk).",
       "note": "e’nin alt odası dış boşluğa açılırken d’nin odası çevresini saran çizgiyle tümüyle kapalı kalır.",
       "sample": "ed",
@@ -1277,8 +1238,8 @@
       },
       "related": [
         "aciklik",
-        "ana-hat",
-        "asma"
+        "goz",
+        "kase"
       ],
       "svgSpecimen": "specimens/oda.svg"
     },
@@ -1288,6 +1249,7 @@
       "en": "spine",
       "category": "Anatomi",
       "card": "S harfinde bulunan ana kavisli çizgi.",
+      "maskedCard": "S harfinde bulunan ana kavisli çizgi.",
       "definition": "S harfinde bulunan ana kavisli çizgi.",
       "note": "S’nin ana kavsi, harfin üst ve alt bölümlerini ters yönlerde kıvrılan tek bir çizgide birleştirir.",
       "sample": "S",
@@ -1295,11 +1257,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/omurga.svg"
     },
     {
@@ -1308,6 +1266,7 @@
       "en": "shoulder",
       "category": "Anatomi",
       "card": "1. Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi. 2. Taşınabilir yazıda hurufatın kabartmalı baskı yüzünü çevreleyen, gövdenin düz üst yüzeyi.",
+      "maskedCard": "1. Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi. 2. Taşınabilir yazıda hurufatın kabartmalı baskı yüzünü çevreleyen, gövdenin düz üst yüzeyi.",
       "definition": "1. Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi. 2. Taşınabilir yazıda hurufatın kabartmalı baskı yüzünü çevreleyen, gövdenin düz üst yüzeyi.",
       "note": "n’nin omzu ana gövdeden doğar ve sağa dönerek komşu çizgiyle birleşir.",
       "sample": "mn",
@@ -1316,9 +1275,7 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "yay"
       ],
       "svgSpecimen": "specimens/omuz.svg"
     },
@@ -1328,6 +1285,7 @@
       "en": "optical size, optical sizing",
       "category": "Yazı tasarımı",
       "card": "1. Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto boyutuna göre uyarlanması.",
+      "maskedCard": "1. Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto ____ göre uyarlanması.",
       "definition": "1. Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto boyutuna göre uyarlanması. Bu uyarlama sonucunda tasarlanan sürüm. 2. Değişken yazıtipinde, çizim ayrıntılarının ve oranlarının kullanım boyutuna göre sürekli olarak uyarlanmasını sağlayan eksen.",
       "note": "Küçük boyutlar için çizilen sürümlerde çizgiler daha dolgun, odalar daha açık, x-yüksekliği daha büyük, kontrast daha düşük ve yan boşluklar daha geniştir.",
       "sample": "Aa",
@@ -1336,11 +1294,10 @@
         "variant": "optical-size"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "yazi-tasarimcisi"
       ],
-      "svgSpecimen": "specimens/optik-boyut.svg"
+      "svgSpecimen": "specimens/optik-boyut.svg",
+      "studySvgSpecimen": "specimens/optik-boyut-study.svg"
     },
     {
       "id": "orta-tire",
@@ -1348,6 +1305,7 @@
       "en": "en dash",
       "category": "Noktalama",
       "card": "İki değer arasında kullanılan, tireden uzun ve genellikle uzun tirenin yarısı ölçüsünde olan yatay çizgi.",
+      "maskedCard": "İki değer arasında kullanılan, ____ uzun ve genellikle uzun ____ yarısı ölçüsünde olan yatay çizgi.",
       "definition": "İki değer arasında kullanılan, tireden uzun ve genellikle uzun tirenin yarısı ölçüsünde olan yatay çizgi.",
       "note": "İki değer arasında kullanılan, tireden uzun ve genellikle uzun tirenin yarısı ölçüsünde olan yatay çizgi.",
       "sample": "–",
@@ -1355,11 +1313,7 @@
         "type": "static",
         "variant": "dash"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ]
+      "related": []
     },
     {
       "id": "punto",
@@ -1367,6 +1321,7 @@
       "en": "point",
       "category": "Dizgi",
       "card": "Yazı boyutunu, satırlamayı ve küçük tipografik mesafeleri ölçmek için kullanılan temel tipografik ölçü birimi.",
+      "maskedCard": "Yazı boyutunu, satırlamayı ve küçük tipografik mesafeleri ölçmek için kullanılan temel tipografik ölçü birimi.",
       "definition": "Yazı boyutunu, satırlamayı ve küçük tipografik mesafeleri ölçmek için kullanılan temel tipografik ölçü birimi.",
       "note": "Yazı boyutunu, satırlamayı ve küçük tipografik mesafeleri ölçmek için kullanılan temel tipografik ölçü birimi.",
       "sample": "16 pt",
@@ -1374,11 +1329,7 @@
         "type": "static",
         "variant": "point"
       },
-      "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
-      ]
+      "related": []
     },
     {
       "id": "roman",
@@ -1386,6 +1337,7 @@
       "en": "roman",
       "category": "Yazı tasarımı",
       "card": "1. Bir yazıyüzünde karakterlerin dik durduğu temel stil. 2. Bazı yazıyüzlerinde düz (regular) ağırlıktaki dik stilin adı.",
+      "maskedCard": "1. Bir yazıyüzünde karakterlerin dik durduğu temel stil. 2. Bazı yazıyüzlerinde düz (regular) ağırlıktaki dik stilin adı.",
       "definition": "1. Bir yazıyüzünde karakterlerin dik durduğu temel stil. 2. Bazı yazıyüzlerinde düz (regular) ağırlıktaki dik stilin adı.",
       "note": "1. Bir yazıyüzünde karakterlerin dik durduğu temel stil. 2. Bazı yazıyüzlerinde düz (regular) ağırlıktaki dik stilin adı.",
       "sample": "Aa",
@@ -1393,11 +1345,7 @@
         "type": "static",
         "variant": "serif"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "sahte-egik",
@@ -1405,6 +1353,7 @@
       "en": "faux italic, fake italic, pseudo italic, synthesized italic",
       "category": "Yazı tasarımı",
       "card": "Dik (roman) karakterlerin optik düzeltme yapılmadan, otomatik olarak ya da kullanıcı tarafından mekanik biçimde yana yatırılmasıyla oluşturulan yapay eğik biçim.",
+      "maskedCard": "Dik (roman) karakterlerin optik düzeltme yapılmadan, otomatik olarak ya da kullanıcı tarafından mekanik biçimde yana yatırılmasıyla oluşturulan yapay ____ biçim.",
       "definition": "Dik (roman) karakterlerin optik düzeltme yapılmadan, otomatik olarak ya da kullanıcı tarafından mekanik biçimde yana yatırılmasıyla oluşturulan yapay eğik biçim.",
       "note": "Sahte eğik, bir yazıyüzünün ayrı tasarlanmış eğik (italik) ya da eğimli (oblique) stili bulunmadığında veya sisteme yüklenmediğinde yazılımın (işletim sistemi, dizgi programı, web tarayıcısı) otomatik eğim uygulaması sonucu ortaya çıkabilir.",
       "sample": "Aa",
@@ -1412,11 +1361,7 @@
         "type": "static",
         "variant": "faux-italic"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "sans-serif",
@@ -1424,6 +1369,7 @@
       "en": "sans serif",
       "category": "Yazı tasarımı",
       "card": "Karakterlerin gövde ve çizgilerinin uçlarında serif bulunmayan yazı stili. Serifsiz.",
+      "maskedCard": "Karakterlerin gövde ve çizgilerinin uçlarında ____ bulunmayan yazı stili. ____.",
       "definition": "Karakterlerin gövde ve çizgilerinin uçlarında serif bulunmayan yazı stili. Serifsiz.",
       "note": "P’nin gövdesi tabanda düz bir şekilde oturur, serif yapısını taşımaz.",
       "sample": "P",
@@ -1431,11 +1377,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/sans-serif.svg"
     },
     {
@@ -1444,6 +1386,7 @@
       "en": "serif",
       "category": "Yazı tasarımı",
       "card": "Karakterlerin gövde ve çizgilerinin uçlarında yer alan kısa çıkıntı ya da bitiş çizgisi.",
+      "maskedCard": "Karakterlerin gövde ve çizgilerinin uçlarında yer alan kısa çıkıntı ya da bitiş çizgisi.",
       "definition": "Karakterlerin gövde ve çizgilerinin uçlarında yer alan kısa çıkıntı ya da bitiş çizgisi.",
       "note": "P’nin tabanındaki serif gövdenin iki yanına taşarak dikey çizginin taban hattıyla temasını genişletir.",
       "sample": "P",
@@ -1452,9 +1395,7 @@
         "variant": "serif"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "incelme"
       ],
       "svgSpecimen": "specimens/serif.svg"
     },
@@ -1464,6 +1405,7 @@
       "en": "word spacing",
       "category": "Dizgi",
       "card": "Seçilen metindeki sözcükler arasında bulunan boşluğun, fiziksel ya da dijital olarak artırılması veya azaltılması.",
+      "maskedCard": "Seçilen metindeki ____ arasında bulunan boşluğun, fiziksel ya da dijital olarak artırılması veya azaltılması.",
       "definition": "Seçilen metindeki sözcükler arasında bulunan boşluğun, fiziksel ya da dijital olarak artırılması veya azaltılması.",
       "note": "Harf döşemesinden farklı olarak yalnızca sözcükleri ayıran boşluğun genişliğini değiştirir, sözcüklerin içindeki karakterlerin aralığına ise dokunmaz.",
       "sample": "yazı dizgi",
@@ -1473,7 +1415,6 @@
       },
       "related": [
         "harf-dosemesi",
-        "dizgi",
         "doseme"
       ]
     },
@@ -1483,6 +1424,7 @@
       "en": "breve",
       "category": "Noktalama",
       "card": "Türkçedeki ğ ve Ğ harfleri başta olmak üzere bazı Latin kökenli harflerin üstünde yer alan, uçları yukarı bakan yuvarlak kavisli (˘) diyakritik işareti.",
+      "maskedCard": "Türkçedeki ğ ve Ğ harfleri başta olmak üzere bazı Latin kökenli harflerin üstünde yer alan, uçları yukarı bakan yuvarlak kavisli (˘) diyakritik işareti.",
       "definition": "Türkçedeki ğ ve Ğ harfleri başta olmak üzere bazı Latin kökenli harflerin üstünde yer alan, uçları yukarı bakan yuvarlak kavisli (˘) diyakritik işareti.",
       "note": "Uluslararası tipografi literatüründe ğ harfine özgü ayrı bir anatomi terimi yer almaz. Bu işaret genel olarak diyakritik (diacritic) sınıfı içinde breve (˘) adıyla tanımlanır ve Türkçedeki kullanımda taç olarak adlandırılır.",
       "sample": "ğĞ",
@@ -1504,6 +1446,7 @@
       "en": "movable type",
       "category": "Dizgi",
       "card": "Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma…",
+      "maskedCard": "Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma…",
       "definition": "Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma olarak işlendiği; bu parçaların yan yana dizilerek baskı formunu oluşturduğu ve baskı sonrasında sökülerek yeniden kullanılabildiği basım sistemi.",
       "note": "Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma…",
       "sample": "A",
@@ -1512,9 +1455,7 @@
         "variant": "movable-type"
       },
       "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
+        "yazi"
       ],
       "svgSpecimen": "specimens/tasinabilir-yazi.svg"
     },
@@ -1524,6 +1465,7 @@
       "en": "single storey",
       "category": "Anatomi",
       "card": "Küçük a ve g harflerinde dikeyde tek bir kâse üzerine kurulu yalın harf yapısı.",
+      "maskedCard": "Küçük a ve g harflerinde dikeyde ____ bir kâse üzerine kurulu yalın harf yapısı.",
       "definition": "Küçük a ve g harflerinde dikeyde tek bir kâse üzerine kurulu yalın harf yapısı.",
       "note": "El yazısına ve okuma öğreniminde kullanılan temel harf biçimlerine daha yakın olan bu yapı; geometrik serifsizlerde, gerçek eğik (italik) stillerde ve pek çok neo-grotesk yazıyüzünde (özellikle g harfinde) yaygındır.",
       "sample": "ag",
@@ -1531,11 +1473,7 @@
         "type": "static",
         "variant": "single-storey"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/tek-katli-yapi.svg"
     },
     {
@@ -1544,6 +1482,7 @@
       "en": "apex",
       "category": "Anatomi",
       "card": "Karakterin üst kısmında iki çizginin birleştiği nokta.",
+      "maskedCard": "Karakterin üst kısmında iki çizginin birleştiği nokta.",
       "definition": "Karakterin üst kısmında iki çizginin birleştiği nokta.",
       "note": "A harfinde çizgiler üst kısımda tek bir noktada buluşur. W ve w harflerinde ise ortadaki iki çizgi üstte tek bir noktada birleşir.",
       "sample": "A",
@@ -1553,8 +1492,7 @@
       },
       "related": [
         "dip",
-        "aciklik",
-        "ana-hat"
+        "catal"
       ],
       "svgSpecimen": "specimens/tepe.svg"
     },
@@ -1564,6 +1502,7 @@
       "en": "terminal",
       "category": "Anatomi",
       "card": "Serif ile sonlanmayan bir çizginin ucu.",
+      "maskedCard": "Serif ile sonlanmayan bir çizginin ucu.",
       "definition": "Serif ile sonlanmayan bir çizginin ucu.",
       "note": "Serif ile sonlanmayan bir çizginin ucu.",
       "sample": "c",
@@ -1572,9 +1511,8 @@
         "variant": "default"
       },
       "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
+        "bitis",
+        "incelme"
       ],
       "svgSpecimen": "specimens/terminal.svg"
     },
@@ -1584,6 +1522,7 @@
       "en": "backslant, reverse italic",
       "category": "Yazı tasarımı",
       "card": "Karakterleri sola eğimli olan yazı stili.",
+      "maskedCard": "Karakterleri sola eğimli olan yazı stili.",
       "definition": "Karakterleri sola eğimli olan yazı stili.",
       "note": "Karakterleri sola eğimli olan yazı stili.",
       "sample": "Aa",
@@ -1591,11 +1530,7 @@
         "type": "static",
         "variant": "backslant"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "ters-vurgu",
@@ -1603,6 +1538,7 @@
       "en": "reverse stress",
       "category": "Yazı tasarımı",
       "card": "Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının tersine çevrilmesiyle ortaya çıkan vurgu biçimi.",
+      "maskedCard": "Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının ____ çevrilmesiyle ortaya çıkan ____ biçimi.",
       "definition": "Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının tersine çevrilmesiyle ortaya çıkan vurgu biçimi.",
       "note": "Geleneksel Latin yazıyüzlerinde büyük T harfinin dikey gövdesi genellikle yatay kollarından daha kalındır. Ters vurgulu bir T harfinde ise kollar daha kalındır.",
       "sample": "TT",
@@ -1624,6 +1560,7 @@
       "en": "typography",
       "category": "Dizgi",
       "card": "1. Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı.",
+      "maskedCard": "1. Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı.",
       "definition": "1. Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı. 2. Bir metinde, yayında veya mekânda kullanılan yazının biçim ve düzen bakımından taşıdığı görsel özelliklerin bütünü. Geniş anlamda elle yazılan veya çizilen harfler için de kullanılır.",
       "note": "1. Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı.",
       "sample": "Tt",
@@ -1644,6 +1581,7 @@
       "en": "hyphen",
       "category": "Noktalama",
       "card": "Satıra sığmayan sözcüklerin bölünmesinde kullanılan yatay çizgilerin en kısası.",
+      "maskedCard": "Satıra sığmayan sözcüklerin bölünmesinde kullanılan yatay çizgilerin en kısası.",
       "definition": "Satıra sığmayan sözcüklerin bölünmesinde kullanılan yatay çizgilerin en kısası.",
       "note": "Tire, tireleme işleminde genellikle otomatik olarak eklenir veya kaldırılır. Ayrıca sosyo-ekonomik, siyah-beyaz gibi tire ile ayrılan bağlantılı sözcüklerin yazımında kullanılır.",
       "sample": "-",
@@ -1651,11 +1589,7 @@
         "type": "static",
         "variant": "dash"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ]
+      "related": []
     },
     {
       "id": "top-terminal",
@@ -1663,6 +1597,7 @@
       "en": "ball terminal",
       "category": "Anatomi",
       "card": "Dairesel biçimde sonlanan terminal.",
+      "maskedCard": "Dairesel biçimde sonlanan ____.",
       "definition": "Dairesel biçimde sonlanan terminal.",
       "note": "r’nin ucunda, i’nin noktası gibi dairesel ve yuvarlak bir biçim oluşturan top terminal yer alır.",
       "sample": "r",
@@ -1670,11 +1605,7 @@
         "type": "static",
         "variant": "didone"
       },
-      "related": [
-        "aciklik",
-        "ana-hat",
-        "asma"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/top-terminal.svg"
     },
     {
@@ -1683,6 +1614,7 @@
       "en": "em dash",
       "category": "Noktalama",
       "card": "Genel kullanımda bir cümle içerisinde duraklamayı, düşünce kırılmasını veya bir cümleyi/düşünceyi ayırmak, cümle parçaları arasında bir mola vermek için kullanılan, iki orta…",
+      "maskedCard": "Genel kullanımda bir cümle içerisinde duraklamayı, düşünce kırılmasını veya bir cümleyi/düşünceyi ayırmak, cümle parçaları arasında bir mola vermek için kullanılan, iki orta…",
       "definition": "Genel kullanımda bir cümle içerisinde duraklamayı, düşünce kırılmasını veya bir cümleyi/düşünceyi ayırmak, cümle parçaları arasında bir mola vermek için kullanılan, iki orta tire genişliğindeki yatay çizgi.",
       "note": "Genel kullanımda bir cümle içerisinde duraklamayı, düşünce kırılmasını veya bir cümleyi/düşünceyi ayırmak, cümle parçaları arasında bir mola vermek için kullanılan, iki orta…",
       "sample": "—",
@@ -1690,11 +1622,7 @@
         "type": "static",
         "variant": "dash"
       },
-      "related": [
-        "diyakritik",
-        "karakter",
-        "karakter-seti"
-      ]
+      "related": []
     },
     {
       "id": "vernakuler-tipografi",
@@ -1702,6 +1630,7 @@
       "en": "vernacular typography",
       "category": "Dizgi",
       "card": "Belirli bir coğrafyanın veya topluluğun gündelik yaşamı içinde gelişen, yerel üretim geleneklerini ve görsel kültürünü yansıtan yazı biçimleri ve düzenlemelerinin bütünü.",
+      "maskedCard": "Belirli bir coğrafyanın veya topluluğun gündelik yaşamı içinde gelişen, yerel üretim geleneklerini ve görsel kültürünü yansıtan yazı biçimleri ve düzenlemelerinin bütünü.",
       "definition": "Belirli bir coğrafyanın veya topluluğun gündelik yaşamı içinde gelişen, yerel üretim geleneklerini ve görsel kültürünü yansıtan yazı biçimleri ve düzenlemelerinin bütünü.",
       "note": "El boyaması dükkân tabelaları, duvar reklamları, araç yazıları ve pazar tezgâhlarındaki fiyat levhaları vernaküler tipografinin örnekleri arasında yer alır.",
       "sample": "Aa",
@@ -1710,9 +1639,7 @@
         "variant": "default"
       },
       "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
+        "tipografi"
       ],
       "svgSpecimen": "specimens/vernakuler-tipografi.svg"
     },
@@ -1722,6 +1649,7 @@
       "en": "stress",
       "category": "Yazı tasarımı",
       "card": "Bir karakterde kalın ve ince çizgilerin dağılımıyla belirginleşen yön.",
+      "maskedCard": "Bir karakterde kalın ve ince çizgilerin dağılımıyla belirginleşen yön.",
       "definition": "Bir karakterde kalın ve ince çizgilerin dağılımıyla belirginleşen yön.",
       "note": "Kontrast, en kalın çizginin en ince çizgiye oranıdır. Eksen, en ince noktaları birleştiren hayalî doğrudur.",
       "sample": "oo",
@@ -1731,7 +1659,8 @@
       },
       "related": [
         "kontrast",
-        "eksen"
+        "eksen",
+        "ters-vurgu"
       ],
       "svgSpecimen": "specimens/vurgu.svg"
     },
@@ -1741,6 +1670,7 @@
       "en": "arch",
       "category": "Anatomi",
       "card": "Küçük o, h, n harfleri ile çift katlı küçük a harfinde olduğu gibi, harfin üst bölümünde yer alan ve genellikle omuzdan daha kısa olan kavisli çizgi ya da üst kavis bölümü.",
+      "maskedCard": "Küçük o, h, n harfleri ile çift katlı küçük a harfinde olduğu gibi, harfin üst bölümünde yer alan ve genellikle omuzdan daha kısa olan kavisli çizgi ya da üst kavis bölümü.",
       "definition": "Küçük o, h, n harfleri ile çift katlı küçük a harfinde olduğu gibi, harfin üst bölümünde yer alan ve genellikle omuzdan daha kısa olan kavisli çizgi ya da üst kavis bölümü.",
       "note": "Kaligrafi kökenli tanımlarda h ve n gibi küçük harflerin gövdesinden doğan kavisli çizgi için yay (arch) terimi kullanılırken, birçok tipografi kaynağında bu yapı omuz (shoulder) olarak adlandırılır.",
       "sample": "oh",
@@ -1760,6 +1690,7 @@
       "en": "type",
       "category": "Dizgi",
       "card": "1. Taşınabilir yazıyla yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu…",
+      "maskedCard": "1. Taşınabilir ____ yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu…",
       "definition": "1. Taşınabilir yazıyla yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu parçaların topluca adı. 2. Basılı sayfada veya ekranda görünen harf, rakam ve işaret formlarının tümü; metin dizilimini ve tipografik kurguyu oluşturan temel yapı taşı.",
       "note": "Terim, harf formunu taşıyan fiziksel parçayı ve bu formun sayfada ya da ekranda görünen hâlini birlikte karşılar. Parçaların dizilerek baskıyı oluşturduğu yöntem için bkz. Taşınabilir yazı.",
       "sample": "Aa",
@@ -1768,9 +1699,7 @@
         "variant": "default"
       },
       "related": [
-        "tasinabilir-yazi",
-        "dizgi",
-        "doseme"
+        "tasinabilir-yazi"
       ]
     },
     {
@@ -1779,6 +1708,7 @@
       "en": "type specimen",
       "category": "Dizgi",
       "card": "Belirli bir yazıyüzünün genel özelliklerinin, yazıyüzünü oluşturan yazıtiplerinin, tek tek karakterlerin sergilenmesi veya sunulması amacıyla hazırlanan basılı veya dijital yayın.",
+      "maskedCard": "Belirli bir yazıyüzünün genel özelliklerinin, yazıyüzünü oluşturan yazıtiplerinin, tek tek karakterlerin sergilenmesi veya sunulması amacıyla hazırlanan basılı veya dijital yayın.",
       "definition": "Belirli bir yazıyüzünün genel özelliklerinin, yazıyüzünü oluşturan yazıtiplerinin, tek tek karakterlerin sergilenmesi veya sunulması amacıyla hazırlanan basılı veya dijital yayın.",
       "note": "Belirli bir yazıyüzünün genel özelliklerinin, yazıyüzünü oluşturan yazıtiplerinin, tek tek karakterlerin sergilenmesi veya sunulması amacıyla hazırlanan basılı veya dijital yayın.",
       "sample": "Aa Bb 123",
@@ -1786,11 +1716,7 @@
         "type": "static",
         "variant": "type-specimen"
       },
-      "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
-      ]
+      "related": []
     },
     {
       "id": "yazi-tasarimcisi",
@@ -1798,6 +1724,7 @@
       "en": "type designer",
       "category": "Yazı tasarımı",
       "card": "Bir yazıyüzünün biçimsel ve işlevsel özelliklerini belirleyen, gliflerini tasarlayan ve aralarındaki ilişkileri düzenleyen kişi.",
+      "maskedCard": "Bir yazıyüzünün biçimsel ve işlevsel özelliklerini belirleyen, gliflerini tasarlayan ve aralarındaki ilişkileri düzenleyen kişi.",
       "definition": "Bir yazıyüzünün biçimsel ve işlevsel özelliklerini belirleyen, gliflerini tasarlayan ve aralarındaki ilişkileri düzenleyen kişi.",
       "note": "Yazı tasarımcısı, karakterlerin biçimleri, oranları, ağırlıkları, kontrastları ve yan boşlukları gibi özellikleri belirler. Bir yazıyüzünün farklı ağırlık, genişlik, eğim ve optik boyutlardaki çeşitlerini de tasarlayabilir.",
       "sample": "Aa",
@@ -1818,6 +1745,7 @@
       "en": "type design",
       "category": "Yazı tasarımı",
       "card": "Bir yazıyüzünü oluşturan gliflerin biçimlerinin, oranlarının ve aralıklarının bir bütün olarak tasarlanması süreci.",
+      "maskedCard": "Bir yazıyüzünü oluşturan gliflerin biçimlerinin, oranlarının ve aralıklarının bir bütün olarak tasarlanması süreci.",
       "definition": "Bir yazıyüzünü oluşturan gliflerin biçimlerinin, oranlarının ve aralıklarının bir bütün olarak tasarlanması süreci.",
       "note": "Yazı tasarımında amaç, farklı dizilimlerde birbiriyle uyumlu biçimde kullanılabilen bir karakter takımı oluşturmaktır. Harflemede (lettering) ise harfler çoğunlukla belirli bir sözcük veya kompozisyon için çizilir.",
       "sample": "Ag",
@@ -1837,6 +1765,7 @@
       "en": "type foundry",
       "category": "Yazı tasarımı",
       "card": "Yazı tasarımı alanında faaliyet gösteren, yazıyüzleri tasarlayan, geliştiren ve yayımlayan kuruluş.",
+      "maskedCard": "Yazı tasarımı alanında faaliyet gösteren, yazıyüzleri tasarlayan, geliştiren ve yayımlayan kuruluş.",
       "definition": "Yazı tasarımı alanında faaliyet gösteren, yazıyüzleri tasarlayan, geliştiren ve yayımlayan kuruluş.",
       "note": "İngilizce-Türkçe sözlüklerde “type foundry” genellikle “hurufat dökümhanesi” veya “harf dökümhanesi” olarak yer alır. Bu karşılıklar hurufat dökümüne dayalı tarihî üretim modelini yansıtır.",
       "sample": "Tt",
@@ -1844,11 +1773,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
-      ]
+      "related": []
     },
     {
       "id": "yazitipi-font",
@@ -1856,6 +1781,7 @@
       "en": "movable type, font / computer font",
       "category": "Yazı tasarımı",
       "card": "1. Taşınabilir Yazıtipi: Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme…",
+      "maskedCard": "1. Taşınabilir ____: Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme…",
       "definition": "1. Taşınabilir Yazıtipi: Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme yöntemleriyle ortaya çıkarılan, karakter grubuna verilen ad. 2. Bilgisayar Yazıtipi: Dijital tipografide belirli bir yazıyüzünün ölçü, ağırlık ve biçem açısından belirli özelliklere sahip karakter grubundan oluşan bilgisayar yazılımı.",
       "note": "1. Taşınabilir Yazıtipi: Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme…",
       "sample": "Aa",
@@ -1864,9 +1790,9 @@
         "variant": "default"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "ana-hat",
+        "bitis",
+        "tac"
       ]
     },
     {
@@ -1875,6 +1801,7 @@
       "en": "typeface, type family",
       "category": "Yazı tasarımı",
       "card": "Bir veya birden fazla yazıtipinin, değişik biçem ve ağırlıkta bir araya gelmesiyle oluşan yazıtipi takımı. Yazı ailesi.",
+      "maskedCard": "Bir veya birden fazla yazıtipinin, değişik biçem ve ağırlıkta bir araya gelmesiyle oluşan yazıtipi takımı. Yazı ailesi.",
       "definition": "Bir veya birden fazla yazıtipinin, değişik biçem ve ağırlıkta bir araya gelmesiyle oluşan yazıtipi takımı. Yazı ailesi.",
       "note": "Bir veya birden fazla yazıtipinin, değişik biçem ve ağırlıkta bir araya gelmesiyle oluşan yazıtipi takımı. Yazı ailesi.",
       "sample": "Aa",
@@ -1883,9 +1810,9 @@
         "variant": "type-family"
       },
       "related": [
-        "agirlik",
-        "bag",
-        "buyuk-harf"
+        "tipografi",
+        "yazi-tasarimcisi",
+        "yazi-tasarimi"
       ]
     },
     {
@@ -1894,6 +1821,7 @@
       "en": "face",
       "category": "Dizgi",
       "card": "1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. Yazıyüzü.",
+      "maskedCard": "1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. ____.",
       "definition": "1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. Yazıyüzü.",
       "note": "Yazıyüzü (typeface) yerine de kullanılır. Yazıyüzlerini kullanım amaçlarına göre ayıran metin yüzü (text face) ve sergi yüzü (display face) gibi terimlerde bu anlamda geçer.",
       "sample": "Aa",
@@ -1901,11 +1829,7 @@
         "type": "static",
         "variant": "default"
       },
-      "related": [
-        "dizgi",
-        "doseme",
-        "harf-dosemesi"
-      ],
+      "related": [],
       "svgSpecimen": "specimens/yuz.svg"
     }
   ]

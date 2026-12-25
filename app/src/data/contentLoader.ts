@@ -1,3 +1,4 @@
+import rawGeneratedQuestions from './generated-questions.json';
 import rawQuestions from './questions.json';
 import rawTerms from './terms.json';
 import type {
@@ -113,18 +114,32 @@ export function validateContent(
   };
 }
 
+export function mergeQuestionPools(
+  manual: QuestionPool,
+  generated?: Partial<QuestionPool>
+): QuestionPool {
+  const manualConcept = manual.concept ?? [];
+  const manualConceptIds = new Set(manualConcept.map((q) => q.id));
+  const generatedConcept = (generated?.concept ?? []).filter((q) => !manualConceptIds.has(q.id));
+  return {
+    concept: [...manualConcept, ...generatedConcept],
+    visual: [...(manual.visual ?? []), ...(generated?.visual ?? [])],
+  };
+}
+
 let cachedContent: ValidatedContent | null = null;
 
 /**
  * Uygulamanın tek içerik giriş noktası.
- * Sözlük verisi kökteki sozluk.md dosyasından `npm run sync-sozluk` ile terms.json'a aktarılır.
+ * Sözlük verisi kökteki sozluk.md dosyasından `npm run sync-sozluk` ile terms.json ve generated-questions.json'a aktarılır.
  */
 export function loadAppContent(): ValidatedContent {
   if (!cachedContent) {
-    cachedContent = validateContent(
-      rawTerms as unknown as TermDataset,
-      rawQuestions as unknown as QuestionPool
+    const mergedPool = mergeQuestionPools(
+      rawQuestions as unknown as QuestionPool,
+      rawGeneratedQuestions as unknown as Partial<QuestionPool>
     );
+    cachedContent = validateContent(rawTerms as unknown as TermDataset, mergedPool);
     if (
       import.meta.env.DEV &&
       (cachedContent.report.duplicateTermIds.length > 0 ||

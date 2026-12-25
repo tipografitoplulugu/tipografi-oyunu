@@ -121,7 +121,7 @@ export function CollectionView({
                     </span>
                     <div>
                       <div className="tile-name">{term.name}</div>
-                      <span className="tile-en">{term.en}</span>
+                      <span className="tile-en" lang="en">{term.en}</span>
                     </div>
                   </div>
                   <p className="tile-definition">{term.card}</p>

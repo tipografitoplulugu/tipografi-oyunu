@@ -128,10 +128,12 @@ export interface Term {
   en: string;
   category: Category;
   card: string;
+  maskedCard?: string;
   definition: string;
   note: string;
   sample: string;
   svgSpecimen?: string;
+  studySvgSpecimen?: string;
   interaction: InteractionConfig;
   related: string[];
 }
@@ -160,6 +162,8 @@ export interface ConceptQuestion {
   prompt: string;
   /** İsteğe bağlı soru görseli (public/ altından göreli yol, ör. "quiz/ttt-soru-slab-serif.svg") */
   image?: string;
+  /** İçe aktarma sırasında otomatik üretilen soru */
+  isGenerated?: boolean;
   options: ConceptOption[];
   correctOptionId: string;
   explanation: string;
@@ -253,6 +257,8 @@ export interface ActiveQuizState {
   completed: boolean;
   skipped: boolean;
   createdAt: number;
+  /** Tüm uygun sorular kullanıldığı için usedQuestionIds sıfırlandıysa true */
+  usedQuestionIdsReset?: boolean;
 }
 
 export interface UndoSnapshot {
@@ -265,7 +271,15 @@ export interface UndoSnapshot {
   addedToDaily: boolean;
   previousRoundEvaluatedIds: string[];
   previousDeckCompletedMessage: string | null;
+  previousReturnToMainDeck?: MainDeckBookmark | null;
   action: 'know' | 'repeat';
+}
+
+export interface MainDeckBookmark {
+  deckIds: string[];
+  termId: string;
+  deckIndex: number;
+  mode?: DeckMode;
 }
 
 export interface SessionState {
@@ -274,12 +288,15 @@ export interface SessionState {
   currentTermId?: string | null;
   deckCompletedMessage?: string | null;
   customDeckFilter: CustomDeckFilter | null;
+  savedMainDeck?: MainDeckBookmark | null;
+  returnToMainDeck?: MainDeckBookmark | null;
   mode: DeckMode;
   roundEvaluatedIds: string[];
   usedQuestionIds: string[];
   activeQuiz: ActiveQuizState | null;
   lastSessionDate: string;
   sessionInitialized: boolean;
+  swipeHintSeen?: boolean;
 }
 
 export interface ContentValidationReport {

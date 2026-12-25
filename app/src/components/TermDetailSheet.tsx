@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
+import { hasDistinctNote } from '../utils/termText';
 import { IconArrowUpRight, IconClose, IconSave } from './Icons';
 import { getDetailSampleClass } from './specimens/TypographicSpecimen';
 
@@ -33,10 +34,18 @@ export function TermDetailSheet({
       if (!dialog.open) {
         dialog.showModal();
       }
+      dialog.scrollTop = 0;
     } else if (dialog.open) {
       dialog.close();
     }
   }, [term]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && term?.id) {
+      dialog.scrollTop = 0;
+    }
+  }, [term?.id]);
 
   return (
     <dialog
@@ -69,7 +78,7 @@ export function TermDetailSheet({
         <>
           <span className="category-tag">{term.category}</span>
           <h2>{term.name}</h2>
-          <p className="detail-en">{term.en}</p>
+          <p className="detail-en" lang="en">{term.en}</p>
 
           <div
             className={`detail-sample-box ${
@@ -94,10 +103,12 @@ export function TermDetailSheet({
 
           <p className="detail-text">{term.definition}</p>
 
-          <div className="detail-note-box">
-            <span>Aklında kalsın</span>
-            <p>{term.note}</p>
-          </div>
+          {hasDistinctNote(term) && (
+            <div className="detail-note-box">
+              <span>Aklında kalsın</span>
+              <p>{term.note}</p>
+            </div>
+          )}
 
           {term.related.length > 0 && (
             <>

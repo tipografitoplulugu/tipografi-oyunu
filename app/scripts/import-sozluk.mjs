@@ -9,7 +9,11 @@ const svgSourceDir = resolve(__dirname, '../../images-svg');
 const svgOutDir = resolve(__dirname, '../public/specimens');
 const quizSvgOutDir = resolve(__dirname, '../public/quiz');
 const questionsPath = resolve(__dirname, '../src/data/questions.json');
+const maskOverridesPath = resolve(__dirname, '../src/data/mask-overrides.json');
+const generatedQuestionsPath = resolve(__dirname, '../src/data/generated-questions.json');
 const outPath = resolve(__dirname, '../src/data/terms.json');
+
+const STUDY_STRIP_OPACITY_LABELS = new Set(['optik-boyut', 'koyuluk']);
 
 const SVG_SLUG_ALIASES = {
   sans: 'sans-serif',
@@ -805,30 +809,225 @@ function parseMarkdown(md) {
   return terms;
 }
 
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const SOFTENING_MAP = {
+  k: '[kKğĞ]',
+  K: '[kKğĞ]',
+  p: '[pPbB]',
+  P: '[pPbB]',
+  ç: '[çÇcC]',
+  Ç: '[çÇcC]',
+  t: '[tTdD]',
+  T: '[tTdD]',
+};
+
+const MASK_GENERIC_PARTS = new Set([
+  'harf',
+  'harfler',
+  'harfi',
+  'hatti',
+  'hattı',
+  'cizgi',
+  'çizgi',
+  'yazi',
+  'yazı',
+  'alan',
+  'yapi',
+  'yapı',
+]);
+
+function normalizeTurkishMaskStems(part) {
+  const lower = part.toLocaleLowerCase('tr-TR');
+  const stems = new Set([lower]);
+  if (lower.endsWith('leri') || lower.endsWith('ları')) stems.add(lower.slice(0, -4));
+  if (lower.endsWith('ler') || lower.endsWith('lar')) stems.add(lower.slice(0, -3));
+  if (lower.endsWith('liği') || lower.endsWith('lığı')) {
+    stems.add(lower.slice(0, -4) + (lower.endsWith('liği') ? 'lik' : 'lık'));
+  }
+  if (lower.endsWith('si') || lower.endsWith('sı') || lower.endsWith('su') || lower.endsWith('sü')) {
+    const cut = lower.slice(0, -2);
+    if (cut.length >= 4) stems.add(cut);
+  }
+  if (
+    lower.length >= 5 &&
+    (lower.endsWith('i') || lower.endsWith('ı') || lower.endsWith('u') || lower.endsWith('ü'))
+  ) {
+    stems.add(lower.slice(0, -1));
+  }
+  return Array.from(stems).filter((s) => s.length >= 3);
+}
+
+function buildTurkishMaskRegex(candidate) {
+  const chars = Array.from(candidate);
+  const pattern = chars
+    .map((ch, idx) => {
+      if (idx === chars.length - 1 && chars.length >= 3 && SOFTENING_MAP[ch]) {
+        return SOFTENING_MAP[ch];
+      }
+      const upper = ch.toLocaleUpperCase('tr-TR');
+      const lower = ch.toLocaleLowerCase('tr-TR');
+      if (upper === lower) return escapeRegExp(ch);
+      return `[${escapeRegExp(lower)}${escapeRegExp(upper)}]`;
+    })
+    .join('');
+  return new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}[A-Za-zÇĞİÖŞÜçğıöşü']*`, 'gu');
+}
+
+function maskTermInPrompt(text, termName, termId = '', maskOverrides = {}) {
+  if (termId && typeof maskOverrides[termId] === 'string' && maskOverrides[termId].trim()) {
+    return maskOverrides[termId].trim();
+  }
+
+  const candidates = new Set();
+  const trimmed = termName.trim();
+  if (trimmed) candidates.add(trimmed);
+
+  const withoutParens = trimmed.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  if (withoutParens.length >= 2) candidates.add(withoutParens);
+
+  const parenMatch = trimmed.match(/\(([^)]+)\)/);
+  if (parenMatch && parenMatch[1].trim().length >= 3) {
+    candidates.add(parenMatch[1].trim());
+  }
+
+  // Çok sözcüklü / tireli adların ayırt edici köklerini ve Türkçe ek çekimlerini de maskele
+  const parts = withoutParens
+    .split(/[\s-]+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 3);
+
+  for (const part of parts) {
+    const lower = part.toLocaleLowerCase('tr-TR');
+    if (parts.length > 1 && MASK_GENERIC_PARTS.has(lower)) continue;
+    if (termId === 'ana-hat' && (lower === 'ana' || lower === 'hat')) continue;
+    if (termId === 'taban-hatti-zemin' && lower === 'taban') continue;
+    for (const stem of normalizeTurkishMaskStems(part)) {
+      candidates.add(stem);
+    }
+  }
+
+  let result = text;
+  const sorted = Array.from(candidates).sort((a, b) => b.length - a.length);
+  for (const candidate of sorted) {
+    const re = buildTurkishMaskRegex(candidate);
+    result = result.replace(re, (match) => {
+      const ml = match.toLocaleLowerCase('tr-TR');
+      const cl = candidate.toLocaleLowerCase('tr-TR');
+      // İlgisiz sözcükleri koru
+      if (cl === 'yüz' && ml.startsWith('yüzey')) return match;
+      if (cl === 'bağ' && ml.startsWith('bağımsız')) return match;
+      if (
+        termId === 'yazi' &&
+        (ml.startsWith('yazıyüz') || ml.startsWith('yazıtip') || ml.startsWith('yazıevi'))
+      ) {
+        return match;
+      }
+      return '____';
+    });
+  }
+  return result.replace(/(?:____\s+)+____/g, '____');
+}
+
+function hashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function generateMissingConceptQuestions(terms, manualConceptTermIds) {
+  const byCategory = new Map();
+  for (const term of terms) {
+    if (!byCategory.has(term.category)) byCategory.set(term.category, []);
+    byCategory.get(term.category).push(term);
+  }
+
+  const generated = [];
+  for (const term of terms) {
+    if (manualConceptTermIds.has(term.id)) continue;
+
+    const categoryPeers = (byCategory.get(term.category) || []).filter(
+      (peer) => peer.id !== term.id && peer.name !== term.name
+    );
+    const seed = hashString(term.id);
+    const distractors = [];
+    const seenNames = new Set([term.name]);
+    const sortedPeers = [...categoryPeers].sort(
+      (a, b) => hashString(`${term.id}:${a.id}`) - hashString(`${term.id}:${b.id}`)
+    );
+    for (const peer of sortedPeers) {
+      if (seenNames.has(peer.name)) continue;
+      seenNames.add(peer.name);
+      distractors.push(peer.name);
+      if (distractors.length >= 3) break;
+    }
+    if (distractors.length < 3) continue;
+
+    const maskedDef = term.maskedCard || maskTermInPrompt(term.card, term.name, term.id);
+    generated.push({
+      id: `q-gen-${term.id}`,
+      kind: 'concept',
+      termId: term.id,
+      isGenerated: true,
+      prompt: `Aşağıdaki tanım hangi tipografi terimine aittir? «${maskedDef}»`,
+      options: [
+        { id: 'a', label: term.name },
+        { id: 'b', label: distractors[(seed + 0) % 3] },
+        { id: 'c', label: distractors[(seed + 1) % 3] },
+        { id: 'd', label: distractors[(seed + 2) % 3] },
+      ],
+      correctOptionId: 'a',
+      explanation: term.card,
+    });
+  }
+
+  return generated;
+}
+
 async function main() {
   const md = await readFile(sozlukPath, 'utf8');
   const parsed = parseMarkdown(md);
   const validIds = new Set(parsed.map((t) => t.id));
+  const nameById = new Map(parsed.map((t) => [t.id, t.name]));
+  const trCollator = new Intl.Collator('tr-TR', { sensitivity: 'variant' });
 
-  // Kategori bazlı yedek ilişkiler
-  const byCategory = new Map();
+  // İki yönlü gerçek sozluk.md bağlantıları (K4: alfabetik dolgu yok)
+  const incomingLinks = new Map();
+  for (const t of parsed) incomingLinks.set(t.id, new Set());
   for (const t of parsed) {
-    if (!byCategory.has(t.category)) byCategory.set(t.category, []);
-    byCategory.get(t.category).push(t.id);
+    for (const targetId of t.relatedCandidates) {
+      if (validIds.has(targetId) && targetId !== t.id) {
+        incomingLinks.get(targetId).add(t.id);
+      }
+    }
   }
 
   // images-svg/ klasöründeki resmi TTT SVG'lerini temizleyip public/specimens/ ve (yalnızca aktif sorularda kullanılanları) public/quiz/ altına aktar
   const activeQuizImages = new Set();
+  const manualConceptTermIds = new Set();
   if (existsSync(questionsPath)) {
     const qRaw = JSON.parse(await readFile(questionsPath, 'utf8'));
     for (const q of qRaw.concept || []) {
+      if (typeof q.termId === 'string') {
+        manualConceptTermIds.add(q.termId);
+      }
       if (typeof q.image === 'string' && q.image.startsWith('quiz/')) {
         activeQuizImages.add(q.image.slice('quiz/'.length).toLowerCase());
       }
     }
   }
 
+  const maskOverrides = existsSync(maskOverridesPath)
+    ? JSON.parse(await readFile(maskOverridesPath, 'utf8'))
+    : {};
+
   const svgById = new Map();
+  const studySvgById = new Map();
   let syncedQuizSvgCount = 0;
   if (existsSync(svgSourceDir)) {
     await rm(svgOutDir, { recursive: true, force: true });
@@ -848,20 +1047,29 @@ async function main() {
       const rawSlug = normalizeSlug(file.replace(/\.svg$/i, '').replace(/^ttt-sozluk-/, ''));
       const termId = SVG_SLUG_ALIASES[rawSlug] || rawSlug;
       svgById.set(termId, processSpecimenSvg(rawSvg));
+      if (STUDY_STRIP_OPACITY_LABELS.has(termId)) {
+        const strippedRaw = rawSvg.replace(/<path\b[^>]*\bopacity="0\.3"[^>]*\/>\s*/gi, '');
+        const processedStudy = processSpecimenSvg(strippedRaw);
+        const remainingPaths = (processedStudy.match(/<path\b/g) || []).length;
+        if (remainingPaths < 2) {
+          throw new Error(`${termId}-study.svg içinde yeterli glif yolu kalmadı (${remainingPaths})`);
+        }
+        studySvgById.set(termId, processedStudy);
+      }
     }
   }
 
   let syncedSvgCount = 0;
   const finalized = [];
   for (const t of parsed) {
-    const cleanRelated = t.relatedCandidates.filter((rid) => validIds.has(rid) && rid !== t.id).slice(0, 4);
-    if (cleanRelated.length < 2) {
-      for (const fallbackId of byCategory.get(t.category) || []) {
-        if (fallbackId !== t.id && !cleanRelated.includes(fallbackId)) {
-          cleanRelated.push(fallbackId);
-        }
-        if (cleanRelated.length >= 3) break;
-      }
+    const outgoing = t.relatedCandidates.filter((rid) => validIds.has(rid) && rid !== t.id);
+    const incoming = Array.from(incomingLinks.get(t.id) || []).sort((a, b) =>
+      trCollator.compare(nameById.get(a) || a, nameById.get(b) || b)
+    );
+    const cleanRelated = [];
+    for (const rid of [...outgoing, ...incoming]) {
+      if (!cleanRelated.includes(rid)) cleanRelated.push(rid);
+      if (cleanRelated.length >= 4) break;
     }
 
     const entry = {
@@ -870,6 +1078,7 @@ async function main() {
       en: t.en,
       category: t.category,
       card: t.card,
+      maskedCard: maskTermInPrompt(t.card, t.name, t.id, maskOverrides),
       definition: t.definition,
       note: t.note,
       sample: t.sample,
@@ -881,13 +1090,16 @@ async function main() {
       await writeFile(resolve(svgOutDir, `${t.id}.svg`), svgById.get(t.id), 'utf8');
       entry.svgSpecimen = `specimens/${t.id}.svg`;
       syncedSvgCount++;
+      if (studySvgById.has(t.id)) {
+        await writeFile(resolve(svgOutDir, `${t.id}-study.svg`), studySvgById.get(t.id), 'utf8');
+        entry.studySvgSpecimen = `specimens/${t.id}-study.svg`;
+      }
     }
 
     finalized.push(entry);
   }
 
   // Vitrin terimleri başa, kalanlar Türkçe alfabetik sırada
-  const trCollator = new Intl.Collator('tr-TR', { sensitivity: 'variant' });
   const featuredIndex = (id) => {
     const i = FEATURED_ORDER.indexOf(id);
     return i === -1 ? 999 : i;
@@ -903,14 +1115,24 @@ async function main() {
     meta: {
       isDemo: false,
       version: '2.0.0',
-      title: 'Tipografi Sözlüğü: Temel Terimler',
+      title: 'Tipografi Oyunu: Temel Terimler',
       sourceNote: 'Türkçe Tipografi Topluluğu — sozluk.md dosyasından üretilmiştir.',
     },
     terms: finalized,
   };
 
   await writeFile(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-  console.log(`Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG) aktarıldı -> ${outPath}`);
+
+  const generatedConcept = generateMissingConceptQuestions(finalized, manualConceptTermIds);
+  await writeFile(
+    generatedQuestionsPath,
+    `${JSON.stringify({ concept: generatedConcept }, null, 2)}\n`,
+    'utf8'
+  );
+
+  console.log(
+    `Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG, ${generatedConcept.length} otomatik soru) aktarıldı -> ${outPath}`
+  );
 }
 
 main().catch((err) => {

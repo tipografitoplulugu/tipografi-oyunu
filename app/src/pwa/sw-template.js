@@ -2,9 +2,43 @@
 const CACHE_PREFIX = 'tipografi-sozlugu-v';
 const CACHE_VERSION = '__CACHE_VERSION__';
 const PRECACHE_URLS = __PRECACHE_URLS__;
+const PRECACHE_CONCURRENCY = 5;
 
 function getIndexUrl() {
   return new URL('index.html', self.registration.scope).href;
+}
+
+async function precacheAll(cache, urls) {
+  let nextIndex = 0;
+  let firstError = null;
+  const workerCount = Math.min(PRECACHE_CONCURRENCY, urls.length);
+
+  async function worker() {
+    while (firstError === null) {
+      const idx = nextIndex;
+      if (idx >= urls.length) return;
+      nextIndex += 1;
+      const rel = urls[idx];
+      try {
+        const url = new URL(rel, self.registration.scope).href;
+        const response = await fetch(new Request(url, { cache: 'reload' }));
+        if (!response || !response.ok) {
+          throw new Error(
+            `Önbellek indirilemedi (${response ? response.status : 'yanıt yok'}): ${rel}`
+          );
+        }
+        await cache.put(url, response);
+      } catch (err) {
+        if (firstError === null) firstError = err;
+        return;
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  if (firstError !== null) {
+    throw firstError;
+  }
 }
 
 self.addEventListener('install', (event) => {
@@ -12,14 +46,7 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE_VERSION);
       try {
-        for (const rel of PRECACHE_URLS) {
-          const url = new URL(rel, self.registration.scope).href;
-          const response = await fetch(new Request(url, { cache: 'reload' }));
-          if (!response || !response.ok) {
-            throw new Error(`Önbellek indirilemedi (${response ? response.status : 'yanıt yok'}): ${rel}`);
-          }
-          await cache.put(url, response);
-        }
+        await precacheAll(cache, PRECACHE_URLS);
       } catch (error) {
         await caches.delete(CACHE_VERSION);
         throw error;
@@ -77,10 +104,10 @@ self.addEventListener('fetch', (event) => {
         // Sürüm bütünlüğü: etkin SW yalnızca kendi önbelleğindeki HTML'i sunar;
         // ağdan gelen farklı sürümün HTML'ini mevcut önbelleğe ASLA yazmaz.
         const cache = await caches.open(CACHE_VERSION);
-        const cachedIndex = await cache.match(getIndexUrl());
+        const cachedIndex = await cache.match(getIndexUrl(), { ignoreVary: true });
         if (cachedIndex) return cachedIndex;
 
-        const cachedExact = await cache.match(request);
+        const cachedExact = await cache.match(request, { ignoreVary: true });
         if (cachedExact) return cachedExact;
 
         return fetch(request);
@@ -92,7 +119,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_VERSION);
-      const cached = await cache.match(request, { ignoreSearch: true });
+      const cached = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
       if (cached) return cached;
 
       // Önbellekte olmayan bir isteği ağdan döndür; ancak farklı bir sürüme ait

@@ -26,8 +26,8 @@ const STATIC_ICONS = [
 function buildManifest(base: string): string {
   const manifest = {
     id: base,
-    name: 'Tipografi Sözlüğü',
-    short_name: 'Tipografi',
+    name: 'Tipografi Oyunu',
+    short_name: 'Tipografi Oyunu',
     description:
       'Türkçe tipografi terimlerini etkileşimli örneklerle öğreten, çevrimdışı çalışan mobil PWA.',
     lang: 'tr',
@@ -86,7 +86,10 @@ function tipografiPwaPlugin(base: string): Plugin {
       });
 
       const bundleFiles = Object.keys(bundle)
-        .filter((fileName) => !fileName.endsWith('.map') && fileName !== 'sw.js')
+        .filter(
+          (fileName) =>
+            !fileName.endsWith('.map') && !fileName.endsWith('.woff') && fileName !== 'sw.js'
+        )
         .sort();
 
       const specimensDir = resolve(__dirname, 'public/specimens');
@@ -155,6 +158,9 @@ export default defineConfig(() => {
   return {
     base,
     plugins: [react(), tipografiPwaPlugin(base)],
+    ...(process.env.VITEST
+      ? { server: { fs: { allow: [resolve(__dirname, '..')] } } }
+      : {}),
     build: {
       outDir: 'dist',
       emptyOutDir: true,

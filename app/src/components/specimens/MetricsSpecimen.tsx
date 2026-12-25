@@ -88,9 +88,9 @@ export function MetricsSpecimen({
               y={xHeightY - 6}
               textAnchor="end"
               fontFamily="Geist, Arial, sans-serif"
-              fontSize="9"
+              fontSize="11"
               fontWeight="600"
-              fill="#4c6e32"
+              fill="#34501e"
             >
               x-yüksekliği
             </text>
@@ -114,7 +114,7 @@ export function MetricsSpecimen({
               fontFamily="Geist, Arial, sans-serif"
               fontSize="11"
               fontWeight="600"
-              fill="#b84b30"
+              fill="#9a371e"
             >
               taban hattı
             </text>
