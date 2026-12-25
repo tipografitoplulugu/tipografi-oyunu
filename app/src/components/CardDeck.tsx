@@ -75,6 +75,8 @@ export function CardDeck({
   externalExit = null,
 }: CardDeckProps) {
   const cardRef = useRef<HTMLElement | null>(null);
+  const backBodyRef = useRef<HTMLDivElement | null>(null);
+  const studyDefRef = useRef<HTMLParagraphElement | null>(null);
   const pointerState = useRef<{
     active: boolean;
     pointerId: number;
@@ -100,6 +102,8 @@ export function CardDeck({
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [enterKey, setEnterKey] = useState(0);
+  const [backCanScrollDown, setBackCanScrollDown] = useState(false);
+  const [studyCanScrollDown, setStudyCanScrollDown] = useState(false);
 
   // Etkileşimli örnek durumları (kontrol tanımın altında yer aldığı için burada tutulur)
   const [kerning, setKerning] = useState(
@@ -202,6 +206,7 @@ export function CardDeck({
         }
       } else {
         st.lockedAxis = 'y';
+        st.moved = true;
         return;
       }
     }
@@ -242,6 +247,39 @@ export function CardDeck({
       }
     }
   };
+
+  useEffect(() => {
+    const updateScrollHints = () => {
+      const bb = backBodyRef.current;
+      if (bb) {
+        setBackCanScrollDown(bb.scrollHeight - bb.scrollTop - bb.clientHeight > 4);
+      } else {
+        setBackCanScrollDown(false);
+      }
+      const sd = studyDefRef.current;
+      if (sd) {
+        setStudyCanScrollDown(sd.scrollHeight - sd.scrollTop - sd.clientHeight > 4);
+      } else {
+        setStudyCanScrollDown(false);
+      }
+    };
+
+    if (backBodyRef.current) backBodyRef.current.scrollTop = 0;
+    if (studyDefRef.current) studyDefRef.current.scrollTop = 0;
+    updateScrollHints();
+
+    const raf = window.requestAnimationFrame(updateScrollHints);
+    const ro =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollHints) : null;
+    if (ro) {
+      if (backBodyRef.current) ro.observe(backBodyRef.current);
+      if (studyDefRef.current) ro.observe(studyDefRef.current);
+    }
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [term.id, mode, isFlipped]);
 
   const cardBg = categoryColor(term.category);
   const rotation = dragOffset * 0.045;
@@ -343,9 +381,23 @@ export function CardDeck({
             ) : (
               <>
                 <p className="study-question">Bu hangi tipografi terimi?</p>
-                <p className="term-definition study-definition" data-interactive="true">
-                  {maskTermName(term.card, term.name)}
-                </p>
+                <div className="study-definition-wrap">
+                  <p
+                    ref={studyDefRef}
+                    className="term-definition study-definition"
+                    onScroll={(e) => {
+                      const el = e.currentTarget;
+                      setStudyCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+                    }}
+                  >
+                    {maskTermName(term.card, term.name)}
+                  </p>
+                  {studyCanScrollDown && (
+                    <div className="study-scroll-hint" aria-hidden="true">
+                      <span>↓</span>
+                    </div>
+                  )}
+                </div>
               </>
             )}
 
@@ -364,32 +416,46 @@ export function CardDeck({
             <h2 className={`term-title ${isLongTitle ? 'long' : ''}`}>{term.name}</h2>
             <p className="term-en">{term.en}</p>
 
-            <div className="back-body" data-interactive="true">
-              {mode === 'explore' ? (
-                <>
-                  <p className="back-heading">TANIM</p>
-                  <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
-                    {term.definition}
-                  </p>
-                  {hasDistinctNote && (
-                    <div className="back-tip-box">
-                      <span>AKLINDA KALSIN</span>
-                      <p>{term.note}</p>
-                    </div>
-                  )}
-                </>
-              ) : hasDistinctNote ? (
-                <>
-                  <p className="back-heading">AKLINDA KALSIN</p>
-                  <p className={`back-note ${isDenseNote ? 'dense' : ''}`}>{term.note}</p>
-                </>
-              ) : (
-                <>
-                  <p className="back-heading">TANIM</p>
-                  <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
-                    {term.definition}
-                  </p>
-                </>
+            <div className="back-body-wrap">
+              <div
+                ref={backBodyRef}
+                className="back-body"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  setBackCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+                }}
+              >
+                {mode === 'explore' ? (
+                  <>
+                    <p className="back-heading">TANIM</p>
+                    <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
+                      {term.definition}
+                    </p>
+                    {hasDistinctNote && (
+                      <div className="back-tip-box">
+                        <span>AKLINDA KALSIN</span>
+                        <p>{term.note}</p>
+                      </div>
+                    )}
+                  </>
+                ) : hasDistinctNote ? (
+                  <>
+                    <p className="back-heading">AKLINDA KALSIN</p>
+                    <p className={`back-note ${isDenseNote ? 'dense' : ''}`}>{term.note}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="back-heading">TANIM</p>
+                    <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
+                      {term.definition}
+                    </p>
+                  </>
+                )}
+              </div>
+              {backCanScrollDown && (
+                <div className="back-scroll-hint" aria-hidden="true">
+                  <span>↓</span>
+                </div>
               )}
             </div>
 
