@@ -17,7 +17,13 @@ import type {
 } from '../types';
 import { getLocalDateKey } from '../utils/date';
 import { buildMiniQuiz } from '../utils/quizEngine';
-import { applyQuizOutcome, createEmptyProgress, isCardDue } from '../utils/srs';
+import {
+  applyCardSrsOutcome,
+  applyQuizOutcome,
+  createEmptyProgress,
+  isCardDue,
+  migrateLegacyProgressMap,
+} from '../utils/srs';
 
 export const DAILY_GOAL = 5;
 export const ROUND_SIZE = 5;
@@ -234,13 +240,7 @@ export function applyCardEvaluation(
   const prevProgress = progressMap[currentTerm.id] ?? createEmptyProgress(currentTerm.id);
   const gainedXp = prevProgress.discoveryXpAwarded ? 0 : DISCOVERY_XP;
 
-  const updatedProgress: TermProgress = {
-    ...prevProgress,
-    seen: true,
-    selfStatus: action,
-    discoveryXpAwarded: true,
-    updatedAt: now,
-  };
+  const updatedProgress = applyCardSrsOutcome(prevProgress, action, todayKey, now);
 
   const nextProgressMap: Record<string, TermProgress> = {
     ...progressMap,
@@ -650,7 +650,13 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     let cancelled = false;
     loadPersistedData().then((persisted) => {
       if (cancelled) return;
-      const nextProgress = persisted.progressMap ?? {};
+      const { progressMap: nextProgress, migratedItems } = migrateLegacyProgressMap(
+        persisted.progressMap ?? {},
+        todayKey
+      );
+      for (const item of migratedItems) {
+        void saveProgressItem(item);
+      }
       const nextStats = persisted.stats ?? createInitialStats();
       const nextSession = restoreSessionState(
         persisted.session,
