@@ -273,4 +273,51 @@ describe('Service Worker atomik sürüm güncellemesi (Hata 1)', () => {
     expect(bHtml?.body).toContain('app-B.js');
     expect(bJs?.body).toBe('console.log("B")');
   });
+
+  it('paralel önbellekleme yapar ve tek bir dosya başarısız olursa yeni önbelleği siler (Faz 5 #18)', async () => {
+    const urls = Array.from({ length: 20 }, (_, i) => `assets/file-${i}.svg`);
+    const caches = createCacheStorage();
+    let maxInFlight = 0;
+    let inFlight = 0;
+
+    const swFast = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vfast',
+      precacheUrls: urls,
+      caches,
+      hasActiveWorker: false,
+      fetchImpl: async (req) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 40));
+        inFlight -= 1;
+        return makeResponse(req.url, '<svg/>');
+      },
+    });
+
+    const start = Date.now();
+    await swFast.install();
+    const elapsed = Date.now() - start;
+
+    expect(maxInFlight).toBeGreaterThanOrEqual(4);
+    expect(maxInFlight).toBeLessThanOrEqual(6);
+    expect(elapsed).toBeLessThan(350);
+
+    // Tek dosya 404 verirse tüm yeni önbellek silinmeli
+    const cachesFail = createCacheStorage();
+    const swPartialFail = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vpartial',
+      precacheUrls: urls,
+      caches: cachesFail,
+      hasActiveWorker: true,
+      fetchImpl: async (req) => {
+        if (req.url.endsWith('file-7.svg')) {
+          return makeResponse(req.url, 'missing', false, 404);
+        }
+        return makeResponse(req.url, '<svg/>');
+      },
+    });
+
+    await expect(swPartialFail.install()).rejects.toThrow();
+    expect(await cachesFail.keys()).toEqual([]);
+  });
 });
