@@ -784,34 +784,36 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   useEffect(() => {
     let cancelled = false;
     const initialToday = getLocalDateKey();
-    loadPersistedData().then((persisted) => {
-      if (cancelled) return;
-      const { progressMap: nextProgress, migratedItems } = migrateLegacyProgressMap(
-        persisted.progressMap ?? {},
-        initialToday
-      );
-      for (const item of migratedItems) {
-        void saveProgressItem(item);
-      }
-      const nextStats = persisted.stats ?? createInitialStats();
-      const nextSession = restoreSessionState(
-        persisted.session,
-        nextProgress,
-        content.terms,
-        initialToday
-      );
+    loadPersistedData()
+      .catch(() => ({ progressMap: {}, stats: null, session: null }))
+      .then((persisted) => {
+        if (cancelled) return;
+        const { progressMap: nextProgress, migratedItems } = migrateLegacyProgressMap(
+          persisted.progressMap ?? {},
+          initialToday
+        );
+        for (const item of migratedItems) {
+          void saveProgressItem(item);
+        }
+        const nextStats = persisted.stats ?? createInitialStats();
+        const nextSession = restoreSessionState(
+          persisted.session,
+          nextProgress,
+          content.terms,
+          initialToday
+        );
 
-      todayKeyRef.current = initialToday;
-      setTodayKey(initialToday);
-      commitCore({
-        progressMap: nextProgress,
-        stats: nextStats,
-        session: nextSession,
-        undoSnapshot: null,
+        todayKeyRef.current = initialToday;
+        setTodayKey(initialToday);
+        commitCore({
+          progressMap: nextProgress,
+          stats: nextStats,
+          session: nextSession,
+          undoSnapshot: null,
+        });
+        readyRef.current = true;
+        setReady(true);
       });
-      readyRef.current = true;
-      setReady(true);
-    });
     return () => {
       cancelled = true;
     };

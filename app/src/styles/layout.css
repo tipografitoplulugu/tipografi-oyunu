@@ -285,6 +285,17 @@ main {
   background: var(--stack-mid);
 }
 
+.deck-loading-card {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  width: 100%;
+  border-radius: 25px;
+  border: 1px solid rgba(37, 38, 32, 0.05);
+  background: #e5e5dc;
+  box-shadow: 0 4px 18px rgba(41, 43, 33, 0.04);
+}
+
 /* Kart ve 3B dönüş */
 .term-card {
   position: relative;
