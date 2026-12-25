@@ -210,7 +210,8 @@ main {
 
 .discover-view > .deck {
   grid-row: 2;
-  margin-top: 4px;
+  height: auto;
+  margin: 4px 2px 18px;
 }
 
 .swipe-hint-bar {
@@ -221,7 +222,7 @@ main {
   gap: 8px;
   width: 100%;
   max-width: 440px;
-  margin: 6px auto 0;
+  margin: 0 auto 2px;
   padding: 5px 8px 5px 12px;
   border-radius: 14px;
   background: #e2e5d9;
@@ -247,6 +248,10 @@ main {
 
 .discover-view.is-quiz {
   grid-template-rows: 24px minmax(0, 1fr) 16px;
+}
+
+.discover-view.is-quiz > .deck {
+  margin-bottom: 0;
 }
 
 /* Deste üst satırı */
@@ -1711,6 +1716,14 @@ main {
     gap: 0;
   }
 
+  .discover-view > .deck {
+    margin-bottom: 14px;
+  }
+
+  .discover-view.is-quiz > .deck {
+    margin-bottom: 0;
+  }
+
   .toast {
     top: calc(52px + env(safe-area-inset-top));
   }
@@ -1959,6 +1972,14 @@ main {
     grid-template-rows: 19px minmax(0, 1fr) auto 84px 40px;
   }
 
+  .discover-view > .deck {
+    margin-bottom: 14px;
+  }
+
+  .discover-view.is-quiz > .deck {
+    margin-bottom: 0;
+  }
+
   .card-face {
     padding: 13px 15px 12px;
   }
@@ -2121,6 +2142,7 @@ main {
     grid-column: 1;
     grid-row: 3 / 5;
     margin-top: 0;
+    margin-bottom: 0;
     max-width: none;
     min-height: 0;
     height: 100%;
