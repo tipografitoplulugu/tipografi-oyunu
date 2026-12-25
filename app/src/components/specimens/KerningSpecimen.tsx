@@ -30,7 +30,7 @@ export function KerningSpecimen({
       <SpecimenBaselineRow>
         <span
           className={`sample-text ${!isShort ? (chars.length > 5 ? 'is-long' : 'is-medium') : ''}`}
-          style={{ letterSpacing: 0 }}
+          style={{ letterSpacing: 0, fontKerning: 'none' }}
         >
           <SpecimenCapLine />
           {chars.map((ch, idx) => {

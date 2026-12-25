@@ -21,44 +21,64 @@ function renderVisualSpecimen(
   const variant = option?.variant;
   const text = question.referenceText;
 
-  // TAVAN / kerning vs tracking görsel karşılaştırma
+  // TAVAN / kerning vs tracking görsel karşılaştırma (yazı tipinin kendi kern tablosunu koru)
   if (
     variant === 'kerning-av' ||
     variant === 'tracking-all' ||
     (!option && (question.termId === 'harf-dosemesi' || question.termId === 'uyumlama'))
   ) {
-    const chars = Array.from(text);
-    const trackingPx = variant === 'tracking-all' ? option?.trackingPx ?? 8 : 0;
-    const kerningPx = variant === 'kerning-av' ? option?.kerningPx ?? -5 : 0;
+    if (variant === 'tracking-all') {
+      const trackingPx = option?.trackingPx ?? 8;
+      return (
+        <span
+          className={`visual-specimen-word ${showHighlight ? 'visual-gap-mark' : ''}`}
+          style={{
+            letterSpacing: `${trackingPx}px`,
+          }}
+        >
+          {text}
+        </span>
+      );
+    }
 
-    return (
-      <span
-        className="visual-specimen-word"
-        style={{
-          letterSpacing: `${trackingPx}px`,
-        }}
-      >
-        {chars.map((ch, idx) => {
-          const isAVPair =
-            variant === 'kerning-av' &&
-            idx < chars.length - 1 &&
-            ch === 'A' &&
-            chars[idx + 1] === 'V';
-          const highlightPair = showHighlight && isAVPair;
-          const highlightAll = showHighlight && variant === 'tracking-all' && idx < chars.length - 1;
+    if (variant === 'kerning-av') {
+      const kerningPx = option?.kerningPx ?? -5;
+      const avIdx = text.indexOf('AV');
+      const splitIdx = avIdx >= 0 ? avIdx + 1 : 1;
+      const before = text.slice(0, splitIdx);
+      const after = text.slice(splitIdx);
+      return (
+        <span
+          className="visual-specimen-word"
+          style={{
+            transform: kerningPx !== 0 ? `translateX(${-kerningPx / 2}px)` : undefined,
+          }}
+        >
+          {showHighlight && avIdx >= 0 ? (
+            <>
+              {text.slice(0, avIdx)}
+              <span className="visual-gap-mark">A</span>
+              <span
+                className="visual-gap-mark"
+                style={{ position: 'relative', left: `${kerningPx}px` }}
+              >
+                V
+              </span>
+              <span style={{ position: 'relative', left: `${kerningPx}px` }}>
+                {text.slice(avIdx + 2)}
+              </span>
+            </>
+          ) : (
+            <>
+              {before}
+              <span style={{ position: 'relative', left: `${kerningPx}px` }}>{after}</span>
+            </>
+          )}
+        </span>
+      );
+    }
 
-          return (
-            <span
-              key={idx}
-              className={highlightPair || highlightAll ? 'visual-gap-mark' : undefined}
-              style={isAVPair ? { marginRight: `${kerningPx}px` } : undefined}
-            >
-              {ch}
-            </span>
-          );
-        })}
-      </span>
-    );
+    return <span className="visual-specimen-word">{text}</span>;
   }
 
   // Satırlama karşılaştırma

@@ -173,11 +173,12 @@
   font-size: clamp(28px, 5dvh, 38px);
   font-weight: 700;
   font-variation-settings: 'wght' 700;
+  font-kerning: normal;
+  font-feature-settings: 'kern' 1;
   line-height: 1.05;
   color: var(--ink);
   white-space: nowrap;
-  display: inline-flex;
-  align-items: baseline;
+  display: inline-block;
 }
 
 .visual-specimen-paragraph {
@@ -200,7 +201,7 @@
 .visual-gap-mark {
   background: rgba(239, 104, 71, 0.25);
   border-radius: 4px;
-  padding: 0 1px;
+  padding: 0;
 }
 
 .quiz-feedback {
