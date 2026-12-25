@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DeckMode, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
 import { IconSave } from './Icons';
@@ -18,7 +18,6 @@ interface CardDeckProps {
   externalExit?: 'left' | 'right' | null;
 }
 
-const EXIT_DURATION_MS = 310;
 const DOUBLE_TAP_GUARD_MS = 220;
 
 function escapeRegExp(str: string): string {
@@ -97,11 +96,9 @@ export function CardDeck({
   });
 
   const lastTapTimeRef = useRef(0);
-  const exitTimerRef = useRef<number | null>(null);
 
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [exitDir, setExitDir] = useState<'left' | 'right' | null>(null);
   const [enterKey, setEnterKey] = useState(0);
 
   // Etkileşimli örnek durumları (kontrol tanımın altında yer aldığı için burada tutulur)
@@ -127,7 +124,6 @@ export function CardDeck({
   useEffect(() => {
     setDragOffset(0);
     setIsDragging(false);
-    setExitDir(null);
     setEnterKey((k) => k + 1);
     setKerning(term.interaction.type === 'kerning' ? term.interaction.initial : -16);
     setKerningInteracted(false);
@@ -160,33 +156,6 @@ export function CardDeck({
     setAlignment,
   };
 
-  useEffect(() => {
-    if (externalExit) {
-      setExitDir(externalExit);
-    }
-  }, [externalExit]);
-
-  useEffect(() => {
-    return () => {
-      if (exitTimerRef.current) {
-        window.clearTimeout(exitTimerRef.current);
-      }
-    };
-  }, []);
-
-  const triggerExit = useCallback(
-    (dir: 'left' | 'right') => {
-      if (exitDir) return;
-      setExitDir(dir);
-      exitTimerRef.current = window.setTimeout(() => {
-        onEvaluate(dir === 'right' ? 'know' : 'repeat');
-        setExitDir(null);
-        setDragOffset(0);
-      }, EXIT_DURATION_MS);
-    },
-    [exitDir, onEvaluate]
-  );
-
   const isInteractiveTarget = (target: EventTarget | null): boolean => {
     if (!(target instanceof Element)) return false;
     return Boolean(
@@ -195,7 +164,7 @@ export function CardDeck({
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (exitDir || e.button > 0) return;
+    if (externalExit || e.button > 0) return;
     if (isInteractiveTarget(e.target)) return;
 
     pointerState.current = {
@@ -213,7 +182,7 @@ export function CardDeck({
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     const st = pointerState.current;
-    if (!st.active || st.pointerId !== e.pointerId) return;
+    if (!st.active || st.pointerId !== e.pointerId || externalExit) return;
 
     const dx = e.clientX - st.startX;
     const dy = e.clientY - st.startY;
@@ -254,18 +223,18 @@ export function CardDeck({
     st.lockedAxis = 'none';
     setIsDragging(false);
 
-    if (wasHorizontal && !cancelled) {
+    if (wasHorizontal && !cancelled && !externalExit) {
       const cardWidth = cardRef.current?.offsetWidth ?? 358;
       const threshold = Math.min(cardWidth * 0.23, 90);
       if (Math.abs(dx) >= threshold) {
-        triggerExit(dx > 0 ? 'right' : 'left');
+        onEvaluate(dx > 0 ? 'know' : 'repeat');
         return;
       }
     }
 
     setDragOffset(0);
 
-    if (wasTap && !isInteractiveTarget(e.target)) {
+    if (wasTap && !externalExit && !isInteractiveTarget(e.target)) {
       const now = Date.now();
       if (now - lastTapTimeRef.current > DOUBLE_TAP_GUARD_MS) {
         lastTapTimeRef.current = now;
@@ -298,7 +267,7 @@ export function CardDeck({
   const cardStyle: CSSProperties = {
     ['--card' as string]: cardBg,
     transform:
-      exitDir === null && dragOffset !== 0
+      externalExit === null && dragOffset !== 0
         ? `translateX(${dragOffset}px) rotate(${rotation}deg)`
         : undefined,
   };
@@ -307,9 +276,9 @@ export function CardDeck({
     'term-card',
     isFlipped ? 'flipped' : '',
     isDragging ? 'dragging' : '',
-    exitDir === 'right' ? 'exit-right' : '',
-    exitDir === 'left' ? 'exit-left' : '',
-    !isDragging && !exitDir && enterKey > 0 ? 'card-enter' : '',
+    externalExit === 'right' ? 'exit-right' : '',
+    externalExit === 'left' ? 'exit-left' : '',
+    !isDragging && !externalExit && enterKey > 0 ? 'card-enter' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -350,8 +319,10 @@ export function CardDeck({
                   className={`bookmark-btn ${saved ? 'saved' : ''}`}
                   aria-label={saved ? 'Kayıtlardan çıkar' : 'Desteme kaydet'}
                   aria-pressed={saved}
+                  disabled={Boolean(externalExit)}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (externalExit) return;
                     onToggleSave(term.id);
                   }}
                 >
@@ -428,8 +399,10 @@ export function CardDeck({
                   <button
                     key={rel.id}
                     type="button"
+                    disabled={Boolean(externalExit)}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (externalExit) return;
                       onOpenRelated(rel.id);
                     }}
                   >

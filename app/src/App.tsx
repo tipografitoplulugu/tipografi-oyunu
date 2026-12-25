@@ -26,8 +26,9 @@ export default function App() {
   const content = useMemo(() => loadAppContent(), []);
   const state = useAppState(content);
   const [swUpdateFn, setSwUpdateFn] = useState<(() => void) | null>(null);
-  const [pendingExit, setPendingExit] = useState<'left' | 'right' | null>(null);
+  const [pendingExit, setPendingExit] = useState<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const [diceRolling, setDiceRolling] = useState(false);
+  const pendingExitRef = useRef<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const exitTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -39,12 +40,16 @@ export default function App() {
   }, []);
 
   const triggerActionEvaluate = (action: 'know' | 'repeat') => {
-    if (!state.currentTerm || state.activeQuiz || pendingExit) return;
-    setPendingExit(action === 'know' ? 'right' : 'left');
+    const termId = state.currentTerm?.id;
+    if (!termId || state.activeQuiz || pendingExitRef.current) return;
+    const nextPending = { dir: action === 'know' ? ('right' as const) : ('left' as const), termId };
+    pendingExitRef.current = nextPending;
+    setPendingExit(nextPending);
     if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
     exitTimerRef.current = window.setTimeout(() => {
-      state.evaluateCard(action);
+      pendingExitRef.current = null;
       setPendingExit(null);
+      state.evaluateCard(action, termId);
     }, 310);
   };
 
@@ -78,6 +83,13 @@ export default function App() {
         return;
       }
 
+      if (e.repeat || pendingExitRef.current) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
+          e.preventDefault();
+        }
+        return;
+      }
+
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         triggerActionEvaluate('know');
@@ -94,7 +106,10 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  const isExiting = Boolean(pendingExit);
+
   const handleRandomClick = () => {
+    if (pendingExitRef.current) return;
     setDiceRolling(true);
     state.pickRandom();
     window.setTimeout(() => setDiceRolling(false), 550);
@@ -127,7 +142,11 @@ export default function App() {
             type="button"
             className="brand-btn"
             aria-label="Türkçe Tipografi Topluluğu — Keşfet ekranına dön"
-            onClick={() => state.setView('discover')}
+            disabled={isExiting}
+            onClick={() => {
+              if (pendingExitRef.current) return;
+              state.setView('discover');
+            }}
           >
             <img src={logoSrc} alt="" className="brand-logo" />
             <span className="brand-text">
@@ -166,7 +185,11 @@ export default function App() {
                     <button
                       type="button"
                       className="deck-exit-btn"
-                      onClick={state.exitCustomDeck}
+                      disabled={isExiting}
+                      onClick={() => {
+                        if (pendingExitRef.current) return;
+                        state.exitCustomDeck();
+                      }}
                     >
                       Ana deste
                     </button>
@@ -214,11 +237,20 @@ export default function App() {
                   mode={state.mode}
                   isFlipped={state.isFlipped}
                   resetKey={state.markDeckCardResetKey}
-                  externalExit={pendingExit}
-                  onToggleFlip={state.toggleFlip}
-                  onEvaluate={state.evaluateCard}
-                  onToggleSave={state.toggleSave}
-                  onOpenRelated={(id) => state.openTermInDeck(id)}
+                  externalExit={pendingExit?.dir ?? null}
+                  onToggleFlip={() => {
+                    if (pendingExitRef.current) return;
+                    state.toggleFlip();
+                  }}
+                  onEvaluate={triggerActionEvaluate}
+                  onToggleSave={(id) => {
+                    if (pendingExitRef.current) return;
+                    state.toggleSave(id);
+                  }}
+                  onOpenRelated={(id) => {
+                    if (pendingExitRef.current) return;
+                    state.openTermInDeck(id);
+                  }}
                 />
               ) : null}
 
@@ -231,8 +263,11 @@ export default function App() {
                           type="button"
                           className="action-circle undo"
                           aria-label="Son kaydırmayı geri al"
-                          disabled={!state.canUndo}
-                          onClick={state.undo}
+                          disabled={!state.canUndo || isExiting}
+                          onClick={() => {
+                            if (pendingExitRef.current) return;
+                            state.undo();
+                          }}
                         >
                           <IconRepeat />
                         </button>
@@ -246,7 +281,7 @@ export default function App() {
                           type="button"
                           className="action-circle repeat"
                           aria-label="Tekrar etmek için sola sürükle"
-                          disabled={!state.currentTerm || Boolean(pendingExit)}
+                          disabled={!state.currentTerm || isExiting}
                           onClick={() => triggerActionEvaluate('repeat')}
                         >
                           <IconArrowLeft />
@@ -261,8 +296,11 @@ export default function App() {
                           type="button"
                           className="action-circle flip"
                           aria-label="Kartı çevirmek için dokun"
-                          disabled={!state.currentTerm}
-                          onClick={state.toggleFlip}
+                          disabled={!state.currentTerm || isExiting}
+                          onClick={() => {
+                            if (pendingExitRef.current) return;
+                            state.toggleFlip();
+                          }}
                         >
                           <IconFlip />
                         </button>
@@ -276,7 +314,7 @@ export default function App() {
                           type="button"
                           className="action-circle know"
                           aria-label="Biliyorsan sağa sürükle"
-                          disabled={!state.currentTerm || Boolean(pendingExit)}
+                          disabled={!state.currentTerm || isExiting}
                           onClick={() => triggerActionEvaluate('know')}
                         >
                           <IconArrowRight />
@@ -291,7 +329,7 @@ export default function App() {
                           type="button"
                           className={`action-circle random ${diceRolling ? 'rolling' : ''}`}
                           aria-label="Rastgele terim"
-                          disabled={Boolean(state.sessionCompleteMessage) || state.currentDeckTerms.length <= 1}
+                          disabled={isExiting || Boolean(state.sessionCompleteMessage) || state.currentDeckTerms.length <= 1}
                           onClick={handleRandomClick}
                         >
                           <IconDice />
@@ -307,7 +345,11 @@ export default function App() {
                         type="button"
                         className={state.mode === 'explore' ? 'active' : ''}
                         aria-pressed={state.mode === 'explore'}
-                        onClick={() => state.setMode('explore')}
+                        disabled={isExiting}
+                        onClick={() => {
+                          if (pendingExitRef.current) return;
+                          state.setMode('explore');
+                        }}
                       >
                         Keşfet
                       </button>
@@ -315,7 +357,11 @@ export default function App() {
                         type="button"
                         className={state.mode === 'study' ? 'active' : ''}
                         aria-pressed={state.mode === 'study'}
-                        onClick={() => state.setMode('study')}
+                        disabled={isExiting}
+                        onClick={() => {
+                          if (pendingExitRef.current) return;
+                          state.setMode('study');
+                        }}
                       >
                         Hatırla
                       </button>
@@ -359,7 +405,11 @@ export default function App() {
           type="button"
           className={state.view === 'discover' ? 'active' : ''}
           aria-current={state.view === 'discover' ? 'page' : undefined}
-          onClick={() => state.setView('discover')}
+          disabled={isExiting}
+          onClick={() => {
+            if (pendingExitRef.current) return;
+            state.setView('discover');
+          }}
         >
           <IconSpark />
           <span>Keşfet</span>
@@ -368,7 +418,11 @@ export default function App() {
           type="button"
           className={state.view === 'collection' ? 'active' : ''}
           aria-current={state.view === 'collection' ? 'page' : undefined}
-          onClick={() => state.setView('collection')}
+          disabled={isExiting}
+          onClick={() => {
+            if (pendingExitRef.current) return;
+            state.setView('collection');
+          }}
         >
           <IconCards />
           <span>Destem</span>
@@ -377,7 +431,11 @@ export default function App() {
           type="button"
           className={state.view === 'progress' ? 'active' : ''}
           aria-current={state.view === 'progress' ? 'page' : undefined}
-          onClick={() => state.setView('progress')}
+          disabled={isExiting}
+          onClick={() => {
+            if (pendingExitRef.current) return;
+            state.setView('progress');
+          }}
         >
           <IconChart />
           <span>Çetele</span>

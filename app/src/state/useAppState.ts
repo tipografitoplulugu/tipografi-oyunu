@@ -263,7 +263,8 @@ export function applyCardEvaluation(
   content: ValidatedContent,
   todayKey: string,
   now: number = Date.now(),
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  expectedTermId?: string
 ): EvaluateCardResult {
   const { session, stats, progressMap } = state;
   if (session.activeQuiz || session.deckCompletedMessage) {
@@ -274,6 +275,9 @@ export function applyCardEvaluation(
     session.currentDeckIds[session.deckIndex] ??
     session.currentTermId ??
     session.currentDeckIds[0];
+  if (expectedTermId && currentId !== expectedTermId) {
+    return { next: state, updatedProgress: null, toastMessage: null, openedQuiz: false };
+  }
   const currentTerm = currentId ? content.termsById[currentId] : undefined;
   if (!currentTerm) {
     return { next: state, updatedProgress: null, toastMessage: null, openedQuiz: false };
@@ -684,7 +688,7 @@ export interface UseAppStateResult {
   detailTermId: string | null;
   openDetail: (termId: string) => void;
   closeDetail: () => void;
-  evaluateCard: (action: 'know' | 'repeat') => void;
+  evaluateCard: (action: 'know' | 'repeat', expectedTermId?: string) => void;
   undo: () => void;
   toggleSave: (termId: string) => void;
   pickRandom: () => void;
@@ -924,9 +928,17 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   );
 
   const evaluateCard = useCallback(
-    (action: 'know' | 'repeat') => {
+    (action: 'know' | 'repeat', expectedTermId?: string) => {
       const liveToday = syncLiveTodayForAction();
-      const result = applyCardEvaluation(coreRef.current, action, content, liveToday);
+      const result = applyCardEvaluation(
+        coreRef.current,
+        action,
+        content,
+        liveToday,
+        Date.now(),
+        Math.random,
+        expectedTermId
+      );
       if (!result.updatedProgress) return;
 
       commitCore(result.next);

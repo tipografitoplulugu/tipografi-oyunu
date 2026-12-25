@@ -5,6 +5,7 @@ import rawTerms from '../data/terms.json';
 import {
   applyCardEvaluation,
   applyCloseQuizToDeck,
+  applyDayRollover,
   applyQuizAdvance,
   applyQuizAnswer,
   applySkipQuiz,
@@ -12,11 +13,13 @@ import {
   applyUndo,
   createInitialSession,
   createInitialStats,
+  orderDeckWithDueFirst,
   restoreSessionState,
   type CoreAppState,
 } from '../state/useAppState';
 import type { QuestionPool, SessionState, TermDataset } from '../types';
-import { applyQuizOutcome, createEmptyProgress } from '../utils/srs';
+import { addLocalDays } from '../utils/date';
+import { applyCardSrsOutcome, applyQuizOutcome, createEmptyProgress, isCardDue } from '../utils/srs';
 
 const content = validateContent(
   rawTerms as unknown as TermDataset,
@@ -201,19 +204,21 @@ describe('Deste sıralaması değiştiğinde açık kartın korunması (Hata 4)'
   const today = '2026-12-23';
   const yesterday = '2026-12-22';
 
-  it('aynı gün yenilemede tekrar kartı başa alınsa bile açık kart kimliğiyle korunur', () => {
+  it('aynı gün yenilemede deste sırası değişmez ve açık kart kimliğiyle korunur', () => {
     const progressMap = {
       govde: applyQuizOutcome(createEmptyProgress('govde'), false, today),
     };
+    const originalDeck = content.terms.map((t) => t.id);
     const savedSession: SessionState = {
       ...createInitialSession(content.terms, today),
+      currentDeckIds: originalDeck,
       deckIndex: 2,
       currentTermId: 'satirlama',
       lastSessionDate: today,
     };
 
     const restored = restoreSessionState(savedSession, progressMap, content.terms, today);
-    expect(restored.currentDeckIds[0]).toBe('govde');
+    expect(restored.currentDeckIds).toEqual(originalDeck);
     expect(restored.currentTermId).toBe('satirlama');
     expect(restored.currentDeckIds[restored.deckIndex]).toBe('satirlama');
   });
@@ -235,12 +240,13 @@ describe('Deste sıralaması değiştiğinde açık kartın korunması (Hata 4)'
     expect(restored.currentTermId).toBe('govde');
   });
 
-  it('eski IndexedDB kaydında (currentTermId yok) terim kimliği eski deste ve indeksten çıkarılır', () => {
+  it('eski IndexedDB kaydında (currentTermId yok) aynı gün sırası korunarak terim kimliği eski indeksten çıkarılır', () => {
     const progressMap = {
       govde: applyQuizOutcome(createEmptyProgress('govde'), false, today),
     };
+    const originalDeck = content.terms.map((t) => t.id);
     const legacySession: SessionState = {
-      currentDeckIds: content.terms.map((t) => t.id),
+      currentDeckIds: originalDeck,
       deckIndex: 2, // 'satirlama'
       customDeckFilter: null,
       mode: 'explore',
@@ -252,7 +258,7 @@ describe('Deste sıralaması değiştiğinde açık kartın korunması (Hata 4)'
     };
 
     const restored = restoreSessionState(legacySession, progressMap, content.terms, today);
-    expect(restored.currentDeckIds[0]).toBe('govde');
+    expect(restored.currentDeckIds).toEqual(originalDeck);
     expect(restored.currentTermId).toBe('satirlama');
     expect(restored.currentDeckIds[restored.deckIndex]).toBe('satirlama');
   });
@@ -268,5 +274,154 @@ describe('Deste sıralaması değiştiğinde açık kartın korunması (Hata 4)'
     const restored = restoreSessionState(savedSession, {}, content.terms, today);
     expect(restored.deckIndex).toBe(0);
     expect(restored.currentTermId).toBe(restored.currentDeckIds[0]);
+  });
+});
+
+describe('Yeni gün sırası — K1 (Faz 1 #1)', () => {
+  it('14 gün boyunca günde 5 kart çalışan biri en az 20 farklı terim görür ve her gün en az 1 yeni kart alır', () => {
+    let day = '2026-12-01';
+    let state = makeInitialCore(day);
+    const seenTerms = new Set<string>();
+
+    for (let d = 0; d < 14; d += 1) {
+      if (d > 0) {
+        day = addLocalDays(day, 1);
+        state = {
+          ...state,
+          session: restoreSessionState(state.session, state.progressMap, content.terms, day),
+          undoSnapshot: null,
+        };
+      }
+
+      const unseenBeforeToday = content.terms.some(
+        (t) => !state.progressMap[t.id]?.seen && state.progressMap[t.id]?.selfStatus !== 'know' && state.progressMap[t.id]?.selfStatus !== 'repeat'
+      );
+      const firstFiveIds = state.session.currentDeckIds.slice(0, 5);
+      if (unseenBeforeToday) {
+        const hasNewCard = firstFiveIds.some((id) => !state.progressMap[id]?.seen);
+        expect(hasNewCard, `Day ${d + 1} (${day}) should include at least 1 unseen card in first 5`).toBe(true);
+      }
+
+      for (let i = 0; i < 5; i += 1) {
+        const evalRes = applyCardEvaluation(state, 'know', content, day, d * 1000 + i, () => 0.1);
+        state = evalRes.next;
+        if (evalRes.updatedProgress) {
+          seenTerms.add(evalRes.updatedProgress.termId);
+        }
+        if (state.session.activeQuiz) {
+          state = applySkipQuiz(state);
+        }
+      }
+    }
+
+    expect(seenTerms.size).toBeGreaterThanOrEqual(20);
+  });
+
+  it('zamanı gelen tekrarlarla görülmemiş terimleri 2:1 oranında karıştırır ve zamanı gelmemişleri sona alır', () => {
+    const today = '2026-12-23';
+    const ids = content.terms.map((t) => t.id);
+    const [d1, d2, d3, d4, u1, u2] = ids;
+
+    const progressMap = {
+      [d1]: applyCardSrsOutcome(createEmptyProgress(d1), 'repeat', addLocalDays(today, -2)),
+      [d2]: applyCardSrsOutcome(createEmptyProgress(d2), 'repeat', addLocalDays(today, -1)),
+      [d3]: applyCardSrsOutcome(createEmptyProgress(d3), 'repeat', today),
+      [d4]: applyCardSrsOutcome(createEmptyProgress(d4), 'repeat', today),
+      [u1]: applyCardSrsOutcome(createEmptyProgress(u1), 'know', today),
+      [u2]: applyCardSrsOutcome(createEmptyProgress(u2), 'know', today),
+    };
+
+    const ordered = orderDeckWithDueFirst(content.terms, progressMap, today);
+    expect(ordered[0]).toBe(d1);
+    expect(ordered[1]).toBe(d2);
+    // 3. kart görülmemiş olmalı (2 tekrar : 1 yeni)
+    expect(ordered[2]).toBe(ids[6]);
+    expect(ordered[3]).toBe(d3);
+    expect(ordered[4]).toBe(d4);
+    expect(ordered[5]).toBe(ids[7]);
+    // Zamanı gelmemiş kartlar sona kalmalı
+    expect(ordered.slice(-2).sort()).toEqual([u1, u2].sort());
+  });
+});
+
+describe('Kart kaydırmalarının SRS takvimi ve geri alma (Faz 1 #2)', () => {
+  it('zamanı gelmiş karta Biliyorum deyince due sayısı düşer, Tekrar et ekler, Geri al takvimi döndürür', () => {
+    const yesterday = '2026-12-22';
+    const today = '2026-12-23';
+    const firstId = content.terms[0].id;
+    const secondId = content.terms[1].id;
+
+    let state = makeInitialCore(today);
+    state.progressMap[firstId] = applyCardSrsOutcome(createEmptyProgress(firstId), 'repeat', yesterday);
+    state.session.currentDeckIds = [firstId, secondId, ...content.terms.slice(2).map((t) => t.id)];
+    state.session.currentTermId = firstId;
+
+    const countDue = (s: CoreAppState) =>
+      Object.values(s.progressMap).filter((p) => isCardDue(p, today)).length;
+
+    expect(countDue(state)).toBe(1);
+
+    // Zamanı gelmiş karta Biliyorum -> due 1 -> 0
+    const knowRes = applyCardEvaluation(state, 'know', content, today, 1000, () => 0.1);
+    state = knowRes.next;
+    expect(countDue(state)).toBe(0);
+    expect(state.progressMap[firstId].srsStage).toBe(1);
+    expect(state.progressMap[firstId].nextReviewDate).toBe(addLocalDays(today, 1));
+
+    // Geri al -> due 0 -> 1 ve önceki takvim geri gelir
+    state = applyUndo(state).next;
+    expect(countDue(state)).toBe(1);
+    expect(state.progressMap[firstId].srsStage).toBe(0);
+    expect(state.progressMap[firstId].selfStatus).toBe('repeat');
+    expect(state.progressMap[firstId].nextReviewDate).toBe(yesterday);
+
+    // Tekrar et -> due olarak kalır
+    state = applyCardEvaluation(state, 'know', content, today, 2000, () => 0.1).next;
+    expect(countDue(state)).toBe(0);
+    state = applyCardEvaluation(state, 'repeat', content, today, 3000, () => 0.1).next;
+    expect(countDue(state)).toBe(1);
+    expect(state.progressMap[secondId].selfStatus).toBe('repeat');
+    expect(state.progressMap[secondId].nextReviewDate).toBe(today);
+  });
+});
+
+describe('Gün değişimi ve expectedTermId kilidi (Faz 1 #3 ve #4)', () => {
+  it('applyDayRollover ana desteyi yeni gün için sıralar ancak aktif mini testi ve kişisel desteyi bozmaz', () => {
+    const day1 = '2026-12-23';
+    const day2 = '2026-12-24';
+
+    // 1. Ana deste: yeni güne geçince K1 sırası ve index 0
+    let mainState = makeInitialCore(day1);
+    mainState = applyCardEvaluation(mainState, 'repeat', content, day1, 1000, () => 0.1).next;
+    const rolled = applyDayRollover(mainState, content.terms, day2);
+    expect(rolled.session.lastSessionDate).toBe(day2);
+    expect(rolled.session.deckIndex).toBe(0);
+    expect(rolled.session.currentDeckIds[0]).toBe(content.terms[0].id);
+    expect(rolled.undoSnapshot).toBeNull();
+
+    // 2. Aktif mini test korunur
+    let quizState = makeInitialCore(day1);
+    for (let i = 0; i < 5; i += 1) {
+      quizState = applyCardEvaluation(quizState, 'know', content, day1, 1000 + i, () => 0.1).next;
+    }
+    expect(quizState.session.activeQuiz).not.toBeNull();
+    const rolledQuiz = applyDayRollover(quizState, content.terms, day2);
+    expect(rolledQuiz.session.activeQuiz?.id).toBe(quizState.session.activeQuiz?.id);
+
+    // 3. Kişisel deste korunur
+    const customState = makeFiveCardCustomDeck(day1);
+    const rolledCustom = applyDayRollover(customState, content.terms, day2);
+    expect(rolledCustom.session.customDeckFilter).toBe('saved');
+    expect(rolledCustom.session.currentDeckIds).toEqual(customState.session.currentDeckIds);
+    expect(rolledCustom.session.lastSessionDate).toBe(day2);
+  });
+
+  it('applyCardEvaluation beklenen termId uyuşmazsa işlem yapmaz', () => {
+    const today = '2026-12-23';
+    const state = makeInitialCore(today);
+    const res = applyCardEvaluation(state, 'know', content, today, 1000, () => 0.1, 'baska-terim');
+    expect(res.updatedProgress).toBeNull();
+    expect(res.next.stats.xp).toBe(0);
+    expect(res.next.session.currentTermId).toBe(content.terms[0].id);
   });
 });
