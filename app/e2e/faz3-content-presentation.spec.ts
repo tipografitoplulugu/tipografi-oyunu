@@ -322,3 +322,139 @@ test('4 ekran boyutunda taşma olmadan render edilir', async ({ page }) => {
     expect(overflowX, `${vp.width}x${vp.height} yatay taşma`).toBeLessThanOrEqual(1);
   }
 });
+
+test('numaralı çoklu tanımlarda 2. tanım alt satırdan başlar (arka yüz, Hatırla, ayrıntı paneli)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForSelector('.term-card');
+
+  // 1) Eksen arka yüz
+  await seedDb(page, {
+    currentDeckIds: allIds,
+    deckIndex: allIds.indexOf('eksen'),
+    currentTermId: 'eksen',
+    deckCompletedMessage: null,
+    customDeckFilter: null,
+    mode: 'explore',
+    roundEvaluatedIds: [],
+    usedQuestionIds: [],
+    activeQuiz: null,
+    lastSessionDate: todayKey(),
+    sessionInitialized: true,
+    swipeHintSeen: true,
+  });
+  await page.reload();
+  await page.waitForSelector('.term-card');
+  await page.locator('.action-circle.flip').click();
+  await page.waitForTimeout(400);
+
+  const backSenses = page.locator('.back-definition .definition-sense');
+  await expect(backSenses).toHaveCount(2);
+  const backBox = await page.evaluate(() => {
+    const els = document.querySelectorAll<HTMLElement>('.back-definition .definition-sense');
+    const e1 = els[0];
+    const e2 = els[1];
+    return {
+      d1: getComputedStyle(e1).display,
+      d2: getComputedStyle(e2).display,
+      r1Bottom: e1.offsetTop + e1.offsetHeight,
+      r2Top: e2.offsetTop,
+    };
+  });
+  expect(backBox.d1).toBe('block');
+  expect(backBox.d2).toBe('block');
+  expect(backBox.r2Top).toBeGreaterThan(backBox.r1Bottom);
+
+  // 2) Roman Hatırla modu (.study-definition)
+  await seedDb(page, {
+    currentDeckIds: allIds,
+    deckIndex: allIds.indexOf('roman'),
+    currentTermId: 'roman',
+    deckCompletedMessage: null,
+    customDeckFilter: null,
+    mode: 'study',
+    roundEvaluatedIds: [],
+    usedQuestionIds: [],
+    activeQuiz: null,
+    lastSessionDate: todayKey(),
+    sessionInitialized: true,
+    swipeHintSeen: true,
+  });
+  await page.reload();
+  await page.waitForSelector('.term-card');
+
+  const studySenses = page.locator('.study-definition .definition-sense');
+  await expect(studySenses).toHaveCount(2);
+  const studyBox = await page.evaluate(() => {
+    const els = document.querySelectorAll<HTMLElement>('.study-definition .definition-sense');
+    const e1 = els[0];
+    const e2 = els[1];
+    return {
+      d1: getComputedStyle(e1).display,
+      d2: getComputedStyle(e2).display,
+      r1Bottom: e1.offsetTop + e1.offsetHeight,
+      r2Top: e2.offsetTop,
+    };
+  });
+  expect(studyBox.d1).toBe('block');
+  expect(studyBox.d2).toBe('block');
+  expect(studyBox.r2Top).toBeGreaterThan(studyBox.r1Bottom);
+
+  // 3) Ayrıntı paneli (.detail-text) — Destem üzerinden aç
+  await seedDb(
+    page,
+    {
+      currentDeckIds: allIds,
+      deckIndex: allIds.indexOf('eksen'),
+      currentTermId: 'eksen',
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      mode: 'explore',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: null,
+      lastSessionDate: todayKey(),
+      sessionInitialized: true,
+      swipeHintSeen: true,
+    },
+    [
+      {
+        termId: 'eksen',
+        saved: true,
+        selfStatus: null,
+        seen: true,
+        discoveryXpAwarded: false,
+        verifiedCorrectCount: 0,
+        verifiedWrongCount: 0,
+        isVerifiedMastered: false,
+        srsStage: 0,
+        updatedAt: Date.now(),
+      },
+    ]
+  );
+  await page.reload();
+  await page.waitForSelector('.term-card');
+  await page.locator('nav.bottom-nav button').nth(1).click();
+  await page.waitForSelector('.tile-main');
+  await page.locator('.tile-main', { hasText: 'Eksen' }).first().click();
+  await page.waitForSelector('dialog.detail-sheet[open]');
+
+  const detailSenses = page.locator('.detail-text .definition-sense');
+  await expect(detailSenses).toHaveCount(2);
+  const detailBox = await page.evaluate(() => {
+    const els = document.querySelectorAll<HTMLElement>('.detail-text .definition-sense');
+    const e1 = els[0];
+    const e2 = els[1];
+    return {
+      d1: getComputedStyle(e1).display,
+      d2: getComputedStyle(e2).display,
+      r1Bottom: e1.offsetTop + e1.offsetHeight,
+      r2Top: e2.offsetTop,
+    };
+  });
+  expect(detailBox.d1).toBe('block');
+  expect(detailBox.d2).toBe('block');
+  expect(detailBox.r2Top).toBeGreaterThan(detailBox.r1Bottom);
+});

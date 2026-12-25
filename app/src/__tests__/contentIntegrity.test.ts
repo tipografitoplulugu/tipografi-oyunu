@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAppContent } from '../data/contentLoader';
 import type { Term } from '../types';
-import { hasDistinctNote } from '../utils/termText';
+import { hasDistinctNote, splitDefinitionItems } from '../utils/termText';
 
 const SOZLUK_FILES = import.meta.glob<string>('../../../sozluk.md', {
   query: '?raw',
@@ -248,6 +248,43 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       expect(svg).not.toContain('opacity="0.3"');
       const pathCount = (svg.match(/<path\b/g) || []).length;
       expect(pathCount, `${id}-study.svg içinde yeterli glif yolu yok`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('splitDefinitionItems numaralı çoklu tanımları ayrı satırlara böler', () => {
+    expect(splitDefinitionItems('1. Birinci anlam. 2. İkinci anlam.')).toEqual([
+      '1. Birinci anlam.',
+      '2. İkinci anlam.',
+    ]);
+    expect(splitDefinitionItems('1. Birinci. 2. İkinci. 3. Üçüncü.')).toEqual([
+      '1. Birinci.',
+      '2. İkinci.',
+      '3. Üçüncü.',
+    ]);
+    expect(splitDefinitionItems('1. Tek anlam.')).toEqual(['1. Tek anlam.']);
+    expect(splitDefinitionItems('Normal tek cümlelik tanım.')).toEqual([
+      'Normal tek cümlelik tanım.',
+    ]);
+
+    const numberedIds = [
+      'satirlama',
+      'ayak',
+      'eksen',
+      'ilmik',
+      'koyuluk',
+      'omuz',
+      'optik-boyut',
+      'roman',
+      'tipografi',
+      'yazi',
+      'yazitipi-font',
+      'yuz',
+    ];
+    for (const id of numberedIds) {
+      const parts = splitDefinitionItems(termsById[id].definition);
+      expect(parts.length, `${id} tanımı bölünmedi`).toBeGreaterThanOrEqual(2);
+      expect(parts[0]).toMatch(/^1\.\s/);
+      expect(parts[1]).toMatch(/^2\.\s/);
     }
   });
 });
