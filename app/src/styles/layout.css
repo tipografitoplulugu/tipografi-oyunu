@@ -1225,6 +1225,14 @@ main {
   line-height: 1.5;
 }
 
+.definition-sense {
+  display: block;
+}
+
+.definition-sense + .definition-sense {
+  margin-top: 0.45em;
+}
+
 .back-note {
   font-size: clamp(15px, 2.4dvh, 22px);
   line-height: 1.55;

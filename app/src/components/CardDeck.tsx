@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import type { DeckMode, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
 import { fallbackMaskTermName, hasDistinctNote as checkDistinctNote } from '../utils/termText';
+import { DefinitionText } from './DefinitionText';
 import { IconSave } from './Icons';
 import { SpecimenControl, SpecimenStage, type SpecimenState } from './specimens/SpecimenStage';
 
@@ -344,7 +345,9 @@ export function CardDeck({
                       setStudyCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
                     }}
                   >
-                    {term.maskedCard ?? fallbackMaskTermName(term.card, term.name)}
+                    <DefinitionText
+                      text={term.maskedCard ?? fallbackMaskTermName(term.card, term.name)}
+                    />
                   </p>
                   {studyCanScrollDown && (
                     <div className="study-scroll-hint" aria-hidden="true">
@@ -383,25 +386,27 @@ export function CardDeck({
                   <>
                     <p className="back-heading">TANIM</p>
                     <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
-                      {term.definition}
+                      <DefinitionText text={term.definition} />
                     </p>
                     {hasDistinctNote && (
                       <div className="back-tip-box">
                         <span>AKLINDA KALSIN</span>
-                        <p>{term.note}</p>
+                        <p><DefinitionText text={term.note} /></p>
                       </div>
                     )}
                   </>
                 ) : hasDistinctNote ? (
                   <>
                     <p className="back-heading">AKLINDA KALSIN</p>
-                    <p className={`back-note ${isDenseNote ? 'dense' : ''}`}>{term.note}</p>
+                    <p className={`back-note ${isDenseNote ? 'dense' : ''}`}>
+                      <DefinitionText text={term.note} />
+                    </p>
                   </>
                 ) : (
                   <>
                     <p className="back-heading">TANIM</p>
                     <p className={`back-definition ${trimmedDef.length > 150 ? 'dense' : ''}`}>
-                      {term.definition}
+                      <DefinitionText text={term.definition} />
                     </p>
                   </>
                 )}

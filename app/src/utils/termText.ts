@@ -54,3 +54,10 @@ export function fallbackMaskTermName(text: string, termName: string): string {
   }
   return result;
 }
+
+export function splitDefinitionItems(text: string): string[] {
+  const trimmed = text.trim();
+  if (!/^1\.\s/.test(trimmed)) return [trimmed];
+  const parts = trimmed.split(/(?:\r?\n|\s+)(?=[2-9]\.\s)/);
+  return parts.length > 1 ? parts.map((p) => p.trim()) : [trimmed];
+}

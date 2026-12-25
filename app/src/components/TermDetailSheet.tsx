@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
 import { hasDistinctNote } from '../utils/termText';
+import { DefinitionText } from './DefinitionText';
 import { IconArrowUpRight, IconClose, IconSave } from './Icons';
 import { getDetailSampleClass } from './specimens/TypographicSpecimen';
 
@@ -101,12 +102,12 @@ export function TermDetailSheet({
             )}
           </div>
 
-          <p className="detail-text">{term.definition}</p>
+          <p className="detail-text"><DefinitionText text={term.definition} /></p>
 
           {hasDistinctNote(term) && (
             <div className="detail-note-box">
               <span>Aklında kalsın</span>
-              <p>{term.note}</p>
+              <p><DefinitionText text={term.note} /></p>
             </div>
           )}
 
