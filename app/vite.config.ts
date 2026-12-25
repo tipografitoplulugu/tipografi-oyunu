@@ -86,7 +86,10 @@ function tipografiPwaPlugin(base: string): Plugin {
       });
 
       const bundleFiles = Object.keys(bundle)
-        .filter((fileName) => !fileName.endsWith('.map') && fileName !== 'sw.js')
+        .filter(
+          (fileName) =>
+            !fileName.endsWith('.map') && !fileName.endsWith('.woff') && fileName !== 'sw.js'
+        )
         .sort();
 
       const specimensDir = resolve(__dirname, 'public/specimens');
