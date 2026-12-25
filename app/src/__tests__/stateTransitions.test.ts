@@ -6,9 +6,12 @@ import {
   applyCardEvaluation,
   applyCloseQuizToDeck,
   applyDayRollover,
+  applyExitCustomDeck,
+  applyOpenTermInDeck,
   applyQuizAdvance,
   applyQuizAnswer,
   applySkipQuiz,
+  applyStartCustomDeck,
   applyStudyWrongQuizTerms,
   applyUndo,
   createInitialSession,
@@ -447,5 +450,128 @@ describe('Mini testte görülmemiş terim sızmaması ve kullanılmış havuz s�
       expect(fiveIds).toContain(item.question.termId);
     }
     expect(state.session.usedQuestionIds.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('Ana deste konumunun korunması (Faz 3 #14)', () => {
+  it('kişisel desteye girip çıkınca ana destenin sırası, kartı ve modu korunur', () => {
+    const today = '2026-12-23';
+    let state = makeInitialCore(today);
+    // 7. karta ilerle (index 6)
+    const seventhId = state.session.currentDeckIds[6];
+    const originalDeck = [...state.session.currentDeckIds];
+    state.session.deckIndex = 6;
+    state.session.currentTermId = seventhId;
+    state.session.mode = 'explore';
+    // 2 kartı kaydedilmiş yap
+    state.progressMap[content.terms[0].id] = {
+      ...createEmptyProgress(content.terms[0].id),
+      saved: true,
+    };
+    state.progressMap[content.terms[1].id] = {
+      ...createEmptyProgress(content.terms[1].id),
+      saved: true,
+    };
+
+    const entered = applyStartCustomDeck(state, 'saved', content.terms, today);
+    expect(entered.started).toBe(true);
+    state = entered.next;
+    expect(state.session.customDeckFilter).toBe('saved');
+    expect(state.session.currentDeckIds.length).toBe(2);
+
+    // Kişisel destede 1 kart değerlendir
+    state = applyCardEvaluation(state, 'know', content, today, 1000, () => 0.1).next;
+
+    // Çıkınca ana deste ve 7. kart geri gelmeli
+    state = applyExitCustomDeck(state, content.terms, today);
+    expect(state.session.customDeckFilter).toBeNull();
+    expect(state.session.currentDeckIds).toEqual(originalDeck);
+    expect(state.session.deckIndex).toBe(6);
+    expect(state.session.currentTermId).toBe(seventhId);
+    expect(state.session.mode).toBe('explore');
+  });
+
+  it('yanlışlar destesine geçip çıkınca ana destedeki konum korunur', () => {
+    const today = '2026-12-23';
+    let state = makeInitialCore(today);
+    const originalDeck = [...state.session.currentDeckIds];
+    for (let i = 0; i < 5; i += 1) {
+      state = applyCardEvaluation(state, 'know', content, today, 1000 + i, () => 0.1).next;
+    }
+    expect(state.session.activeQuiz).not.toBeNull();
+    const expectedMainTerm = state.session.currentTermId;
+    const expectedMainIndex = state.session.deckIndex;
+
+    const q1 = state.session.activeQuiz!.items[0].question;
+    const wrongOpt = q1.options.find((o) => o.id !== q1.correctOptionId)!;
+    state = applyQuizAnswer(state, wrongOpt.id, today, 2000).next;
+    state = applyQuizAdvance(state);
+    const q2 = state.session.activeQuiz!.items[1].question;
+    state = applyQuizAnswer(state, q2.correctOptionId, today, 2001).next;
+    state = applyQuizAdvance(state);
+
+    state = applyStudyWrongQuizTerms(state, content.termsById).next;
+    expect(state.session.customDeckFilter).toBe('repeat');
+
+    state = applyExitCustomDeck(state, content.terms, today);
+    expect(state.session.customDeckFilter).toBeNull();
+    expect(state.session.currentDeckIds).toEqual(originalDeck);
+    expect(state.session.currentTermId).toBe(expectedMainTerm);
+    expect(state.session.deckIndex).toBe(expectedMainIndex);
+  });
+
+  it('ilişkili terime atlayıp değerlendirince (zincirleme ve geri alma dâhil) başlangıç kartına döner', () => {
+    const today = '2026-12-23';
+    let state = makeInitialCore(today);
+    const startId = state.session.currentDeckIds[6];
+    const relY = state.session.currentDeckIds[20];
+    const relZ = state.session.currentDeckIds[35];
+    state.session.deckIndex = 6;
+    state.session.currentTermId = startId;
+
+    // X -> Y -> Z zincirleme atlama
+    state = applyOpenTermInDeck(state, relY, content.terms);
+    expect(state.session.currentTermId).toBe(relY);
+    state = applyOpenTermInDeck(state, relZ, content.terms);
+    expect(state.session.currentTermId).toBe(relZ);
+
+    // Z değerlendirilince X'e dönmeli
+    state = applyCardEvaluation(state, 'know', content, today, 1000, () => 0.1).next;
+    expect(state.session.currentTermId).toBe(startId);
+    expect(state.session.deckIndex).toBe(6);
+
+    // Geri al -> Z'ye döner ve tekrar değerlendirilince yine X'e döner
+    state = applyUndo(state).next;
+    expect(state.session.currentTermId).toBe(relZ);
+    state = applyCardEvaluation(state, 'repeat', content, today, 1500, () => 0.1).next;
+    expect(state.session.currentTermId).toBe(startId);
+    expect(state.session.deckIndex).toBe(6);
+  });
+
+  it('eski IndexedDB biçiminde (savedMainDeck/returnToMainDeck tanımsız) hatasız çalışır', () => {
+    const today = '2026-12-23';
+    const legacySession: SessionState = {
+      currentDeckIds: content.terms.slice(0, 3).map((t) => t.id),
+      deckIndex: 1,
+      customDeckFilter: 'saved',
+      mode: 'study',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: null,
+      lastSessionDate: today,
+      sessionInitialized: true,
+    };
+
+    const restored = restoreSessionState(legacySession, {}, content.terms, today);
+    expect(restored.currentTermId).toBe(content.terms[1].id);
+    const core: CoreAppState = {
+      progressMap: {},
+      stats: createInitialStats(),
+      session: restored,
+      undoSnapshot: null,
+    };
+    const exited = applyExitCustomDeck(core, content.terms, today);
+    expect(exited.session.customDeckFilter).toBeNull();
+    expect(exited.session.currentDeckIds.length).toBe(content.terms.length);
   });
 });

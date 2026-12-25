@@ -155,6 +155,9 @@ export default defineConfig(() => {
   return {
     base,
     plugins: [react(), tipografiPwaPlugin(base)],
+    ...(process.env.VITEST
+      ? { server: { fs: { allow: [resolve(__dirname, '..')] } } }
+      : {}),
     build: {
       outDir: 'dist',
       emptyOutDir: true,
