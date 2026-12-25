@@ -1,3 +1,5 @@
+> **Not:** Bu belge projenin ilk sürümü için yazılmış bir tariftir ve bugünkü ürün davranışıyla çelişir (örneğin alt menüde “Sözlük” ve “Yolculuğum” sekmeleri yerine güncel uygulamada `Keşfet`, `Destem` ve `Çetele` bulunur). Güncel doğruluk kaynağı için `README.md`, `AGENTS.md` ve kaynak koda bakın; bu belgeye dayanarak mevcut davranışı geri almayın.
+
 # Tipografi Sözlüğü · Mobil PWA
 
 Bu çalışma klasöründe, Türkçe tipografi terimlerini etkileşimli örneklerle öğreten, telefona kurulabilen ve çevrimdışı çalışan bir web uygulaması geliştir. Uygulamayı çalıştır, temel akışları test et, bulduğun sorunları gider ve çalışır halde teslim et. Planı kısa tut ve aynı oturumda uygulamaya geç. Arayüz, geri bildirimler ve teslim açıklaması Türkçe olsun.
