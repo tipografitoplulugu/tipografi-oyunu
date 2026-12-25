@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  commitProgressAndStatsTransaction,
   loadPersistedData,
+  requestPersistentStorage,
   saveMetaValue,
   saveProgressItem,
+  subscribeStorageSync,
 } from '../storage/db';
 import type {
   AppStats,
@@ -920,6 +923,8 @@ export interface UseAppStateResult {
   canUndo: boolean;
   showSwipeHint: boolean;
   dismissSwipeHint: () => void;
+  storageWarning: boolean;
+  dismissStorageWarning: () => void;
   toast: string | null;
   showToast: (msg: string) => void;
   detailTermId: string | null;
@@ -949,6 +954,8 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const [ready, setReady] = useState(false);
   const readyRef = useRef(ready);
   readyRef.current = ready;
+
+  const [storageWarning, setStorageWarning] = useState(false);
 
   const [view, setViewState] = useState<ViewId>('discover');
   const [isFlipped, setIsFlipped] = useState(false);
@@ -1011,9 +1018,13 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     let cancelled = false;
     const initialToday = getLocalDateKey();
     loadPersistedData()
-      .catch(() => ({ progressMap: {}, stats: null, session: null }))
+      .catch(() => ({ progressMap: {}, stats: null, session: null, storageAvailable: false }))
       .then((persisted) => {
         if (cancelled) return;
+        setStorageWarning(!persisted.storageAvailable);
+        if (persisted.storageAvailable) {
+          void requestPersistentStorage();
+        }
         const { progressMap: nextProgress, migratedItems } = migrateLegacyProgressMap(
           persisted.progressMap ?? {},
           initialToday
@@ -1085,16 +1096,27 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     };
   }, [content.terms, commitCore]);
 
-  // IndexedDB kalıcılığı: hazır olduktan sonra durum değişimlerini kaydet
-  useEffect(() => {
-    if (!ready) return;
-    void saveMetaValue('stats', core.stats);
-  }, [ready, core.stats]);
-
+  // IndexedDB kalıcılığı: session değişimlerini kaydet (stats atomik işlemlerle yazılır)
   useEffect(() => {
     if (!ready) return;
     void saveMetaValue('session', core.session);
   }, [ready, core.session]);
+
+  // Diğer sekmelerden gelen güncelleme bildirimlerini dinle ve progressMap + stats birleştir
+  useEffect(() => {
+    return subscribeStorageSync(() => {
+      if (!readyRef.current) return;
+      void loadPersistedData().then((persisted) => {
+        if (!persisted.storageAvailable) return;
+        const curr = coreRef.current;
+        commitCore({
+          ...curr,
+          progressMap: { ...curr.progressMap, ...persisted.progressMap },
+          stats: persisted.stats ?? curr.stats,
+        });
+      });
+    });
+  }, [commitCore]);
 
   const { progressMap, stats, session, undoSnapshot } = core;
 
@@ -1177,8 +1199,9 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const evaluateCard = useCallback(
     (action: 'know' | 'repeat', expectedTermId?: string) => {
       const liveToday = syncLiveTodayForAction();
+      const prevCore = coreRef.current;
       const result = applyCardEvaluation(
-        coreRef.current,
+        prevCore,
         action,
         content,
         liveToday,
@@ -1188,8 +1211,38 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       );
       if (!result.updatedProgress) return;
 
+      const xpDelta = result.next.stats.xp - prevCore.stats.xp;
+      const prevDaily = prevCore.stats.dailyEvaluatedByDate[liveToday] ?? [];
+      const addedToDaily = !prevDaily.includes(result.updatedProgress.termId);
+
       commitCore(result.next);
-      void saveProgressItem(result.updatedProgress);
+      void commitProgressAndStatsTransaction(
+        result.updatedProgress,
+        {
+          xpDelta,
+          addDaily: addedToDaily
+            ? { dateKey: liveToday, termId: result.updatedProgress.termId }
+            : undefined,
+        },
+        {
+          guardDiscoveryXpTermId: xpDelta > 0 ? result.updatedProgress.termId : undefined,
+        }
+      ).then(({ stats: authoritativeStats, ok }) => {
+        if (!ok) {
+          setStorageWarning(true);
+          return;
+        }
+        const curr = coreRef.current;
+        if (
+          curr.stats.xp !== authoritativeStats.xp ||
+          curr.stats.quizAnsweredCount !== authoritativeStats.quizAnsweredCount ||
+          curr.stats.quizCorrectCount !== authoritativeStats.quizCorrectCount ||
+          (curr.stats.dailyEvaluatedByDate[liveToday]?.length ?? 0) !==
+            (authoritativeStats.dailyEvaluatedByDate[liveToday]?.length ?? 0)
+        ) {
+          commitCore({ ...curr, stats: authoritativeStats });
+        }
+      });
       setIsFlipped(false);
       setMarkDeckCardResetKey((k) => k + 1);
       if (result.toastMessage) {
@@ -1201,11 +1254,23 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const undo = useCallback(() => {
     syncLiveTodayForAction();
+    const prevSnapshot = coreRef.current.undoSnapshot;
     const result = applyUndo(coreRef.current);
-    if (!result.restoredProgress) return;
+    if (!result.restoredProgress || !prevSnapshot) return;
 
     commitCore(result.next);
-    void saveProgressItem(result.restoredProgress);
+    void commitProgressAndStatsTransaction(result.restoredProgress, {
+      xpDelta: -prevSnapshot.xpDelta,
+      removeDaily: prevSnapshot.addedToDaily
+        ? { dateKey: prevSnapshot.dateKey, termId: prevSnapshot.termId }
+        : undefined,
+    }).then(({ stats: authoritativeStats, ok }) => {
+      if (!ok) {
+        setStorageWarning(true);
+        return;
+      }
+      commitCore({ ...coreRef.current, stats: authoritativeStats });
+    });
     setIsFlipped(false);
     setMarkDeckCardResetKey((k) => k + 1);
     showToast('Son değerlendirme geri alındı.');
@@ -1315,10 +1380,22 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const answerQuiz = useCallback(
     (optionId: string) => {
       const liveToday = syncLiveTodayForAction();
+      const prevStats = coreRef.current.stats;
       const result = applyQuizAnswer(coreRef.current, optionId, liveToday);
       if (!result.updatedProgress) return;
+      const answeredDelta = result.next.stats.quizAnsweredCount - prevStats.quizAnsweredCount;
+      const correctDelta = result.next.stats.quizCorrectCount - prevStats.quizCorrectCount;
       commitCore(result.next);
-      void saveProgressItem(result.updatedProgress);
+      void commitProgressAndStatsTransaction(result.updatedProgress, {
+        quizAnsweredDelta: answeredDelta,
+        quizCorrectDelta: correctDelta,
+      }).then(({ stats: authoritativeStats, ok }) => {
+        if (!ok) {
+          setStorageWarning(true);
+          return;
+        }
+        commitCore({ ...coreRef.current, stats: authoritativeStats });
+      });
     },
     [commitCore, syncLiveTodayForAction]
   );
@@ -1386,6 +1463,10 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     };
   }, [content.terms, progressMap, stats.quizAnsweredCount, stats.quizCorrectCount, todayKey]);
 
+  const dismissStorageWarning = useCallback(() => {
+    setStorageWarning(false);
+  }, []);
+
   return {
     ready,
     view,
@@ -1412,6 +1493,8 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       ready && !session.swipeHintSeen && !session.activeQuiz && !sessionCompleteMessage
     ),
     dismissSwipeHint,
+    storageWarning,
+    dismissStorageWarning,
     toast,
     showToast,
     detailTermId,

@@ -186,6 +186,17 @@ export default function App() {
         </header>
 
         <main>
+          {state.storageWarning && (
+            <div className="storage-warning-banner" role="alert">
+              <span>
+                Tarayıcı depolama alanı kullanılamıyor; ilerlemen sayfa kapanınca kaybolabilir.
+              </span>
+              <button type="button" onClick={state.dismissStorageWarning}>
+                Kapat
+              </button>
+            </div>
+          )}
+
           {state.view === 'discover' && (
             <section
               className={`discover-view ${state.activeQuiz ? 'is-quiz' : ''}`}

@@ -10,12 +10,15 @@ import '@fontsource/unifrakturmaguntia/latin-400.css';
 import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/views.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import App from './App';
 
 document.documentElement.dataset.appBuild = import.meta.env.VITE_BUILD_TAG || 'prod';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );
