@@ -353,11 +353,18 @@ test('numaralı çoklu tanımlarda 2. tanım alt satırdan başlar (arka yüz, H
   const backSenses = page.locator('.back-definition .definition-sense');
   await expect(backSenses).toHaveCount(2);
   const backBox = await page.evaluate(() => {
-    const els = document.querySelectorAll('.back-definition .definition-sense');
-    const r1 = els[0].getBoundingClientRect();
-    const r2 = els[1].getBoundingClientRect();
-    return { r1Bottom: r1.bottom, r2Top: r2.top };
+    const els = document.querySelectorAll<HTMLElement>('.back-definition .definition-sense');
+    const e1 = els[0];
+    const e2 = els[1];
+    return {
+      d1: getComputedStyle(e1).display,
+      d2: getComputedStyle(e2).display,
+      r1Bottom: e1.offsetTop + e1.offsetHeight,
+      r2Top: e2.offsetTop,
+    };
   });
+  expect(backBox.d1).toBe('block');
+  expect(backBox.d2).toBe('block');
   expect(backBox.r2Top).toBeGreaterThan(backBox.r1Bottom);
 
   // 2) Roman Hatırla modu (.study-definition)
@@ -381,11 +388,18 @@ test('numaralı çoklu tanımlarda 2. tanım alt satırdan başlar (arka yüz, H
   const studySenses = page.locator('.study-definition .definition-sense');
   await expect(studySenses).toHaveCount(2);
   const studyBox = await page.evaluate(() => {
-    const els = document.querySelectorAll('.study-definition .definition-sense');
-    const r1 = els[0].getBoundingClientRect();
-    const r2 = els[1].getBoundingClientRect();
-    return { r1Bottom: r1.bottom, r2Top: r2.top };
+    const els = document.querySelectorAll<HTMLElement>('.study-definition .definition-sense');
+    const e1 = els[0];
+    const e2 = els[1];
+    return {
+      d1: getComputedStyle(e1).display,
+      d2: getComputedStyle(e2).display,
+      r1Bottom: e1.offsetTop + e1.offsetHeight,
+      r2Top: e2.offsetTop,
+    };
   });
+  expect(studyBox.d1).toBe('block');
+  expect(studyBox.d2).toBe('block');
   expect(studyBox.r2Top).toBeGreaterThan(studyBox.r1Bottom);
 
   // 3) Ayrıntı paneli (.detail-text) — Destem üzerinden aç
@@ -430,10 +444,17 @@ test('numaralı çoklu tanımlarda 2. tanım alt satırdan başlar (arka yüz, H
   const detailSenses = page.locator('.detail-text .definition-sense');
   await expect(detailSenses).toHaveCount(2);
   const detailBox = await page.evaluate(() => {
-    const els = document.querySelectorAll('.detail-text .definition-sense');
-    const r1 = els[0].getBoundingClientRect();
-    const r2 = els[1].getBoundingClientRect();
-    return { r1Bottom: r1.bottom, r2Top: r2.top };
+    const els = document.querySelectorAll<HTMLElement>('.detail-text .definition-sense');
+    const e1 = els[0];
+    const e2 = els[1];
+    return {
+      d1: getComputedStyle(e1).display,
+      d2: getComputedStyle(e2).display,
+      r1Bottom: e1.offsetTop + e1.offsetHeight,
+      r2Top: e2.offsetTop,
+    };
   });
+  expect(detailBox.d1).toBe('block');
+  expect(detailBox.d2).toBe('block');
   expect(detailBox.r2Top).toBeGreaterThan(detailBox.r1Bottom);
 });
