@@ -32,6 +32,7 @@ const STATIC_SVG_TERM_IDS = [
   'eski-bicem-rakamlar',
   'gaga',
   'genisleme',
+  'glif',
   'govde',
   'goz',
   'ilmik',
@@ -81,7 +82,7 @@ const INTERACTIVE_HERO_IDS = [
 describe('specimen mapping regressions', () => {
   const { termsById } = loadAppContent();
 
-  it('assigns all 58 official TTT static SVG assets', () => {
+  it('assigns all 59 official TTT static SVG assets', () => {
     for (const termId of STATIC_SVG_TERM_IDS) {
       const term = termsById[termId];
       expect(term, `Missing term: ${termId}`).toBeDefined();
