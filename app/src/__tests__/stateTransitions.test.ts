@@ -6,6 +6,7 @@ import {
   applyCardEvaluation,
   applyCloseQuizToDeck,
   applyDayRollover,
+  applyDismissSwipeHint,
   applyExitCustomDeck,
   applyOpenTermInDeck,
   applyQuizAdvance,
@@ -573,5 +574,39 @@ describe('Ana deste konumunun korunması (Faz 3 #14)', () => {
     const exited = applyExitCustomDeck(core, content.terms, today);
     expect(exited.session.customDeckFilter).toBeNull();
     expect(exited.session.currentDeckIds.length).toBe(content.terms.length);
+  });
+});
+
+describe('K6 tek seferlik kaydırma ipucu (Faz 4)', () => {
+  it('yeni oturumda ipucu görünür, ilk değerlendirme veya kapatmada kalıcı gizlenir, eski kayıtlarda gizlidir', () => {
+    const today = '2026-12-23';
+    const initial = makeInitialCore(today);
+    expect(initial.session.swipeHintSeen).toBe(false);
+
+    // Kapatma
+    const dismissed = applyDismissSwipeHint(initial);
+    expect(dismissed.session.swipeHintSeen).toBe(true);
+
+    // İlk değerlendirme
+    const evaluated = applyCardEvaluation(initial, 'know', content, today, 1000, () => 0.1).next;
+    expect(evaluated.session.swipeHintSeen).toBe(true);
+
+    // Eski IndexedDB kaydı (swipeHintSeen tanımsız) + geçmiş ilerleme -> gizli
+    const legacySession: SessionState = {
+      currentDeckIds: content.terms.map((t) => t.id),
+      deckIndex: 2,
+      customDeckFilter: null,
+      mode: 'explore',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: null,
+      lastSessionDate: today,
+      sessionInitialized: true,
+    };
+    const progressWithHistory = {
+      [content.terms[0].id]: { ...createEmptyProgress(content.terms[0].id), seen: true },
+    };
+    const restored = restoreSessionState(legacySession, progressWithHistory, content.terms, today);
+    expect(restored.swipeHintSeen).toBe(true);
   });
 });

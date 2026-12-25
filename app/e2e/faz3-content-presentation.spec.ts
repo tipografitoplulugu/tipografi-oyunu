@@ -214,6 +214,7 @@ test('#13 mini test TAVAN referansı düz metinle aynı genişliktedir ve kernin
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.waitForSelector('.term-card');
   await seedDb(page, {
     currentDeckIds: allIds,
     deckIndex: 0,
