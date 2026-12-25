@@ -64,6 +64,7 @@ test('#10 ayrıntı panelinde yinelenen not gizlenir ve ilişkili terimde kaydı
 }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await page.goto('/');
+  await page.waitForSelector('.term-card');
   await seedDb(
     page,
     {
@@ -141,6 +142,7 @@ test('#11 bağlantısız terimin arka yüzünde ilişkili terimler bölümü giz
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.waitForSelector('.term-card');
   await seedDb(page, {
     currentDeckIds: allIds,
     deckIndex: allIds.indexOf('degisken-yazitipi'),
@@ -186,6 +188,7 @@ test('#12 Hatırla modunda optik-boyut etiketsiz SVG ve maskeli metin gösterir'
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.waitForSelector('.term-card');
   await seedDb(page, {
     currentDeckIds: allIds,
     deckIndex: allIds.indexOf('optik-boyut'),
