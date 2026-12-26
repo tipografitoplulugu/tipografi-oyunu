@@ -59,6 +59,50 @@ export function subscribeStorageSync(onSync: () => void): () => void {
   return () => ch.removeEventListener('message', handler);
 }
 
+export function broadcastStorageReset(): void {
+  const ch = getSyncChannel();
+  if (!ch) return;
+  try {
+    ch.postMessage({ type: 'reset', tabId: TAB_ID, updatedAt: Date.now() });
+  } catch {
+    // Kanal kapalıysa sessizce geç
+  }
+}
+
+export function subscribeStorageReset(onReset: () => void): () => void {
+  const ch = getSyncChannel();
+  if (!ch) return () => {};
+  const handler = (event: MessageEvent) => {
+    const data = event.data as { type?: string; tabId?: string } | null;
+    if (data?.type === 'reset' && data.tabId !== TAB_ID) {
+      onReset();
+    }
+  };
+  ch.addEventListener('message', handler);
+  return () => ch.removeEventListener('message', handler);
+}
+
+export function buildResetProgressRecords(
+  items: TermProgress[],
+  clearBookmarks: boolean
+): TermProgress[] {
+  if (clearBookmarks) return [];
+  return items
+    .filter((item) => item && item.termId && item.saved === true)
+    .map((item) => ({
+      termId: item.termId,
+      saved: true,
+      selfStatus: 'none',
+      seen: false,
+      discoveryXpAwarded: false,
+      verifiedCorrectCount: 0,
+      verifiedWrongCount: 0,
+      isVerifiedMastered: false,
+      srsStage: 0,
+      updatedAt: 0,
+    }));
+}
+
 export function createEmptyStats(): AppStats {
   return {
     xp: 0,
@@ -323,6 +367,71 @@ export async function saveMetaValue<T>(key: 'stats' | 'session', value: T): Prom
       tx.onabort = () => resolve(false);
     } catch {
       resolve(false);
+    }
+  });
+}
+
+export async function resetAllProgressTransaction(options: {
+  clearBookmarks: boolean;
+  nextSession: SessionState;
+}): Promise<boolean> {
+  const db = await openDB();
+  if (!db) return false;
+
+  const emptyStats = createEmptyStats();
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+
+    try {
+      const tx = db.transaction([STORE_PROGRESS, STORE_META], 'readwrite');
+      const progressStore = tx.objectStore(STORE_PROGRESS);
+      const metaStore = tx.objectStore(STORE_META);
+      let nextProgressMap: Record<string, TermProgress> = {};
+
+      const writeResetMeta = () => {
+        metaStore.clear();
+        metaStore.put(emptyStats, 'stats');
+        metaStore.put(options.nextSession, 'session');
+      };
+
+      if (options.clearBookmarks) {
+        progressStore.clear();
+        writeResetMeta();
+      } else {
+        const allReq = progressStore.getAll();
+        allReq.onsuccess = () => {
+          const preserved = buildResetProgressRecords(
+            (allReq.result as TermProgress[]) ?? [],
+            false
+          );
+          nextProgressMap = {};
+          progressStore.clear();
+          for (const kept of preserved) {
+            nextProgressMap[kept.termId] = kept;
+            progressStore.put(kept);
+          }
+          writeResetMeta();
+        };
+        allReq.onerror = () => finish(false);
+      }
+
+      tx.oncomplete = () => {
+        memoryFallback.progressMap = nextProgressMap;
+        memoryFallback.stats = emptyStats;
+        memoryFallback.session = options.nextSession;
+        broadcastStorageReset();
+        finish(true);
+      };
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+    } catch {
+      finish(false);
     }
   });
 }

@@ -3,8 +3,10 @@ import {
   commitProgressAndStatsTransaction,
   loadPersistedData,
   requestPersistentStorage,
+  resetAllProgressTransaction,
   saveMetaValue,
   saveProgressItem,
+  subscribeStorageReset,
   subscribeStorageSync,
 } from '../storage/db';
 import type {
@@ -1043,6 +1045,7 @@ export interface UseAppStateResult {
   skipQuiz: () => void;
   studyWrongQuizTerms: () => void;
   closeQuizToDeck: () => void;
+  resetProgress: (clearBookmarks: boolean) => Promise<boolean>;
   markDeckCardResetKey: number;
 }
 
@@ -1054,6 +1057,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const [ready, setReady] = useState(false);
   const readyRef = useRef(ready);
   readyRef.current = ready;
+  const resetLockedRef = useRef(false);
 
   const [storageWarning, setStorageWarning] = useState(false);
 
@@ -1164,7 +1168,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   // Sayfaya geri dönüldüğünde gün değişmişse yeni gün sırasını uygula
   useEffect(() => {
     const checkRollover = () => {
-      if (!readyRef.current) return;
+      if (!readyRef.current || resetLockedRef.current) return;
       const liveToday = getLocalDateKey();
       if (liveToday === getEffectiveDeckOrderDate(coreRef.current.session)) {
         if (liveToday !== todayKeyRef.current) {
@@ -1203,18 +1207,26 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   // IndexedDB kalıcılığı: session değişimlerini kaydet (stats atomik işlemlerle yazılır)
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || resetLockedRef.current) return;
     void saveMetaValue('session', core.session).then((ok) => {
       if (!ok) setStorageWarning(true);
     });
   }, [ready, core.session]);
 
+  // Başka sekmede ilerleme sıfırlandığında eski veriyi birleştirmeden yenile
+  useEffect(() => {
+    return subscribeStorageReset(() => {
+      resetLockedRef.current = true;
+      window.location.reload();
+    });
+  }, []);
+
   // Diğer sekmelerden gelen güncelleme bildirimlerini dinle ve progressMap + stats birleştir
   useEffect(() => {
     return subscribeStorageSync(() => {
-      if (!readyRef.current) return;
+      if (!readyRef.current || resetLockedRef.current) return;
       void loadPersistedData().then((persisted) => {
-        if (!persisted.storageAvailable) return;
+        if (!persisted.storageAvailable || resetLockedRef.current) return;
         const curr = coreRef.current;
         commitCore({
           ...curr,
@@ -1285,6 +1297,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const toggleSave = useCallback(
     (termId: string) => {
+      if (resetLockedRef.current) return;
       syncLiveTodayForAction();
       const curr = coreRef.current;
       const prev = curr.progressMap[termId] ?? createEmptyProgress(termId);
@@ -1307,6 +1320,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const evaluateCard = useCallback(
     (action: 'know' | 'repeat', expectedTermId?: string) => {
+      if (resetLockedRef.current) return;
       const liveToday = syncLiveTodayForAction();
       const prevCore = coreRef.current;
       const result = applyCardEvaluation(
@@ -1362,6 +1376,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   );
 
   const undo = useCallback(() => {
+    if (resetLockedRef.current) return;
     syncLiveTodayForAction();
     const prevSnapshot = coreRef.current.undoSnapshot;
     const result = applyUndo(coreRef.current);
@@ -1488,6 +1503,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const answerQuiz = useCallback(
     (optionId: string) => {
+      if (resetLockedRef.current) return;
       const liveToday = syncLiveTodayForAction();
       const prevStats = coreRef.current.stats;
       const result = applyQuizAnswer(coreRef.current, optionId, liveToday);
@@ -1572,6 +1588,27 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     };
   }, [content.terms, progressMap, stats.quizAnsweredCount, stats.quizCorrectCount, todayKey]);
 
+  const resetProgress = useCallback(
+    async (clearBookmarks: boolean): Promise<boolean> => {
+      if (resetLockedRef.current) return false;
+      resetLockedRef.current = true;
+      const liveToday = getLocalDateKey();
+      const nextSession: SessionState = {
+        ...createInitialSession(content.terms, liveToday),
+        swipeHintSeen: true,
+      };
+      const ok = await resetAllProgressTransaction({ clearBookmarks, nextSession });
+      if (!ok) {
+        resetLockedRef.current = false;
+        setStorageWarning(true);
+        return false;
+      }
+      window.location.reload();
+      return true;
+    },
+    [content.terms]
+  );
+
   const dismissStorageWarning = useCallback(() => {
     setStorageWarning(false);
   }, []);
@@ -1622,6 +1659,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     skipQuiz,
     studyWrongQuizTerms,
     closeQuizToDeck,
+    resetProgress,
     markDeckCardResetKey,
   };
 }

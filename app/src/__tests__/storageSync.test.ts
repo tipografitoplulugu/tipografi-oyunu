@@ -145,3 +145,402 @@ describe('#9 IndexedDB abort hata yönetimi', () => {
     expect(metaOk).toBe(false);
   });
 });
+
+describe('İlerlemeyi sıfırlama yardımcıları ve tek işlem / reset yayını', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  function createFakeBroadcastChannelClass(bus: Array<(event: { data: unknown }) => void>) {
+    return class FakeBroadcastChannel {
+      name: string;
+      private listeners = new Set<(event: { data: unknown }) => void>();
+      constructor(name: string) {
+        this.name = name;
+        bus.push((event) => {
+          for (const listener of this.listeners) listener(event);
+        });
+      }
+      addEventListener(type: string, cb: (event: { data: unknown }) => void) {
+        if (type === 'message') this.listeners.add(cb);
+      }
+      removeEventListener(type: string, cb: (event: { data: unknown }) => void) {
+        if (type === 'message') this.listeners.delete(cb);
+      }
+      postMessage(data: unknown) {
+        for (const dispatch of bus) {
+          dispatch({ data });
+        }
+      }
+      close() {
+        this.listeners.clear();
+      }
+    };
+  }
+
+  function createFakeIndexedDb(initialProgress: Array<Record<string, unknown>>, mode: 'ok' | 'abort' | 'error' = 'ok') {
+    const storeProgress = new Map<string, Record<string, unknown>>();
+    for (const item of initialProgress) {
+      storeProgress.set(String(item.termId), { ...item });
+    }
+    const storeMeta = new Map<string, unknown>([
+      ['stats', { xp: 50, dailyEvaluatedByDate: { '2026-12-26': ['uyumlama'] }, quizAnsweredCount: 2, quizCorrectCount: 1 }],
+      ['session', { currentDeckIds: ['uyumlama'], deckIndex: 0 }],
+    ]);
+    const txCalls: Array<{ stores: string[]; mode: string }> = [];
+
+    const makeReq = <T,>(run: () => T) => {
+      const req = {
+        result: undefined as unknown as T,
+        onsuccess: null as null | (() => void),
+        onerror: null as null | (() => void),
+      };
+      queueMicrotask(() => {
+        req.result = run();
+        req.onsuccess?.();
+      });
+      return req;
+    };
+
+    const fakeDb = {
+      objectStoreNames: { contains: () => true },
+      transaction: (stores: string | string[], txMode: string) => {
+        const storeList = Array.isArray(stores) ? stores : [stores];
+        txCalls.push({ stores: storeList, mode: txMode });
+
+        let ended = false;
+        const finish = () => {
+          if (ended) return;
+          ended = true;
+          if (mode === 'abort') fakeTx.onabort?.();
+          else if (mode === 'error') fakeTx.onerror?.();
+          else fakeTx.oncomplete?.();
+        };
+
+        const fakeTx = {
+          oncomplete: null as null | (() => void),
+          onerror: null as null | (() => void),
+          onabort: null as null | (() => void),
+          objectStore: (name: string) => {
+            if (name === 'progress') {
+              return {
+                getAll: () => makeReq(() => Array.from(storeProgress.values()).map((v) => ({ ...v }))),
+                clear: () => {
+                  storeProgress.clear();
+                },
+                put: (val: Record<string, unknown>) => {
+                  storeProgress.set(String(val.termId), { ...val });
+                },
+              };
+            }
+            return {
+              clear: () => {
+                storeMeta.clear();
+              },
+              put: (val: unknown, key: string) => {
+                storeMeta.set(key, val);
+                queueMicrotask(finish);
+              },
+            };
+          },
+        };
+
+        if (mode !== 'ok') {
+          queueMicrotask(finish);
+        }
+
+        return fakeTx;
+      },
+    };
+
+    return { fakeDb, storeProgress, storeMeta, txCalls };
+  }
+
+  it('buildResetProgressRecords clearBookmarks=false iken yalnızca yer imini temizleyerek korur, true iken boş dizi döner', async () => {
+    const dbMod = await import('../storage/db');
+    const items = [
+      {
+        termId: 'uyumlama',
+        saved: true,
+        selfStatus: 'know' as const,
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 3,
+        verifiedWrongCount: 1,
+        isVerifiedMastered: true,
+        srsStage: 4,
+        lastReviewedDate: '2026-12-25',
+        nextReviewDate: '2027-01-08',
+        updatedAt: 123456,
+      },
+      {
+        termId: 'harf-dosemesi',
+        saved: false,
+        selfStatus: 'repeat' as const,
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 0,
+        verifiedWrongCount: 2,
+        isVerifiedMastered: false,
+        srsStage: 0,
+        lastReviewedDate: '2026-12-26',
+        nextReviewDate: '2026-12-26',
+        updatedAt: 789,
+      },
+    ];
+
+    const kept = dbMod.buildResetProgressRecords(items, false);
+    expect(kept).toEqual([
+      {
+        termId: 'uyumlama',
+        saved: true,
+        selfStatus: 'none',
+        seen: false,
+        discoveryXpAwarded: false,
+        verifiedCorrectCount: 0,
+        verifiedWrongCount: 0,
+        isVerifiedMastered: false,
+        srsStage: 0,
+        updatedAt: 0,
+      },
+    ]);
+    expect(kept[0].lastReviewedDate).toBeUndefined();
+    expect(kept[0].nextReviewDate).toBeUndefined();
+
+    expect(dbMod.buildResetProgressRecords(items, true)).toEqual([]);
+  });
+
+  it('resetAllProgressTransaction clearBookmarks=false iken tek işlemde yer imlerini korur ve yalnızca reset mesajı yayınlar', async () => {
+    vi.resetModules();
+    const bus: Array<(event: { data: unknown }) => void> = [];
+    const posted: Array<{ type?: string }> = [];
+    const FakeBC = createFakeBroadcastChannelClass(bus);
+    vi.stubGlobal('BroadcastChannel', FakeBC);
+    const observer = new FakeBC('tipografi-sozlugu-sync');
+    observer.addEventListener('message', (e) => {
+      posted.push(e.data as { type?: string });
+    });
+
+    const { fakeDb, storeProgress, storeMeta, txCalls } = createFakeIndexedDb([
+      {
+        termId: 'uyumlama',
+        saved: true,
+        selfStatus: 'know',
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 1,
+        verifiedWrongCount: 0,
+        isVerifiedMastered: true,
+        srsStage: 2,
+        lastReviewedDate: '2026-12-26',
+        nextReviewDate: '2026-12-29',
+        updatedAt: 99,
+      },
+      {
+        termId: 'harf-dosemesi',
+        saved: false,
+        selfStatus: 'repeat',
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 0,
+        verifiedWrongCount: 1,
+        isVerifiedMastered: false,
+        srsStage: 0,
+        lastReviewedDate: '2026-12-26',
+        nextReviewDate: '2026-12-26',
+        updatedAt: 100,
+      },
+    ]);
+
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req = {
+          result: fakeDb,
+          onsuccess: null as null | (() => void),
+          onerror: null as null | (() => void),
+          onblocked: null as null | (() => void),
+          onupgradeneeded: null as null | (() => void),
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+
+    const dbMod = await import('../storage/db');
+    const nextSession = {
+      currentDeckIds: ['uyumlama', 'harf-dosemesi'],
+      deckIndex: 0,
+      currentTermId: 'uyumlama',
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      mode: 'explore' as const,
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: null,
+      lastSessionDate: '2026-12-26',
+      deckOrderDate: '2026-12-26',
+      sessionInitialized: true,
+      swipeHintSeen: true,
+    };
+
+    const ok = await dbMod.resetAllProgressTransaction({ clearBookmarks: false, nextSession });
+    expect(ok).toBe(true);
+    expect(txCalls).toEqual([{ stores: ['progress', 'meta'], mode: 'readwrite' }]);
+    expect(Array.from(storeProgress.keys())).toEqual(['uyumlama']);
+    expect(storeProgress.get('uyumlama')).toEqual({
+      termId: 'uyumlama',
+      saved: true,
+      selfStatus: 'none',
+      seen: false,
+      discoveryXpAwarded: false,
+      verifiedCorrectCount: 0,
+      verifiedWrongCount: 0,
+      isVerifiedMastered: false,
+      srsStage: 0,
+      updatedAt: 0,
+    });
+    expect(storeMeta.get('stats')).toEqual({
+      xp: 0,
+      dailyEvaluatedByDate: {},
+      quizAnsweredCount: 0,
+      quizCorrectCount: 0,
+    });
+    expect(storeMeta.get('session')).toEqual(nextSession);
+    expect(posted.map((m) => m.type)).toEqual(['reset']);
+  });
+
+  it('resetAllProgressTransaction clearBookmarks=true iken progress mağazasını tamamen boşaltır', async () => {
+    vi.resetModules();
+    const bus: Array<(event: { data: unknown }) => void> = [];
+    vi.stubGlobal('BroadcastChannel', createFakeBroadcastChannelClass(bus));
+    const { fakeDb, storeProgress, txCalls } = createFakeIndexedDb([
+      {
+        termId: 'uyumlama',
+        saved: true,
+        selfStatus: 'know',
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 1,
+        verifiedWrongCount: 0,
+        isVerifiedMastered: true,
+        srsStage: 1,
+        updatedAt: 99,
+      },
+    ]);
+
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req = {
+          result: fakeDb,
+          onsuccess: null as null | (() => void),
+          onerror: null as null | (() => void),
+          onblocked: null as null | (() => void),
+          onupgradeneeded: null as null | (() => void),
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+
+    const dbMod = await import('../storage/db');
+    const ok = await dbMod.resetAllProgressTransaction({
+      clearBookmarks: true,
+      nextSession: {
+        currentDeckIds: ['uyumlama'],
+        deckIndex: 0,
+        currentTermId: 'uyumlama',
+        deckCompletedMessage: null,
+        customDeckFilter: null,
+        mode: 'explore',
+        roundEvaluatedIds: [],
+        usedQuestionIds: [],
+        activeQuiz: null,
+        lastSessionDate: '2026-12-26',
+        deckOrderDate: '2026-12-26',
+        sessionInitialized: true,
+        swipeHintSeen: true,
+      },
+    });
+
+    expect(ok).toBe(true);
+    expect(txCalls).toEqual([{ stores: ['progress', 'meta'], mode: 'readwrite' }]);
+    expect(storeProgress.size).toBe(0);
+  });
+
+  it('resetAllProgressTransaction abort/error/IDB yok durumlarında false döner ve reset yayını yapmaz', async () => {
+    for (const mode of ['abort', 'error', 'missing'] as const) {
+      vi.resetModules();
+      const bus: Array<(event: { data: unknown }) => void> = [];
+      const posted: unknown[] = [];
+      const FakeBC = createFakeBroadcastChannelClass(bus);
+      vi.stubGlobal('BroadcastChannel', FakeBC);
+      const observer = new FakeBC('tipografi-sozlugu-sync');
+      observer.addEventListener('message', (e) => posted.push(e.data));
+
+      if (mode === 'missing') {
+        vi.stubGlobal('indexedDB', undefined);
+      } else {
+        const { fakeDb } = createFakeIndexedDb([], mode);
+        vi.stubGlobal('indexedDB', {
+          open: () => {
+            const req = {
+              result: fakeDb,
+              onsuccess: null as null | (() => void),
+              onerror: null as null | (() => void),
+              onblocked: null as null | (() => void),
+              onupgradeneeded: null as null | (() => void),
+            };
+            queueMicrotask(() => req.onsuccess?.());
+            return req;
+          },
+        });
+      }
+
+      const dbMod = await import('../storage/db');
+      const ok = await dbMod.resetAllProgressTransaction({
+        clearBookmarks: false,
+        nextSession: {
+          currentDeckIds: ['uyumlama'],
+          deckIndex: 0,
+          customDeckFilter: null,
+          mode: 'explore',
+          roundEvaluatedIds: [],
+          usedQuestionIds: [],
+          activeQuiz: null,
+          lastSessionDate: '2026-12-26',
+          sessionInitialized: true,
+          swipeHintSeen: true,
+        },
+      });
+      expect(ok, `mode=${mode}`).toBe(false);
+      expect(posted, `mode=${mode} yayın yapmamalı`).toEqual([]);
+    }
+  });
+
+  it('reset mesajı yalnızca subscribeStorageReset dinleyicisini tetikler, subscribeStorageSync tetiklenmez', async () => {
+    vi.resetModules();
+    const bus: Array<(event: { data: unknown }) => void> = [];
+    const FakeBC = createFakeBroadcastChannelClass(bus);
+    vi.stubGlobal('BroadcastChannel', FakeBC);
+
+    const dbMod = await import('../storage/db');
+    const onSync = vi.fn();
+    const onReset = vi.fn();
+    const unsubSync = dbMod.subscribeStorageSync(onSync);
+    const unsubReset = dbMod.subscribeStorageReset(onReset);
+
+    const otherTab = new FakeBC('tipografi-sozlugu-sync');
+    otherTab.postMessage({ type: 'reset', tabId: 'other-tab', updatedAt: Date.now() });
+
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(onSync).toHaveBeenCalledTimes(0);
+
+    otherTab.postMessage({ type: 'sync', tabId: 'other-tab', updatedAt: Date.now() });
+    expect(onSync).toHaveBeenCalledTimes(1);
+    expect(onReset).toHaveBeenCalledTimes(1);
+
+    unsubSync();
+    unsubReset();
+  });
+});

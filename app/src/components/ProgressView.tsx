@@ -1,5 +1,7 @@
+import { useCallback, useRef, useState } from 'react';
 import { DAILY_GOAL } from '../state/useAppState';
 import type { AppStats } from '../types';
+import { ResetProgressDialog } from './ResetProgressDialog';
 
 interface ProgressViewProps {
   totalTerms: number;
@@ -12,6 +14,7 @@ interface ProgressViewProps {
   savedCount: number;
   quizAccuracy: number | null;
   stats: AppStats;
+  onResetProgress: (clearBookmarks: boolean) => Promise<boolean>;
 }
 
 export function ProgressView({
@@ -25,8 +28,19 @@ export function ProgressView({
   savedCount,
   quizAccuracy,
   stats,
+  onResetProgress,
 }: ProgressViewProps) {
   const goalRatio = Math.min((todayEvaluatedCount / DAILY_GOAL) * 100, 100);
+  const [resetOpen, setResetOpen] = useState(false);
+  const resetTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleCloseReset = useCallback(() => {
+    setResetOpen(false);
+  }, []);
+
+  const handleAfterCloseReset = useCallback(() => {
+    resetTriggerRef.current?.focus();
+  }, []);
 
   return (
     <section className="view" aria-label="Çetele">
@@ -95,6 +109,22 @@ export function ProgressView({
         Tüm ilerlemen cihazındaki IndexedDB içinde çevrimdışı saklanır. Tekrar aralıkları
         1, 3, 7, 14 ve 30 gün olarak yerel saatle hesaplanır; yanlış yanıtta başa döner.
       </p>
+
+      <button
+        ref={resetTriggerRef}
+        type="button"
+        className="reset-trigger-btn"
+        onClick={() => setResetOpen(true)}
+      >
+        İlerlemeyi sıfırla
+      </button>
+
+      <ResetProgressDialog
+        open={resetOpen}
+        onClose={handleCloseReset}
+        onAfterClose={handleAfterCloseReset}
+        onConfirm={onResetProgress}
+      />
     </section>
   );
 }
