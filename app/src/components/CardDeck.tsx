@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DeckMode, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
-import { fallbackMaskTermName, hasDistinctNote as checkDistinctNote } from '../utils/termText';
+import {
+  fallbackMaskTermName,
+  hasDistinctNote as checkDistinctNote,
+  shouldHideStudyCategoryTag,
+} from '../utils/termText';
 import { DefinitionText } from './DefinitionText';
 import { IconSave } from './Icons';
 import { SpecimenControl, SpecimenStage, type SpecimenState } from './specimens/SpecimenStage';
@@ -240,7 +244,7 @@ export function CardDeck({
       window.cancelAnimationFrame(raf);
       ro?.disconnect();
     };
-  }, [term.id, mode, isFlipped]);
+  }, [term.id, mode, isFlipped, enterKey]);
 
   const cardBg = categoryColor(term.category);
   const rotation = dragOffset * 0.045;
@@ -305,14 +309,18 @@ export function CardDeck({
             inert={isFlipped ? true : undefined}
           >
             <div className="card-meta">
-              <span className="category-tag">{term.category}</span>
+              {mode === 'study' && shouldHideStudyCategoryTag(term) ? (
+                <span aria-hidden="true" />
+              ) : (
+                <span className="category-tag">{term.category}</span>
+              )}
               <div className="card-tools">
                 <button
                   type="button"
                   className={`bookmark-btn ${saved ? 'saved' : ''}`}
                   aria-label={saved ? 'Kayıtlardan çıkar' : 'Desteme kaydet'}
                   aria-pressed={saved}
-                  disabled={Boolean(externalExit)}
+                  aria-disabled={Boolean(externalExit) || undefined}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (externalExit) return;
@@ -424,7 +432,7 @@ export function CardDeck({
                   <button
                     key={rel.id}
                     type="button"
-                    disabled={Boolean(externalExit)}
+                    aria-disabled={Boolean(externalExit) || undefined}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (externalExit) return;

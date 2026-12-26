@@ -139,7 +139,8 @@ export default function App() {
     : totalInDeck > 0
       ? `${padTwo(Math.min(state.currentDeckIndex + 1, totalInDeck))} / ${padTwo(totalInDeck)}`
       : '00 / 00';
-  const controlsDisabled = !state.ready || isExiting;
+  const notReady = !state.ready;
+  const exitingAriaDisabled = isExiting || undefined;
 
   const logoSrc = `${import.meta.env.BASE_URL}icons/ttt-logo.png`;
 
@@ -151,7 +152,7 @@ export default function App() {
             type="button"
             className="brand-btn"
             aria-label="Türkçe Tipografi Topluluğu — Keşfet ekranına dön"
-            disabled={isExiting}
+            aria-disabled={exitingAriaDisabled}
             onClick={() => {
               if (pendingExitRef.current) return;
               state.setView('discover');
@@ -209,7 +210,7 @@ export default function App() {
                     <button
                       type="button"
                       className="deck-exit-btn"
-                      disabled={isExiting}
+                      aria-disabled={exitingAriaDisabled}
                       onClick={() => {
                         if (pendingExitRef.current) return;
                         state.exitCustomDeck();
@@ -302,7 +303,8 @@ export default function App() {
                           type="button"
                           className="action-circle undo"
                           aria-label="Geri al"
-                          disabled={!state.canUndo || controlsDisabled}
+                          disabled={!state.canUndo || notReady}
+                          aria-disabled={exitingAriaDisabled}
                           onClick={() => {
                             if (pendingExitRef.current) return;
                             state.undo();
@@ -320,7 +322,8 @@ export default function App() {
                           type="button"
                           className="action-circle repeat"
                           aria-label="Tekrar et"
-                          disabled={!state.currentTerm || controlsDisabled}
+                          disabled={!state.currentTerm || notReady}
+                          aria-disabled={exitingAriaDisabled}
                           onClick={() => triggerActionEvaluate('repeat')}
                         >
                           <IconArrowLeft />
@@ -335,7 +338,8 @@ export default function App() {
                           type="button"
                           className="action-circle flip"
                           aria-label="Çevir"
-                          disabled={!state.currentTerm || controlsDisabled}
+                          disabled={!state.currentTerm || notReady}
+                          aria-disabled={exitingAriaDisabled}
                           onClick={() => {
                             if (pendingExitRef.current) return;
                             state.toggleFlip();
@@ -353,7 +357,8 @@ export default function App() {
                           type="button"
                           className="action-circle know"
                           aria-label="Biliyorum"
-                          disabled={!state.currentTerm || controlsDisabled}
+                          disabled={!state.currentTerm || notReady}
+                          aria-disabled={exitingAriaDisabled}
                           onClick={() => triggerActionEvaluate('know')}
                         >
                           <IconArrowRight />
@@ -368,7 +373,8 @@ export default function App() {
                           type="button"
                           className={`action-circle random ${diceRolling ? 'rolling' : ''}`}
                           aria-label="Rastgele"
-                          disabled={controlsDisabled || Boolean(state.sessionCompleteMessage) || state.currentDeckTerms.length <= 1}
+                          disabled={notReady || Boolean(state.sessionCompleteMessage) || state.currentDeckTerms.length <= 1}
+                          aria-disabled={exitingAriaDisabled}
                           onClick={handleRandomClick}
                         >
                           <IconDice />
@@ -384,7 +390,8 @@ export default function App() {
                         type="button"
                         className={state.mode === 'explore' ? 'active' : ''}
                         aria-pressed={state.mode === 'explore'}
-                        disabled={controlsDisabled}
+                        disabled={notReady}
+                        aria-disabled={exitingAriaDisabled}
                         onClick={() => {
                           if (pendingExitRef.current) return;
                           state.setMode('explore');
@@ -396,7 +403,8 @@ export default function App() {
                         type="button"
                         className={state.mode === 'study' ? 'active' : ''}
                         aria-pressed={state.mode === 'study'}
-                        disabled={controlsDisabled}
+                        disabled={notReady}
+                        aria-disabled={exitingAriaDisabled}
                         onClick={() => {
                           if (pendingExitRef.current) return;
                           state.setMode('study');
@@ -444,7 +452,8 @@ export default function App() {
           type="button"
           className={state.view === 'discover' ? 'active' : ''}
           aria-current={state.view === 'discover' ? 'page' : undefined}
-          disabled={controlsDisabled}
+          disabled={notReady}
+          aria-disabled={exitingAriaDisabled}
           onClick={() => {
             if (pendingExitRef.current) return;
             state.setView('discover');
@@ -457,7 +466,8 @@ export default function App() {
           type="button"
           className={state.view === 'collection' ? 'active' : ''}
           aria-current={state.view === 'collection' ? 'page' : undefined}
-          disabled={controlsDisabled}
+          disabled={notReady}
+          aria-disabled={exitingAriaDisabled}
           onClick={() => {
             if (pendingExitRef.current) return;
             state.setView('collection');
@@ -470,7 +480,8 @@ export default function App() {
           type="button"
           className={state.view === 'progress' ? 'active' : ''}
           aria-current={state.view === 'progress' ? 'page' : undefined}
-          disabled={controlsDisabled}
+          disabled={notReady}
+          aria-disabled={exitingAriaDisabled}
           onClick={() => {
             if (pendingExitRef.current) return;
             state.setView('progress');

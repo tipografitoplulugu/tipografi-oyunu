@@ -51,6 +51,22 @@
   margin: 0 0 18px;
   color: var(--ink);
   flex-shrink: 0;
+  overflow-wrap: break-word;
+}
+
+.quiz-prompt.is-long {
+  font-size: clamp(15px, 2.25dvh, 19px);
+  line-height: 1.38;
+  letter-spacing: -0.35px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 350px) {
+  .quiz-prompt.is-long {
+    font-size: 14px;
+    line-height: 1.35;
+    margin-bottom: 12px;
+  }
 }
 
 .quiz-options {
