@@ -511,10 +511,10 @@ export function applyCardEvaluation(
     toastMessage:
       action === 'repeat'
         ? gainedXp > 0
-          ? 'Tekrar listene eklendi · +10 XP'
+          ? 'Tekrar listene eklendi · +1 çentik'
           : 'Tekrar listene eklendi.'
         : gainedXp > 0
-          ? 'Biliyorum olarak işaretlendi · +10 XP'
+          ? 'Biliyorum olarak işaretlendi · +1 çentik'
           : 'Biliyorum olarak işaretlendi.',
     openedQuiz: false,
   };

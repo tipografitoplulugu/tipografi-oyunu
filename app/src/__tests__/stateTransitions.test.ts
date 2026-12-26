@@ -760,3 +760,20 @@ describe('#3 deckOrderDate ile yeni gün sırası tüm dönüş yollarında uygu
     expect(nextDayRestored.currentTermId).toBe(dueId);
   });
 });
+
+describe('çentik bildirim metinleri (XP -> çentik arayüz değişikliği)', () => {
+  it('ilk değerlendirmede +1 çentik bildirimi döner, XP metni içermez ve stats.xp hesabı korunur', () => {
+    const today = '2026-12-26';
+    const initial = makeInitialCore(today);
+
+    const knowRes = applyCardEvaluation(initial, 'know', content, today, 1000, () => 0.1);
+    expect(knowRes.toastMessage).toBe('Biliyorum olarak işaretlendi · +1 çentik');
+    expect(knowRes.toastMessage).not.toMatch(/\bXP\b/);
+    expect(knowRes.next.stats.xp).toBe(10);
+
+    const repeatRes = applyCardEvaluation(knowRes.next, 'repeat', content, today, 2000, () => 0.1);
+    expect(repeatRes.toastMessage).toBe('Tekrar listene eklendi · +1 çentik');
+    expect(repeatRes.toastMessage).not.toMatch(/\bXP\b/);
+    expect(repeatRes.next.stats.xp).toBe(20);
+  });
+});
