@@ -166,6 +166,82 @@ test.describe('Faz 2 — Etkileşim ve düzen doğrulaması', () => {
     expect(metrics320.noPageOverflow).toBe(true);
   });
 
+  test('Harf Döşemesi: kaydırıcı değişirken harf boyutu sabit kalır, yalnızca aralık değişir ve taşma olmaz', async ({
+    page,
+  }) => {
+    const viewports = [
+      { name: '320x568', width: 320, height: 568 },
+      { name: '375x667', width: 375, height: 667 },
+      { name: '390x844', width: 390, height: 844 },
+      { name: '844x390', width: 844, height: 390 },
+    ];
+    const sliderValues = [-4, 0, 7, 14];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/');
+      await waitForReady(page);
+      if (vp.name === '320x568') {
+        await page.keyboard.press('ArrowRight');
+      }
+      await page.waitForTimeout(500);
+      await expect(page.locator('.card-front .term-title')).toHaveText('Harf Döşemesi');
+
+      const slider = page.locator('.specimen-control input[type="range"]');
+      const results: Array<{
+        value: number;
+        fontSize: number;
+        height: number;
+        width: number;
+        leftOk: boolean;
+        rightOk: boolean;
+        noPageOverflow: boolean;
+      }> = [];
+
+      for (const v of sliderValues) {
+        await slider.fill(String(v));
+        await page.waitForTimeout(120);
+        const m = await page.evaluate(() => {
+          const text = document.querySelector('.card-front .sample-text')!;
+          const specimen = document.querySelector('.card-front .specimen')!;
+          const tr = text.getBoundingClientRect();
+          const sr = specimen.getBoundingClientRect();
+          return {
+            fontSize: parseFloat(getComputedStyle(text).fontSize),
+            height: tr.height,
+            width: tr.width,
+            leftOk: tr.left >= sr.left - 2,
+            rightOk: tr.right <= sr.right + 2,
+            noPageOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+          };
+        });
+        results.push({ value: v, ...m });
+      }
+
+      const baseFontSize = results[0].fontSize;
+      const baseHeight = results[0].height;
+      for (const r of results) {
+        expect(
+          Math.abs(r.fontSize - baseFontSize),
+          `${vp.name} v=${r.value} fontSize sabit olmalı (${r.fontSize} vs ${baseFontSize})`
+        ).toBeLessThanOrEqual(0.01);
+        expect(
+          Math.abs(r.height - baseHeight),
+          `${vp.name} v=${r.value} height sabit olmalı (${r.height} vs ${baseHeight})`
+        ).toBeLessThanOrEqual(0.5);
+        expect(r.leftOk, `${vp.name} v=${r.value} sol taşma`).toBe(true);
+        expect(r.rightOk, `${vp.name} v=${r.value} sağ taşma`).toBe(true);
+        expect(r.noPageOverflow, `${vp.name} v=${r.value} sayfa taşması`).toBe(true);
+      }
+      for (let i = 1; i < results.length; i += 1) {
+        expect(
+          results[i].width,
+          `${vp.name} genişlik ${results[i - 1].value} -> ${results[i].value} artmalı`
+        ).toBeGreaterThan(results[i - 1].width);
+      }
+    }
+  });
+
   test('#9 açılışta IndexedDB yüklenene kadar yanlış kart (Uyumlama) anlık görünmez', async ({
     page,
   }) => {

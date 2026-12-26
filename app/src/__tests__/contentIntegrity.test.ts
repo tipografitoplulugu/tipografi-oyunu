@@ -392,7 +392,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
   });
 
-  it('kategoriler (Genel, Yazı tasarımı, Noktalama ve imler, Anatomi) ve sıkı CATEGORY_MAP doğrudur', () => {
+  it('kategoriler (Genel, Yazı tasarımı, Noktalama işareti, Anatomi) ve sıkı CATEGORY_MAP doğrudur', () => {
     // 1. Genel kategorisi ve rengi
     for (const id of ['vernakuler-tipografi', 'tipografi', 'yazi-numunesi', 'yazievi']) {
       expect(termsById[id]?.category, `${id} Genel olmalı`).toBe('Genel');
@@ -403,11 +403,18 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     expect(termsById['karakter']?.category).toBe('Yazı tasarımı');
     expect(termsById['karakter-seti']?.category).toBe('Yazı tasarımı');
 
-    // 3. Noktalama -> Noktalama ve imler
+    // 3. Noktalama / Noktalama ve imler -> Noktalama işareti
     for (const id of ['diyakritik', 'nokta', 'orta-tire', 'tac', 'tire', 'uzun-tire']) {
-      expect(termsById[id]?.category, `${id} Noktalama ve imler olmalı`).toBe('Noktalama ve imler');
+      expect(termsById[id]?.category, `${id} Noktalama işareti olmalı`).toBe('Noktalama işareti');
     }
-    expect(terms.some((t) => (t.category as string) === 'Noktalama')).toBe(false);
+    expect(
+      terms.some(
+        (t) =>
+          (t.category as string) === 'Noktalama' ||
+          (t.category as string) === 'Noktalama ve imler'
+      )
+    ).toBe(false);
+    expect(categoryColor('Noktalama işareti' as Term['category'])).toBe('#EDDBB4');
 
     // 4. Anatomi açıkça tanımlı, tüm 96 terim tekil olarak CATEGORY_MAP içinde
     const map = CATEGORY_MAP as Record<string, Set<string>>;

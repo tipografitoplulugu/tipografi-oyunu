@@ -386,7 +386,7 @@ export const CATEGORY_MAP = {
     'kuyruk', 'oda', 'omurga', 'omuz', 'taban-hatti-zemin', 'tek-katli-yapi',
     'tepe', 'terminal', 'top-terminal', 'x-yuksekligi', 'yay',
   ]),
-  'Noktalama ve imler': new Set([
+  'Noktalama işareti': new Set([
     'diyakritik', 'nokta', 'orta-tire', 'tac', 'tire', 'uzun-tire',
   ]),
   'Yazı tasarımı': new Set([

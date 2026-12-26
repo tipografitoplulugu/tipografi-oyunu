@@ -34,7 +34,7 @@ Açılışa tanıtım sayfası, zorunlu üyelik, seviye seçimi, istatistik pane
 | Üst çubuk | 58 px. Solda 31 px marka işareti, ortada 202 px genişliğinde açık gri-yeşil `#E0E3D8` kapsül içinde **Keşfet / Hatırla**, sağda büyüteç. Seçili düğme beyaz, metin 12 px. |
 | Deste satırı | 24 px yükseklik. Solda “KEŞİF DESTESİ” veya “HATIRLAMA DESTESİ”, sağda “01 / 31” biçiminde gerçek sıra ve toplam. Yazı 9 px, harf aralığı 1,1 px. |
 | Kart | Yanlarda yaklaşık 16 px boşluk, 25 px köşe yarıçapı. İç boşluk üstte 22, yanlarda 24, altta 18 px. Çok hafif gölge. Arkada 5 ve 9 px aşağı kaymış, hafifçe ters yönlere eğilmiş iki ince kart katmanı. |
-| Kategori renkleri | Dizgi `#EAD2BD`, Anatomi `#DFE6C8`, Yazı tasarımı `#DEDBF0`, Noktalama ve imler `#EDDBB4`, Genel `#D3E3E0`. Renk tüm ön yüzü kaplasın. Arka yüz `#252620`. |
+| Kategori renkleri | Dizgi `#EAD2BD`, Anatomi `#DFE6C8`, Yazı tasarımı `#DEDBF0`, Noktalama işareti `#EDDBB4`, Genel `#D3E3E0`. Renk tüm ön yüzü kaplasın. Arka yüz `#252620`. |
 | Harf örneği | Merkezde canlı yazı. Başlangıç ölçüsü `clamp(100px, 25dvh, 225px)`, ağırlık 700, satır yüksekliği 0,95. Örnek alanının %22’sinde kesik, %82’sinde düz ince kılavuz. Alt çizginin solunda küçük daire. Uzun örneği taşmadan sığdır. |
 | Terim | Sola yaslı. Türkçe ad `clamp(28px, 4.4dvh, 42px)`, ağırlık 720, harf aralığı −1,5 px. Altında 12 px İngilizce karşılık, sonra 13–16 px kısa tanım, satır yüksekliği 1,55. |
 | Eylemler | Kart altında 106 px alan. Sırayla **Geri al**, **Tekrar et**, **Çevir**, **Biliyorum**, **Rastgele**. Daireler 38, 62, 50, 62, 38 px. İnce çizgili simgeler ve altlarında kısa etiketler. “Tekrar et” beyaz zemin üzerinde kiremit rengi çarpı, “Biliyorum” koyu zemin üzerinde `#D8F38C` onay işareti. |
