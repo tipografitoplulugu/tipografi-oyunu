@@ -33,7 +33,8 @@ function shuffleQuestionOptions(q: QuizQuestion, rng: () => number): QuizQuestio
 function pickFromTier<T extends QuizQuestion>(
   candidates: readonly T[],
   usedSet: Set<string>,
-  rng: () => number
+  rng: () => number,
+  allowUsed = false
 ): { question: T; usedReset: boolean } | null {
   if (candidates.length === 0) return null;
 
@@ -50,6 +51,15 @@ function pickFromTier<T extends QuizQuestion>(
     return { question: shuffle(generatedUnused, rng)[0], usedReset: false };
   }
 
+  if (allowUsed) {
+    if (manual.length > 0) {
+      return { question: shuffle(manual, rng)[0], usedReset: true };
+    }
+    if (generated.length > 0) {
+      return { question: shuffle(generated, rng)[0], usedReset: true };
+    }
+  }
+
   return null;
 }
 
@@ -58,11 +68,12 @@ function pickByTiers<T extends QuizQuestion>(
   tiers: readonly Set<string>[],
   excludeTermIds: Set<string>,
   usedSet: Set<string>,
-  rng: () => number
+  rng: () => number,
+  allowUsed = false
 ): T | null {
   for (const tier of tiers) {
     const tierCandidates = pool.filter((q) => tier.has(q.termId) && !excludeTermIds.has(q.termId));
-    const picked = pickFromTier(tierCandidates, usedSet, rng);
+    const picked = pickFromTier(tierCandidates, usedSet, rng, allowUsed);
     if (picked) return picked.question;
   }
   return null;
@@ -112,10 +123,33 @@ export function buildMiniQuiz(
     return null;
   }
 
-  const selectPair = (usedSet: Set<string>): Array<ConceptQuestion | VisualQuestion> => {
-    const q1 =
-      pickByTiers(conceptPool, tiers, new Set(), usedSet, rng) ??
-      pickByTiers(visualPool, tiers, new Set(), usedSet, rng);
+  const selectPair = (usedSet: Set<string>): {
+    pair: Array<ConceptQuestion | VisualQuestion>;
+    reusedRoundQuestion: boolean;
+  } => {
+    const emptyExclude = new Set<string>();
+    const roundOnlyTiers = [roundSet];
+    const fallbackTiers = [dueOnlySet, otherSeenSet];
+
+    let reusedRoundQuestion = false;
+    let q1 =
+      pickByTiers(conceptPool, roundOnlyTiers, emptyExclude, usedSet, rng) ??
+      pickByTiers(visualPool, roundOnlyTiers, emptyExclude, usedSet, rng);
+
+    // Turdaki tüm sorular kullanılmışsa önce turdaki kullanılmış soruyu tercih et
+    if (!q1) {
+      q1 =
+        pickByTiers(conceptPool, roundOnlyTiers, emptyExclude, usedSet, rng, true) ??
+        pickByTiers(visualPool, roundOnlyTiers, emptyExclude, usedSet, rng, true);
+      if (q1) reusedRoundQuestion = true;
+    }
+
+    // Ancak turda hiç soru yoksa diğer görülmüş kademelere in
+    if (!q1) {
+      q1 =
+        pickByTiers(conceptPool, fallbackTiers, emptyExclude, usedSet, rng) ??
+        pickByTiers(visualPool, fallbackTiers, emptyExclude, usedSet, rng);
+    }
 
     const excludeForQ2 = new Set<string>(q1 ? [q1.termId] : []);
     let q2: ConceptQuestion | VisualQuestion | null = null;
@@ -129,24 +163,33 @@ export function buildMiniQuiz(
         pickByTiers(visualPool, tiers, excludeForQ2, usedSet, rng);
     }
 
-    // Slot 1 tur dışından seçilmediyse zaten garanti; q1 turdan yoksa q2'yi turdan zorlamayı dene
-    const result: Array<ConceptQuestion | VisualQuestion> = [];
-    if (q1) result.push(q1);
-    if (q2 && (!q1 || q2.id !== q1.id)) result.push(q2);
-    return result;
+    const pair: Array<ConceptQuestion | VisualQuestion> = [];
+    if (q1) pair.push(q1);
+    if (q2 && (!q1 || q2.id !== q1.id)) pair.push(q2);
+    return { pair, reusedRoundQuestion };
   };
 
   let usedReset = false;
-  let picked = selectPair(new Set(usedQuestionIds));
+  let selection = selectPair(new Set(usedQuestionIds));
+  let picked = selection.pair;
+  if (selection.reusedRoundQuestion && usedQuestionIds.length > 0) {
+    // Turdaki tüm sorular kullanılmış olduğundan yeniden seçildi
+    const hasUnusedInOtherTiers =
+      conceptPool.some((q) => !roundSet.has(q.termId) && !usedQuestionIds.includes(q.id)) ||
+      visualPool.some((q) => !roundSet.has(q.termId) && !usedQuestionIds.includes(q.id));
+    if (!hasUnusedInOtherTiers) {
+      usedReset = true;
+    }
+  }
   if (picked.length === 0 && usedQuestionIds.length > 0) {
     usedReset = true;
-    picked = selectPair(new Set());
+    picked = selectPair(new Set()).pair;
   } else if (
     picked.length === 1 &&
     usedQuestionIds.length > 0 &&
     conceptPool.length + visualPool.length > 1
   ) {
-    const fresh = selectPair(new Set());
+    const fresh = selectPair(new Set()).pair;
     if (fresh.length > picked.length) {
       usedReset = true;
       picked = fresh;

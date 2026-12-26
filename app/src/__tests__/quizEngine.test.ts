@@ -124,4 +124,35 @@ describe('quizEngine', () => {
     expect(quiz!.usedQuestionIdsReset).toBe(true);
     expect(quiz!.items).toHaveLength(2);
   });
+
+  it('#2 turdaki tüm sorular kullanılmış olsa bile en az bir soru turdaki terimlerden gelir', () => {
+    const merged = loadAppContent();
+    const allIds = merged.terms.map((t) => t.id);
+    const otherSeen = allIds.slice(0, 10);
+    const round = allIds.slice(10, 15);
+    const seen = [...otherSeen, ...round];
+    const usedRoundQuestionIds = [
+      ...merged.questions.concept.filter((q) => round.includes(q.termId)).map((q) => q.id),
+      ...merged.questions.visual.filter((q) => round.includes(q.termId)).map((q) => q.id),
+    ];
+    expect(usedRoundQuestionIds.length).toBeGreaterThanOrEqual(5);
+
+    let seed = 7;
+    const rng = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 60; i += 1) {
+      const quiz = buildMiniQuiz(round, allIds, merged.questions, usedRoundQuestionIds, rng, {
+        seenTermIds: seen,
+        dueSeenTermIds: otherSeen.slice(0, 3),
+      });
+      expect(quiz).not.toBeNull();
+      expect(
+        quiz!.items.some((item) => round.includes(item.question.termId)),
+        `Deneme ${i}: tur dışından sorular geldi: ${quiz!.items.map((x) => x.question.termId).join(', ')}`
+      ).toBe(true);
+    }
+  });
 });
