@@ -595,14 +595,14 @@ export function CardDeck({
           aria-hidden="true"
           style={manageStampViaCss ? undefined : { opacity: leftStampOpacity }}
         >
-          TEKRAR ET
+          {isDemoStatic ? '← TEKRAR ET' : 'TEKRAR ET'}
         </div>
         <div
           className="swipe-stamp stamp-right"
           aria-hidden="true"
           style={manageStampViaCss ? undefined : { opacity: rightStampOpacity }}
         >
-          BİLİYORUM
+          {isDemoStatic ? 'BİLİYORUM →' : 'BİLİYORUM'}
         </div>
       </article>
     </div>
