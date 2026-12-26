@@ -710,6 +710,10 @@
   background: #e5e9d9;
 }
 
+.stat-card-wide {
+  grid-column: 1 / -1;
+}
+
 .stat-card:nth-child(2) {
   background: var(--card-dizgi);
 }

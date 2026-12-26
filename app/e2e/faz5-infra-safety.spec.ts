@@ -40,7 +40,7 @@ test('#18 sw.js precache listesinde .woff bulunmaz, .woff2 bulunur ve çevrimdı
   await context.setOffline(false);
 });
 
-test('#20 iki sekmede eşzamanlı değerlendirmelerde XP ve günlük sayaç geri gitmez', async ({
+test('#20 iki sekmede eşzamanlı değerlendirmelerde çentik, IndexedDB xp ve günlük sayaç geri gitmez', async ({
   context,
 }) => {
   const page1 = await context.newPage();
@@ -51,28 +51,102 @@ test('#20 iki sekmede eşzamanlı değerlendirmelerde XP ve günlük sayaç geri
   await expect(page1.locator('.term-card')).toBeVisible();
   await expect(page2.locator('.term-card')).toBeVisible();
 
-  // Sekme 1: ilk kartı (Uyumlama) "Biliyorum" -> XP 10
+  // Sekme 1: ilk kartı (Uyumlama) "Biliyorum" -> 1 çentik (IndexedDB xp = 10)
   await page1.getByRole('button', { name: 'Biliyorum', exact: true }).click();
   await page1.waitForTimeout(450);
 
-  // Sekme 2 (yenilemeden): farklı bir kart olan 2. karta geçmeden önce rastgele/ileri -> Harf Döşemesi'ni işaretle
+  // Sekme 2 (yenilemeden): farklı bir kartı işaretle -> 2 çentik (IndexedDB xp = 20)
   await page2.getByRole('button', { name: 'Rastgele', exact: true }).click();
   await page2.waitForTimeout(200);
   await page2.getByRole('button', { name: 'Biliyorum', exact: true }).click();
   await page2.waitForTimeout(550);
 
-  // Her iki sekmede Çetele -> XP 20, günlük 2 / 5 olmalı
+  // Her iki sekmede Çetele -> 2 / 96, günlük 2 / 5 ve IndexedDB stats.xp = 20 olmalı
   for (const p of [page1, page2]) {
     await p.locator('nav.bottom-nav button').nth(2).click();
     await p.waitForSelector('.daily-goal-card');
     await p.waitForTimeout(350);
     await expect(p.locator('.daily-goal-top strong')).toHaveText('2 / 5');
-    const xpText = await p.locator('.stat-card').nth(1).locator('strong').textContent();
-    expect(xpText?.trim()).toBe('20');
+    await expect(p.locator('.stat-card').nth(0).locator('strong')).toHaveText('2 / 96');
+    await expect(p.locator('.stat-card').nth(0).locator('span')).toHaveText(
+      'Çentik: keşfettiğin terim'
+    );
+    const storedXp = await p.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('tipografi-sozlugu-db', 1);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const stats = await new Promise<{ xp?: number } | undefined>((resolve, reject) => {
+        const tx = db.transaction(['meta'], 'readonly');
+        const req = tx.objectStore('meta').get('stats');
+        req.onsuccess = () => resolve(req.result as { xp?: number } | undefined);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return stats?.xp;
+    });
+    expect(storedXp).toBe(20);
   }
 
   await page1.close();
   await page2.close();
+});
+
+test('arayüzde XP metni kalmamıştır ve çentik kutusu iki sütuna yayılır', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.term-card')).toBeVisible();
+
+  // Keşfet ön yüz
+  expect((await page.locator('body').innerText())).not.toMatch(/\bXP\b/);
+
+  // Keşfet arka yüz
+  await page.locator('.action-circle.flip').click();
+  await page.waitForTimeout(250);
+  expect((await page.locator('body').innerText())).not.toMatch(/\bXP\b/);
+
+  // İlk değerlendirme bildirimi "+1 çentik" olmalı
+  await page.getByRole('button', { name: 'Biliyorum', exact: true }).click();
+  await page.waitForTimeout(450);
+  await expect(page.locator('.toast')).toContainText('+1 çentik');
+  expect((await page.locator('body').innerText())).not.toMatch(/\bXP\b/);
+
+  // Destem ve Detay paneli
+  await page.locator('.bookmark-btn').click();
+  await page.waitForTimeout(150);
+  await page.locator('nav.bottom-nav button').nth(1).click();
+  await page.waitForSelector('.tile-main');
+  await page.waitForTimeout(200);
+  expect((await page.locator('body').innerText())).not.toMatch(/\bXP\b/);
+
+  await page.locator('.tile-main').first().click();
+  await page.waitForSelector('dialog.detail-sheet[open]');
+  expect((await page.locator('body').innerText())).not.toMatch(/\bXP\b/);
+  await page.locator('.sheet-close').click();
+
+  // Çetele ekranı
+  await page.locator('nav.bottom-nav button').nth(2).click();
+  await page.waitForSelector('.stats-grid');
+  await page.waitForTimeout(250);
+
+  const ceteleText = await page.locator('body').innerText();
+  expect(ceteleText).not.toMatch(/\bXP\b/);
+  await expect(page.locator('.stat-card')).toHaveCount(3);
+  await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1 / 96');
+  await expect(page.locator('.stat-card').nth(0).locator('span')).toHaveText(
+    'Çentik: keşfettiğin terim'
+  );
+
+  // İlk kart iki sütuna yayılmış olmalı
+  const widths = await page.evaluate(() => {
+    const cards = document.querySelectorAll('.stat-card');
+    return {
+      wide: cards[0].getBoundingClientRect().width,
+      second: cards[1].getBoundingClientRect().width,
+    };
+  });
+  expect(widths.wide).toBeGreaterThan(widths.second * 1.5);
 });
 
 test('#20 IndexedDB açılamadığında uygulama hazır olur, [role="alert"] uyarısı görünür ve axe-core temizdir', async ({

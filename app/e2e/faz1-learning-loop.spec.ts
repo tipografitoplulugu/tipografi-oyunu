@@ -11,8 +11,9 @@ async function readProgressMetrics(page: Page) {
 
   const dailyText = (await page.locator('.daily-goal-top strong').textContent())?.trim() ?? '';
   const statCards = page.locator('.stat-card');
-  const xpText = (await statCards.nth(1).locator('strong').textContent())?.trim() ?? '';
-  const dueText = (await statCards.nth(3).locator('strong').textContent())?.trim() ?? '';
+  const centikText = (await statCards.nth(0).locator('strong').textContent())?.trim() ?? '';
+  const centikMatch = centikText.match(/^(\d+)\s*\/\s*\d+$/);
+  const dueText = (await statCards.nth(2).locator('strong').textContent())?.trim() ?? '';
 
   const repeatRow = page.locator('.info-row', { hasText: 'Tekrar listesinde' }).locator('strong');
   const knownRow = page.locator('.info-row', { hasText: '“Biliyorum” beyanın' }).locator('strong');
@@ -24,7 +25,8 @@ async function readProgressMetrics(page: Page) {
 
   return {
     daily: dailyText,
-    xp: Number(xpText),
+    centikText,
+    centik: centikMatch ? Number(centikMatch[1]) : Number.NaN,
     due: Number(dueText),
     repeat: Number(repeatText),
     known: Number(knownText),
@@ -59,13 +61,14 @@ test.describe('Faz 1 — Gece yarısı gün değişimi (Hata 3)', () => {
     await expect(page.locator('.term-card')).toHaveClass(/flipped/);
     await expect(page.locator('.deck-position')).toHaveText('04 / 96');
 
-    // 4. kartı değerlendir -> 05 / 96, XP = 40, bugünkü sayaç = 1 / 5
+    // 4. kartı değerlendir -> 05 / 96, çentik = 4 / 96, bugünkü sayaç = 1 / 5
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(450);
     await expect(page.locator('.deck-position')).toHaveText('05 / 96');
 
     const metrics = await readProgressMetrics(page);
-    expect(metrics.xp).toBe(40);
+    expect(metrics.centik).toBe(4);
+    expect(metrics.centikText).toBe('4 / 96');
     expect(metrics.daily).toBe('1 / 5');
   });
 });
@@ -95,7 +98,7 @@ test.describe('Faz 1 — Hızlı dokunuş ve klavye tekrarı kilidi (Hata 4)', (
     await expect(page.locator('.deck-position')).toHaveText('02 / 96');
 
     const metrics = await readProgressMetrics(page);
-    expect(metrics.xp).toBe(10);
+    expect(metrics.centik).toBe(1);
     expect(metrics.known).toBe(1);
   });
 
@@ -117,7 +120,7 @@ test.describe('Faz 1 — Hızlı dokunuş ve klavye tekrarı kilidi (Hata 4)', (
     await expect(page.locator('.deck-position')).toHaveText('02 / 96');
 
     const metrics = await readProgressMetrics(page);
-    expect(metrics.xp).toBe(10);
+    expect(metrics.centik).toBe(1);
     expect(metrics.known).toBe(1);
   });
 
@@ -141,7 +144,8 @@ test.describe('Faz 1 — Hızlı dokunuş ve klavye tekrarı kilidi (Hata 4)', (
     const metrics = await readProgressMetrics(page);
     expect(metrics.known).toBe(1);
     expect(metrics.repeat).toBe(1);
-    expect(metrics.xp).toBe(20);
+    expect(metrics.centik).toBe(2);
+    expect(metrics.centikText).toBe('2 / 96');
   });
 
   test('4) Biliyorum hemen ardından ilişkili terime dokununca yalnızca ilk kart işaretlenir', async ({
@@ -163,7 +167,7 @@ test.describe('Faz 1 — Hızlı dokunuş ve klavye tekrarı kilidi (Hata 4)', (
 
     await expect(page.locator('.deck-position')).toHaveText('02 / 96');
     const metrics = await readProgressMetrics(page);
-    expect(metrics.xp).toBe(10);
+    expect(metrics.centik).toBe(1);
     expect(metrics.known).toBe(1);
   });
 
@@ -185,7 +189,7 @@ test.describe('Faz 1 — Hızlı dokunuş ve klavye tekrarı kilidi (Hata 4)', (
     await expect(page.locator('.deck-position')).toHaveText('02 / 96');
 
     const metrics = await readProgressMetrics(page);
-    expect(metrics.xp).toBe(10);
+    expect(metrics.centik).toBe(1);
     expect(metrics.known).toBe(1);
   });
 });

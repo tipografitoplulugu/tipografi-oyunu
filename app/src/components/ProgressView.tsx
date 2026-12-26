@@ -57,13 +57,9 @@ export function ProgressView({
       </div>
 
       <div className="stats-grid">
-        <div className="stat-card">
+        <div className="stat-card stat-card-wide">
           <strong>{evaluatedUniqueCount} / {totalTerms}</strong>
-          <span>Farklı değerlendirilen terim</span>
-        </div>
-        <div className="stat-card">
-          <strong>{stats.xp}</strong>
-          <span>Keşif XP (terim başı 10 XP)</span>
+          <span>Çentik: keşfettiğin terim</span>
         </div>
         <div className="stat-card">
           <strong>{quizAccuracy === null ? '—' : `%${quizAccuracy}`}</strong>
