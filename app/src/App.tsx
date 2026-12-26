@@ -516,6 +516,7 @@ export default function App() {
               savedCount={state.savedCount}
               quizAccuracy={state.quizAccuracy}
               stats={state.stats}
+              onResetProgress={state.resetProgress}
             />
           )}
         </main>
