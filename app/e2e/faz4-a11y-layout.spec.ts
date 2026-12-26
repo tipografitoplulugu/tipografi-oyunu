@@ -578,6 +578,7 @@ test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
   expect(destemCheck.tileOverflow, 'Destem kartı yatay taşmamalı').toBe(false);
   expect(destemCheck.docOverflow, 'Destem yatay taşmamalı').toBe(false);
 
+  await page.waitForTimeout(380);
   const destemAxe = await new AxeBuilder({ page }).analyze();
   expect(destemAxe.violations, 'Destem 320x568 axe').toEqual([]);
 
@@ -630,7 +631,7 @@ test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
     });
     await page.reload();
     await page.waitForSelector('.quiz-card');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(380);
     const quizOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1
     );
