@@ -758,6 +758,7 @@ main {
   position: relative;
   z-index: 1;
   width: 100%;
+  container-type: inline-size;
   text-align: left;
   font-size: clamp(20px, 3.2dvh, 28px);
   font-weight: 680;
@@ -768,7 +769,37 @@ main {
 }
 
 .specimen-leading-line {
-  border-bottom: 1px dashed rgba(37, 38, 32, 0.16);
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+}
+
+.specimen-leading-baseline-anchor {
+  flex: 0 0 0;
+  width: 0;
+  height: 1px;
+  font-size: 0;
+  line-height: 0;
+  align-self: baseline;
+  position: relative;
+  pointer-events: none;
+}
+
+.specimen-leading-baseline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100cqw;
+  height: 1px;
+  border-top: 1px dashed rgba(37, 38, 32, 0.22);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.specimen-leading-text {
+  position: relative;
+  z-index: 1;
 }
 
 .specimen-align-box {

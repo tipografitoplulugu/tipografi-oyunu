@@ -205,4 +205,121 @@ test.describe('Faz 2 — Etkileşim ve düzen doğrulaması', () => {
     expect(seenTitles).not.toContain('Uyumlama');
     expect(seenTitles).toContain('Değişken Yazıtipi');
   });
+
+  test('Satırlama kartında her satır kendi taban çizgisine oturur ve satır aralığı değişince birlikte hareket eder', async ({
+    page,
+  }) => {
+    const viewports = [
+      { name: '320x568', width: 320, height: 568 },
+      { name: '375x667', width: 375, height: 667 },
+      { name: '390x844', width: 390, height: 844 },
+      { name: '844x390', width: 844, height: 390 },
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/');
+      await waitForReady(page);
+
+      // Her ekran boyutunda doğrudan 3. kart olan Satırlama'yı temiz oturumla aç
+      if (vp.name === '320x568') {
+        for (let i = 0; i < 2; i += 1) {
+          await page.keyboard.press('ArrowRight');
+          await page.waitForTimeout(420);
+        }
+      }
+      await expect(page.locator('.card-front .term-title')).toHaveText('Satırlama');
+      await expect(page.locator('.specimen-leading-lines')).toBeVisible();
+      await page.waitForTimeout(500); // card-enter animasyonu tamamlansın
+
+      const offsetsByRatio: number[][] = [];
+      for (const ratio of [1.0, 1.35, 2.0]) {
+        await page.locator('#lead-satirlama').fill(String(ratio));
+        await page.waitForTimeout(60);
+
+        const metrics = await page.evaluate(() => {
+          const box = document.querySelector('.specimen') as HTMLElement;
+          const wrap = document.querySelector('.specimen-leading-lines') as HTMLElement;
+          const lineEls = Array.from(document.querySelectorAll('.specimen-leading-line'));
+          const textEls = Array.from(document.querySelectorAll('.specimen-leading-text'));
+          const baseEls = Array.from(document.querySelectorAll('.specimen-leading-baseline'));
+          const fontSize = parseFloat(getComputedStyle(wrap).fontSize);
+
+          const lines = lineEls.map((lineEl, idx) => {
+            const textEl = textEls[idx] as HTMLElement | undefined;
+            const baseEl = baseEls[idx] as HTMLElement | undefined;
+            const textNode = textEl?.firstChild;
+            let rangeTop = 0;
+            let rangeBottom = 0;
+            let rangeHeight = 0;
+            if (textNode) {
+              const range = document.createRange();
+              range.selectNodeContents(textNode);
+              const rr = range.getBoundingClientRect();
+              rangeTop = rr.top;
+              rangeBottom = rr.bottom;
+              rangeHeight = rr.height;
+            }
+            const baseTop = baseEl ? baseEl.getBoundingClientRect().top : -1;
+            return {
+              hasBaseline: Boolean(baseEl),
+              wrappedCount: textEl ? textEl.getClientRects().length : lineEl.getClientRects().length,
+              rangeTop,
+              rangeBottom,
+              rangeHeight,
+              baseTop,
+              offsetFromRangeTop: baseTop - rangeTop,
+            };
+          });
+
+          return {
+            fontSize,
+            lines,
+            verticalOverflow: box.scrollHeight > box.clientHeight + 2,
+            horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+          };
+        });
+
+        expect(metrics.lines, `${vp.name} r=${ratio} 3 satır olmalı`).toHaveLength(3);
+        expect(metrics.horizontalOverflow, `${vp.name} r=${ratio} yatay taşma`).toBe(false);
+        expect(metrics.verticalOverflow, `${vp.name} r=${ratio} dikey taşma`).toBe(false);
+
+        for (let i = 0; i < metrics.lines.length; i += 1) {
+          const line = metrics.lines[i];
+          expect(line.hasBaseline, `${vp.name} r=${ratio} satır ${i} taban çizgisi eksik`).toBe(true);
+          expect(line.wrappedCount, `${vp.name} r=${ratio} satır ${i} tek satırda kalmalı`).toBe(1);
+          expect(
+            line.baseTop,
+            `${vp.name} r=${ratio} satır ${i} taban çizgisi harf kutusunun üst %70'inden aşağıda olmalı`
+          ).toBeGreaterThanOrEqual(line.rangeTop + line.rangeHeight * 0.7);
+          expect(
+            line.baseTop,
+            `${vp.name} r=${ratio} satır ${i} taban çizgisi alt uzantıların üstünde kalmalı`
+          ).toBeLessThanOrEqual(line.rangeBottom - 1);
+        }
+
+        // Ardışık iki taban çizgisi arası fontSize * ratio olmalı
+        const expectedStep = metrics.fontSize * ratio;
+        expect(
+          Math.abs(metrics.lines[1].baseTop - metrics.lines[0].baseTop - expectedStep),
+          `${vp.name} r=${ratio} 0->1 satır aralığı`
+        ).toBeLessThanOrEqual(1.5);
+        expect(
+          Math.abs(metrics.lines[2].baseTop - metrics.lines[1].baseTop - expectedStep),
+          `${vp.name} r=${ratio} 1->2 satır aralığı`
+        ).toBeLessThanOrEqual(1.5);
+
+        offsetsByRatio.push(metrics.lines.map((l) => l.offsetFromRangeTop));
+      }
+
+      // 1.00, 1.35 ve 2.00 arasında taban çizgisinin harf üstüne göre ofseti sabit kalmalı
+      for (let lineIdx = 0; lineIdx < 3; lineIdx += 1) {
+        const vals = offsetsByRatio.map((arr) => arr[lineIdx]);
+        expect(
+          Math.max(...vals) - Math.min(...vals),
+          `${vp.name} satır ${lineIdx} taban çizgisi metinle birlikte hareket etmeli`
+        ).toBeLessThanOrEqual(1.5);
+      }
+    }
+  });
 });
