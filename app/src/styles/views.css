@@ -781,6 +781,153 @@
   margin: 12px 0 0;
 }
 
+.reset-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 59, 39, 0.28);
+  background: rgba(255, 255, 255, 0.5);
+  color: #8c3b27;
+  font-size: 12px;
+  font-weight: 550;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.reset-trigger-btn:hover {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(140, 59, 39, 0.45);
+}
+
+.reset-trigger-btn:active {
+  background: #faeae5;
+}
+
+/* İlerlemeyi sıfırlama onay penceresi (<dialog>) */
+dialog.reset-sheet {
+  color: var(--ink);
+  border: none;
+  background: var(--paper);
+  border-radius: 25px 25px 0 0;
+  width: min(100%, 620px);
+  max-width: none;
+  margin: auto auto 0;
+  padding: 28px 24px max(24px, env(safe-area-inset-bottom));
+  max-height: 86dvh;
+  overflow-y: auto;
+  box-shadow: 0 -10px 60px rgba(37, 38, 32, 0.18);
+}
+
+dialog.reset-sheet[open] {
+  animation: sheet-in 0.32s var(--ease);
+}
+
+dialog.reset-sheet::backdrop {
+  background: rgba(37, 38, 32, 0.45);
+}
+
+.reset-sheet h2 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+  margin: 6px 0 10px;
+  font-weight: 700;
+}
+
+.reset-dialog-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #3f4139;
+  margin: 0 0 14px;
+}
+
+.reset-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+
+.reset-checkbox input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+  flex-shrink: 0;
+}
+
+.reset-dialog-error {
+  background: #faeae5;
+  color: #7c2d1b;
+  border: 1px solid rgba(124, 45, 27, 0.22);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0 0 14px;
+}
+
+.reset-dialog-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.reset-cancel-btn,
+.reset-confirm-btn {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reset-cancel-btn {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.reset-confirm-btn {
+  border: 1px solid #8c3b27;
+  background: #8c3b27;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.reset-cancel-btn:disabled,
+.reset-confirm-btn:disabled {
+  opacity: 0.6;
+}
+
+@media (max-width: 350px) {
+  dialog.reset-sheet {
+    padding: 24px 18px max(20px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 430px) {
+  dialog.reset-sheet {
+    padding: 20px 22px max(16px, env(safe-area-inset-bottom));
+  }
+  .reset-dialog-desc {
+    margin-bottom: 10px;
+  }
+  .reset-checkbox {
+    margin-bottom: 10px;
+  }
+}
+
 /* Alttan açılan detay paneli (<dialog>) */
 dialog.detail-sheet {
   color: var(--ink);
