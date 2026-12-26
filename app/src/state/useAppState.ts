@@ -201,7 +201,11 @@ export function restoreSessionState(
   todayKey: string
 ): SessionState {
   if (!persistedSession || !persistedSession.sessionInitialized) {
-    return createInitialSession(terms, todayKey);
+    const hasHistory = Object.values(progressMap).some(
+      (p) => p.seen || p.selfStatus !== 'none' || p.nextReviewDate
+    );
+    const initial = createInitialSession(terms, todayKey);
+    return hasHistory ? { ...initial, swipeHintSeen: true } : initial;
   }
 
   const validIds = new Set(terms.map((t) => t.id));

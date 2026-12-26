@@ -257,14 +257,19 @@ test('#16 ve K6: kısa adlar, tek seferlik kaydırma ipucu, h1, lang=en, aria-hi
   // Kalıcı toast canlı bölgesi boşken de DOM'da
   await expect(page.locator('.toast[role="status"][aria-live="polite"]')).toHaveCount(1);
 
-  // K6: İlk açılışta kaydırma ipucu görünür, ilk değerlendirmeden sonra kaybolur ve yenilemede çıkmaz
-  await expect(page.locator('.swipe-hint-bar')).toBeVisible();
+  // K6: İlk açılışta görünen ipucu şeridi yoktur; ekran okuyucu metni vardır ve ilk değerlendirmeden sonra kaybolur
+  await expect(page.locator('.swipe-hint-bar')).toHaveCount(0);
+  const srHint = page.locator('.sr-only.swipe-hint-sr[role="note"]');
+  await expect(srHint).toHaveCount(1);
+  await expect(srHint).toHaveText('Sola kaydır: Tekrar et · Sağa kaydır: Biliyorum · Dokun: Çevir');
   await page.getByRole('button', { name: 'Biliyorum', exact: true }).click();
   await page.waitForTimeout(420);
   await expect(page.locator('.swipe-hint-bar')).toHaveCount(0);
+  await expect(srHint).toHaveCount(0);
   await page.reload();
   await page.waitForSelector('.term-card');
   await expect(page.locator('.swipe-hint-bar')).toHaveCount(0);
+  await expect(srHint).toHaveCount(0);
 
   // Görsel soru seçenekleri parametreli aria-label taşır & geri bildirim canlı bölgesi baştan DOM'da
   await seedDb(page, {

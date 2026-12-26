@@ -28,6 +28,8 @@ export default function App() {
   const [swUpdateFn, setSwUpdateFn] = useState<(() => void) | null>(null);
   const [pendingExit, setPendingExit] = useState<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const [diceRolling, setDiceRolling] = useState(false);
+  const [swipeDemoInterrupted, setSwipeDemoInterrupted] = useState(false);
+  const [swipeDemoPaused, setSwipeDemoPaused] = useState(false);
   const pendingExitRef = useRef<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const exitTimerRef = useRef<number | null>(null);
 
@@ -114,6 +116,79 @@ export default function App() {
   });
 
   const isExiting = Boolean(pendingExit);
+
+  const swipeDemoEligible =
+    state.showSwipeHint &&
+    state.view === 'discover' &&
+    state.mode === 'explore' &&
+    !state.isFlipped &&
+    !state.detailTermId &&
+    !pendingExit &&
+    !swipeDemoInterrupted;
+
+  useEffect(() => {
+    if (!swipeDemoEligible) {
+      setSwipeDemoPaused(false);
+      return;
+    }
+
+    let awaitingRelease = false;
+    let releaseTimer: number | null = null;
+
+    const finishInterrupt = () => {
+      if (releaseTimer) {
+        window.clearTimeout(releaseTimer);
+        releaseTimer = null;
+      }
+      awaitingRelease = false;
+      setSwipeDemoPaused(false);
+      setSwipeDemoInterrupted(true);
+    };
+
+    const onKeyDown = () => {
+      finishInterrupt();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          '.term-card button, .term-card input, .term-card a, .term-card [data-interactive="true"]'
+        )
+      ) {
+        awaitingRelease = true;
+        setSwipeDemoPaused(true);
+        return;
+      }
+      finishInterrupt();
+    };
+
+    const onPointerEnd = () => {
+      if (!awaitingRelease) return;
+      releaseTimer = window.setTimeout(finishInterrupt, 0);
+    };
+
+    const onClick = () => {
+      if (!awaitingRelease) return;
+      finishInterrupt();
+    };
+
+    window.addEventListener('keydown', onKeyDown, { capture: true, passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+    window.addEventListener('pointerup', onPointerEnd, { capture: true, passive: true });
+    window.addEventListener('pointercancel', onPointerEnd, { capture: true, passive: true });
+    window.addEventListener('click', onClick, { capture: true, passive: true });
+
+    return () => {
+      if (releaseTimer) window.clearTimeout(releaseTimer);
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
+      window.removeEventListener('pointerdown', onPointerDown, { capture: true });
+      window.removeEventListener('pointerup', onPointerEnd, { capture: true });
+      window.removeEventListener('pointercancel', onPointerEnd, { capture: true });
+      window.removeEventListener('click', onClick, { capture: true });
+    };
+  }, [swipeDemoEligible]);
 
   const handleRandomClick = () => {
     if (pendingExitRef.current) return;
@@ -269,6 +344,8 @@ export default function App() {
                   isFlipped={state.isFlipped}
                   resetKey={state.markDeckCardResetKey}
                   externalExit={pendingExit?.dir ?? null}
+                  showSwipeDemo={swipeDemoEligible}
+                  swipeDemoPaused={swipeDemoPaused}
                   onToggleFlip={() => {
                     if (pendingExitRef.current) return;
                     state.toggleFlip();
@@ -286,12 +363,9 @@ export default function App() {
               ) : null}
 
               {!state.activeQuiz && state.showSwipeHint && (
-                <div className="swipe-hint-bar" role="note">
-                  <span>Sola kaydır: Tekrar et · Sağa kaydır: Biliyorum · Dokun: Çevir</span>
-                  <button type="button" onClick={state.dismissSwipeHint}>
-                    Tamam
-                  </button>
-                </div>
+                <p className="sr-only swipe-hint-sr" role="note">
+                  Sola kaydır: Tekrar et · Sağa kaydır: Biliyorum · Dokun: Çevir
+                </p>
               )}
 
               {!state.activeQuiz && (
