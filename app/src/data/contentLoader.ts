@@ -1,6 +1,7 @@
 import rawGeneratedQuestions from './generated-questions.json';
 import rawQuestions from './questions.json';
 import rawTerms from './terms.json';
+import { hasValidOptions } from '../utils/quizEngine';
 import type {
   ConceptQuestion,
   ContentValidationReport,
@@ -70,8 +71,7 @@ export function validateContent(
       report.invalidQuestions.push({ questionId: q.id, reason: 'secenek-sayisi' });
       continue;
     }
-    const matches = q.options.filter((opt) => opt.id === q.correctOptionId);
-    if (matches.length !== 1) {
+    if (!hasValidOptions(q)) {
       report.invalidQuestions.push({ questionId: q.id, reason: 'gecersiz-dogru-cevap' });
       continue;
     }
@@ -93,8 +93,7 @@ export function validateContent(
       report.invalidQuestions.push({ questionId: q.id, reason: 'gorsel-secenek-sayisi' });
       continue;
     }
-    const matches = q.options.filter((opt) => opt.id === q.correctOptionId);
-    if (matches.length !== 1) {
+    if (!hasValidOptions(q)) {
       report.invalidQuestions.push({ questionId: q.id, reason: 'gecersiz-dogru-cevap' });
       continue;
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateContent } from '../data/contentLoader';
+import { loadAppContent, validateContent } from '../data/contentLoader';
 import rawQuestions from '../data/questions.json';
 import rawTerms from '../data/terms.json';
 import {
@@ -60,6 +60,145 @@ function makeFiveCardCustomDeck(today = '2026-12-23'): CoreAppState {
     undoSnapshot: null,
   };
 }
+
+describe('Oturum ve kart işlemlerinin bütünlüğü', () => {
+  const today = '2026-12-23';
+
+  it('ana desteyi iki kez bitirince 96 çentik, 38 mini test ve doğru yanıt sayıları korunur', () => {
+    const full = loadAppContent();
+    let state = makeInitialCore(today);
+    let quizzes = 0;
+    const visited = new Set<string>();
+    for (let step = 0; step < 2 * full.terms.length; step++) {
+      visited.add(state.session.currentTermId!);
+      state = applyCardEvaluation(state, 'know', full, today, step, () => 0.25).next;
+      if (!state.session.activeQuiz) continue;
+      quizzes++;
+      for (const item of state.session.activeQuiz.items) {
+        const { question } = item;
+        expect(visited.has(question.termId)).toBe(true);
+        state = applyQuizAnswer(state, question.correctOptionId, today).next;
+        state = applyQuizAdvance(state);
+      }
+      expect(state.session.activeQuiz?.completed).toBe(true);
+      state = applyCloseQuizToDeck(state, full.terms, today);
+    }
+    expect(visited.size).toBe(96);
+    expect(quizzes).toBe(38);
+    expect(state.stats.dailyEvaluatedByDate[today]).toHaveLength(96);
+    expect(state.stats.xp).toBe(960);
+    expect(state.stats.quizAnsweredCount).toBe(76);
+    expect(state.stats.quizCorrectCount).toBe(76);
+    expect(state.session.currentTermId).toBe(full.terms[0].id);
+  });
+
+  function openQuiz() {
+    let state = makeInitialCore(today);
+    for (let i = 0; i < 5; i++) {
+      state = applyCardEvaluation(state, 'know', content, today, i, () => 0.1).next;
+    }
+    return state;
+  }
+
+  it('geri alma, değerlendirmeden sonra eklenen veya kaldırılan yer imine dokunmaz', () => {
+    for (const saved of [false, true]) {
+      const state = makeInitialCore(today);
+      const id = state.session.currentTermId!;
+      state.progressMap[id] = { ...createEmptyProgress(id), saved };
+      const { next } = applyCardEvaluation(state, 'know', content, today);
+      next.progressMap[id] = { ...next.progressMap[id], saved: !saved };
+      const undo = applyUndo(next);
+      expect(undo.restoredProgress?.saved).toBe(!saved);
+      expect(undo.next.progressMap[id].selfStatus).toBe('none');
+      expect(undo.next.stats.xp).toBe(0);
+    }
+  });
+
+  it('başka sekmenin yeni mini test yanıtı ve tekrar takvimi eski geri alma kaydıyla silinmez', () => {
+    const state = makeInitialCore(today);
+    const id = state.session.currentTermId!;
+    const { next } = applyCardEvaluation(state, 'know', content, today, 1000);
+    next.progressMap[id] = applyQuizOutcome(next.progressMap[id], false, today, 2000);
+    next.stats.quizAnsweredCount++;
+    const undo = applyUndo(next);
+    expect(undo.restoredProgress).toBeNull();
+    expect(undo.next.progressMap[id].verifiedWrongCount).toBe(1);
+    expect(undo.next.progressMap[id].nextReviewDate).toBe(today);
+    expect(undo.next.stats.xp).toBe(10);
+  });
+
+  it('ilişkili terimden başlangıç kartına geri gidildiğinde aynı kart iki kez sorulmaz', () => {
+    const start = makeInitialCore(today);
+    const [first, second] = start.session.currentDeckIds;
+    const related = applyOpenTermInDeck(start, second, content.terms);
+    const back = applyOpenTermInDeck(related, first, content.terms);
+    const { next } = applyCardEvaluation(back, 'know', content, today);
+    expect(next.session.currentTermId).toBe(second);
+    expect(applyUndo(next).next.session.currentTermId).toBe(first);
+  });
+
+  it('geçersiz yanıt istatistiklere işlenmez ve yanıtlanmayan soru atlanmaz', () => {
+    const state = openQuiz();
+    expect(applyQuizAnswer(state, 'olmayan-secenek', today).next).toBe(state);
+    expect(applyQuizAdvance(state)).toBe(state);
+    const answer = state.session.activeQuiz!.items[0].question.correctOptionId;
+    const second = applyQuizAdvance(applyQuizAnswer(state, answer, today).next);
+    expect(applyQuizAdvance(second)).toBe(second);
+  });
+
+  it('eski oturumda eksik soru geçmişi ve yinelenen kartlar beşinci kartı bozmaz', () => {
+    const session = createInitialSession(content.terms, today);
+    session.currentDeckIds.push(session.currentDeckIds[0]);
+    session.roundEvaluatedIds = session.currentDeckIds.slice(1, 5);
+    session.roundEvaluatedIds.push(session.roundEvaluatedIds[0]);
+    Reflect.deleteProperty(session, 'usedQuestionIds');
+    const restored = restoreSessionState(session, {}, content.terms, today);
+    expect(restored.currentDeckIds).toHaveLength(content.terms.length);
+    expect(restored.roundEvaluatedIds).toHaveLength(4);
+    const state = { ...makeInitialCore(today), session: restored };
+    expect(applyCardEvaluation(state, 'know', content, today).openedQuiz).toBe(true);
+  });
+
+  it('geçersiz mini test kaydı yeniden açılışı engellemez', () => {
+    const { session } = openQuiz();
+    const quiz = session.activeQuiz!;
+    const empty = { ...quiz, items: [] };
+    const broken = { ...quiz, items: [{ question: { ...quiz.items[0].question, options: [] } }] };
+    for (const invalid of [empty, broken, { ...quiz, currentIndex: 99 }]) {
+      const restored = restoreSessionState(
+        { ...session, activeQuiz: invalid } as SessionState, {}, content.terms, today
+      );
+      expect(restored.activeQuiz).toBeNull();
+      expect(restored.currentTermId).toBe(session.currentTermId);
+    }
+  });
+
+  it('sürüm geçişinde mini test yanıtlarını korur ve yeni kartı ana desteye ekler', () => {
+    const state = openQuiz();
+    const quiz = state.session.activeQuiz!;
+    const { session } = applyQuizAnswer(state, quiz.items[0].question.correctOptionId, today).next;
+    const missing = session.currentDeckIds.pop()!;
+    const restored = restoreSessionState(session, state.progressMap, content.terms, today);
+    expect(restored.activeQuiz).toEqual(session.activeQuiz);
+    expect(restored.currentDeckIds).toContain(missing);
+  });
+
+  it('kişisel destede ertesi gün yenileme, açık kartı ve ana deste sıralama tarihini korur', () => {
+    const { session } = applyCardEvaluation(makeFiveCardCustomDeck(today), 'know', content, today).next;
+    const restored = restoreSessionState(session, {}, content.terms, addLocalDays(today, 1));
+    expect(restored.currentTermId).toBe(session.currentTermId);
+    expect(restored.deckOrderDate).toBe(today);
+    expect(restored.currentDeckIds).toEqual(session.currentDeckIds);
+  });
+
+  it('tüm kartları kaldırılan kişisel destenin filtresi ana destede kalmaz', () => {
+    const { session } = makeFiveCardCustomDeck(today);
+    session.currentDeckIds = ['kaldirilan-terim'];
+    const restored = restoreSessionState(session, {}, content.terms, today);
+    expect(restored.currentDeckIds).toHaveLength(content.terms.length);
+    expect(restored.customDeckFilter).toBeNull();
+  });
+});
 
 describe('Mini test sonrası Geri al istatistik bütünlüğü (Hata 2)', () => {
   it('mini testten sonra bir kart değerlendirip geri alınca test istatistikleri ve doğrulanmış kayıtlar bozulmaz', () => {

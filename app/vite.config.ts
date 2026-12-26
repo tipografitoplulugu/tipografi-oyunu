@@ -66,6 +66,8 @@ function buildManifest(base: string): string {
 function tipografiPwaPlugin(base: string): Plugin {
   return {
     name: 'tipografi-pwa-plugin',
+    // Vite'ın HTML eklentisi son index.html dosyasını pakete ekledikten sonra çalış.
+    enforce: 'post',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const reqPath = req.url?.split('?')[0];
@@ -119,29 +121,24 @@ function tipografiPwaPlugin(base: string): Plugin {
 
       const precacheUrls = Array.from(precacheSet).sort();
 
-      const hash = createHash('sha256');
-      hash.update(base);
-      hash.update(manifestSource);
+      const integrity: Record<string, string> = {};
       for (const fileName of precacheUrls) {
-        hash.update(fileName);
         const item = bundle[fileName];
-        if (item) {
-          if (item.type === 'chunk') hash.update(item.code);
-          else if (typeof item.source === 'string') hash.update(item.source);
-          else hash.update(item.source);
-        } else {
-          const publicFilePath = resolve(__dirname, 'public', fileName);
-          if (existsSync(publicFilePath)) {
-            hash.update(readFileSync(publicFilePath));
-          }
-        }
+        let bytes: string | Uint8Array;
+        if (fileName === 'manifest.webmanifest') bytes = manifestSource;
+        else if (item) bytes = item.type === 'chunk' ? item.code : item.source;
+        else bytes = readFileSync(resolve(__dirname, 'public', fileName));
+        integrity[fileName] = 'sha256-' + createHash('sha256').update(bytes).digest('base64');
       }
-      const cacheVersion = `tipografi-sozlugu-v${hash.digest('hex').slice(0, 10)}`;
 
       const templatePath = resolve(__dirname, 'src/pwa/sw-template.js');
       const swTemplate = readFileSync(templatePath, 'utf8');
+      // Yalnızca SW değiştiğinde de eski sürümün çalışan önbelleğine yazma.
+      const hash = createHash('sha256').update(base).update(swTemplate).update(JSON.stringify(integrity));
+      const cacheVersion = `tipografi-sozlugu-v${hash.digest('hex').slice(0, 10)}`;
       const swSource = swTemplate
         .replace('__CACHE_VERSION__', cacheVersion)
+        .replace('__PRECACHE_INTEGRITY__', JSON.stringify(integrity))
         .replace('__PRECACHE_URLS__', JSON.stringify(precacheUrls, null, 2));
 
       this.emitFile({

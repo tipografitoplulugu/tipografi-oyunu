@@ -112,34 +112,38 @@ export function createEmptyStats(): AppStats {
   };
 }
 
+function count(value: number): number {
+  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
 export function applyStatsDelta(base: AppStats, delta: StatsDelta): AppStats {
   const nextDaily = { ...base.dailyEvaluatedByDate };
+  const answered = Math.max(0, count(base.quizAnsweredCount) + (delta.quizAnsweredDelta ?? 0));
+  const correct = Math.max(0, count(base.quizCorrectCount) + (delta.quizCorrectDelta ?? 0));
   if (delta.addDaily) {
     const { dateKey, termId } = delta.addDaily;
-    const existing = nextDaily[dateKey] ?? [];
+    const existing = Array.isArray(nextDaily[dateKey]) ? nextDaily[dateKey] : [];
     if (!existing.includes(termId)) {
       nextDaily[dateKey] = [...existing, termId];
     }
   }
   if (delta.removeDaily) {
     const { dateKey, termId } = delta.removeDaily;
-    const existing = nextDaily[dateKey] ?? [];
+    const existing = Array.isArray(nextDaily[dateKey]) ? nextDaily[dateKey] : [];
     nextDaily[dateKey] = existing.filter((id) => id !== termId);
   }
 
   return {
-    xp: Math.max(0, base.xp + (delta.xpDelta ?? 0)),
+    xp: Math.max(0, count(base.xp) + (delta.xpDelta ?? 0)),
     dailyEvaluatedByDate: nextDaily,
-    quizAnsweredCount: Math.max(0, base.quizAnsweredCount + (delta.quizAnsweredDelta ?? 0)),
-    quizCorrectCount: Math.max(0, base.quizCorrectCount + (delta.quizCorrectDelta ?? 0)),
+    quizAnsweredCount: answered,
+    quizCorrectCount: Math.min(correct, answered),
   };
 }
 
 export async function requestPersistentStorage(): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !navigator.storage?.persist) {
-    return false;
-  }
   try {
+    if (typeof navigator === 'undefined' || !navigator.storage?.persist) return false;
     if (navigator.storage.persisted) {
       const already = await navigator.storage.persisted();
       if (already) return true;
@@ -159,12 +163,11 @@ const memoryFallback: Omit<PersistedData, 'storageAvailable'> = {
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function openDB(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') {
-    return Promise.resolve(null);
-  }
   if (!dbPromise) {
     dbPromise = new Promise((resolve) => {
       try {
+        // Bazı gizlilik kiplerinde indexedDB özelliğini okumak bile hata verir.
+        let blocked = false;
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
@@ -175,9 +178,24 @@ function openDB(): Promise<IDBDatabase | null> {
             db.createObjectStore(STORE_META);
           }
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (blocked) {
+            db.close();
+            return;
+          }
+          db.onclose = () => { dbPromise = null; };
+          db.onversionchange = () => {
+            db.close();
+            dbPromise = null;
+          };
+          resolve(db);
+        };
         req.onerror = () => resolve(null);
-        req.onblocked = () => resolve(null);
+        req.onblocked = () => {
+          blocked = true;
+          resolve(null);
+        };
       } catch {
         resolve(null);
       }
@@ -214,9 +232,16 @@ export async function loadPersistedData(): Promise<PersistedData> {
             map[item.termId] = item;
           }
         }
+        const stats = statsReq.result ? applyStatsDelta(statsReq.result, {}) : null;
+        if (stats) {
+          const daily = stats.dailyEvaluatedByDate;
+          for (const key of Object.keys(daily)) {
+            if (!Array.isArray(daily[key])) delete daily[key];
+          }
+        }
         resolve({
           progressMap: map,
-          stats: (statsReq.result as AppStats) ?? null,
+          stats,
           session: (sessionReq.result as SessionState) ?? null,
           storageAvailable: true,
         });
@@ -273,7 +298,7 @@ export async function saveProgressItem(item: TermProgress): Promise<boolean> {
 export async function commitProgressAndStatsTransaction(
   item: TermProgress | null,
   delta: StatsDelta,
-  options?: { guardDiscoveryXpTermId?: string }
+  options?: { guardDiscoveryXpTermId?: string; session?: SessionState }
 ): Promise<{ stats: AppStats; ok: boolean }> {
   const fallbackBase = memoryFallback.stats ?? createEmptyStats();
   const fallbackItem = options?.guardDiscoveryXpTermId
@@ -289,6 +314,7 @@ export async function commitProgressAndStatsTransaction(
     memoryFallback.progressMap[item.termId] = item;
   }
   memoryFallback.stats = fallbackNext;
+  if (options?.session) memoryFallback.session = options.session;
 
   const db = await openDB();
   if (!db) {
@@ -321,6 +347,7 @@ export async function commitProgressAndStatsTransaction(
         committedStats = applyStatsDelta(currentStats, effectiveDelta);
         memoryFallback.stats = committedStats;
         metaStore.put(committedStats, 'stats');
+        if (options?.session) metaStore.put(options.session, 'session');
         if (item) {
           progressStore.put(item);
         }

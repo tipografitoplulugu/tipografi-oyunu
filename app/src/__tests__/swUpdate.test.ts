@@ -86,8 +86,9 @@ function instantiateSW(options: {
   cacheVersion: string;
   precacheUrls: string[];
   caches: ReturnType<typeof createCacheStorage>;
-  fetchImpl: (req: { url: string; mode?: string; method?: string; cache?: string }) => Promise<MockResponse>;
+  fetchImpl: (req: { url: string; mode?: string; method?: string; cache?: string; integrity?: string }) => Promise<MockResponse>;
   hasActiveWorker: boolean;
+  integrity?: Record<string, string>;
 }) {
   const listeners = new Map<string, (event: unknown) => void>();
   let skipWaitingCalled = 0;
@@ -115,11 +116,13 @@ function instantiateSW(options: {
   class MockRequest {
     url: string;
     cache?: string;
+    integrity?: string;
     method: string;
     mode?: string;
-    constructor(url: string, init?: { cache?: string; method?: string; mode?: string }) {
+    constructor(url: string, init?: RequestInit) {
       this.url = url;
       this.cache = init?.cache;
+      this.integrity = init?.integrity;
       this.method = init?.method ?? 'GET';
       this.mode = init?.mode;
     }
@@ -127,6 +130,7 @@ function instantiateSW(options: {
 
   const code = swTemplate
     .replace('__CACHE_VERSION__', options.cacheVersion)
+    .replace('__PRECACHE_INTEGRITY__', JSON.stringify(options.integrity ?? {}))
     .replace('__PRECACHE_URLS__', JSON.stringify(options.precacheUrls));
 
   const factory = new Function('self', 'caches', 'fetch', 'Request', 'URL', code);
@@ -181,6 +185,46 @@ describe('Service Worker atomik sürüm güncellemesi (Hata 1)', () => {
   const BASE = 'https://example.github.io/tipografi-oyunu/';
   const URLS_A = ['index.html', 'assets/app-A.js', 'manifest.webmanifest'];
   const URLS_B = ['index.html', 'assets/app-B.js', 'manifest.webmanifest'];
+
+  it('sunucu eski HTML döndürürse yeni sürüm kurulmaz ve çalışan önbellek korunur', async () => {
+    const caches = createCacheStorage();
+    const active = await caches.open('tipografi-sozlugu-vA');
+    await active.put(BASE + 'index.html', makeResponse(BASE + 'index.html', 'A'));
+    const sw = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vB',
+      precacheUrls: URLS_B,
+      integrity: { 'index.html': 'sha256-indexB' },
+      caches,
+      hasActiveWorker: true,
+      fetchImpl: async (req) => {
+        // Fetch, beklenen bütünlük değeri verilmişse farklı içeriği reddeder.
+        if (req.url.endsWith('index.html') && req.integrity === 'sha256-indexB') {
+          throw new TypeError('Eski HTML');
+        }
+        return makeResponse(req.url, 'A');
+      },
+    });
+    await expect(sw.install()).rejects.toThrow('Eski HTML');
+    expect(await caches.keys()).toEqual(['tipografi-sozlugu-vA']);
+    expect((await active.match(BASE + 'index.html'))?.body).toBe('A');
+  });
+
+  it('aynı alan adında başka bir alt yola kurulu oyunun çevrimdışı dosyaları silinmez', async () => {
+    const caches = createCacheStorage();
+    const other = await caches.open('tipografi-sozlugu-vOther');
+    const url = 'https://example.github.io/deneme/index.html';
+    await other.put(url, makeResponse(url, 'Başka kurulum'));
+    const sw = instantiateSW({
+      cacheVersion: 'tipografi-sozlugu-vB',
+      precacheUrls: URLS_B,
+      caches,
+      hasActiveWorker: true,
+      fetchImpl: async (req) => makeResponse(req.url, 'B'),
+    });
+    await sw.install();
+    await sw.activate();
+    expect(await caches.keys()).toContain('tipografi-sozlugu-vOther');
+  });
 
   it('yarım kalan B güncellemesinde A önbelleği kirlenmez ve A çevrimdışı bütün olarak açılır', async () => {
     const caches = createCacheStorage();

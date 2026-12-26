@@ -6,6 +6,88 @@ async function waitForReady(page: Page) {
 }
 
 test.describe('Faz 2 — Etkileşim ve düzen doğrulaması', () => {
+  test('küçük ekranda Devam sonraki soruyu en baştan açar', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await waitForReady(page);
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(400);
+    }
+    await page.locator('.quiz-option').first().click();
+    const card = page.locator('.quiz-card');
+    await card.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.getByRole('button', { name: 'Devam' }).click();
+    await expect(page.locator('.visual-option-card')).toHaveCount(2);
+    await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBe(0);
+  });
+
+  test('klavye ile kart değişimi önceki sürüklemeyi sonlandırır', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await waitForReady(page);
+    await page.clock.fastForward(600);
+    const box = (await page.locator('.term-card').boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height * 0.35;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 120, y, { steps: 5 });
+    await expect(page.locator('.term-card')).toHaveClass(/dragging/);
+    await page.keyboard.press('ArrowRight');
+    await page.clock.fastForward(500);
+    await expect(page.locator('.deck-position')).toHaveText('02 / 96');
+    await page.mouse.up();
+    await page.clock.fastForward(500);
+    await expect(page.locator('.deck-position')).toHaveText('02 / 96');
+  });
+
+  test('ikinci parmak sürüklemeyi devralmaz ve odak kaybı kartı değerlendirmez', async ({ page }) => {
+    await page.goto('/');
+    await waitForReady(page);
+    const card = page.locator('.term-card');
+    const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientX: 60, clientY: 100 };
+    await card.dispatchEvent('pointerdown', touch);
+    await card.dispatchEvent('pointermove', { ...touch, clientX: 190 });
+    const second = { ...touch, pointerId: 2, isPrimary: false };
+    await card.dispatchEvent('pointerdown', second);
+    await card.dispatchEvent('pointerup', second);
+    await expect(card).toHaveClass(/dragging/);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await expect(card).not.toHaveClass(/dragging|flipped/);
+    await card.dispatchEvent('pointerup', { ...touch, clientX: 190 });
+    await expect(card).not.toHaveClass(/exit-|flipped/);
+    await expect(page.locator('.deck-position')).toHaveText('01 / 96');
+  });
+
+  test('tarayıcı kısayolları kart değerlendirmez, Destem sekmeleri oklarla seçilir', async ({ page }) => {
+    await page.goto('/');
+    await waitForReady(page);
+    await page.keyboard.press('Control+ArrowRight');
+    await page.waitForTimeout(450);
+    await expect(page.locator('.deck-position')).toHaveText('01 / 96');
+    await page.getByRole('button', { name: 'Destem', exact: true }).click();
+    await page.getByRole('tab', { selected: true }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('tab', { name: /Bildiklerim/, selected: true })).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(page.getByRole('tab', { name: /Kaydettiklerim/, selected: true })).toBeFocused();
+  });
+
+  test('Rastgele art arda kullanıldığında son animasyon erken durmaz', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await waitForReady(page);
+    const random = page.locator('.action-circle.random');
+    await random.click();
+    await page.clock.fastForward(350);
+    await random.click();
+    await page.clock.fastForward(250);
+    await expect(random).toHaveClass(/rolling/);
+    await page.clock.fastForward(350);
+    await expect(random).not.toHaveClass(/rolling/);
+  });
+
   test('#5 arka yüzde metne dokununca çevrilir, yatay kaydırma değerlendirir, taşma işareti görünür', async ({
     page,
   }) => {

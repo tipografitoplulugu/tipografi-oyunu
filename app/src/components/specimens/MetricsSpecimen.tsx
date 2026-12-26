@@ -144,6 +144,7 @@ export function MetricsControl({
       <button
         type="button"
         className={focus === 'baseline' ? 'active' : ''}
+        aria-pressed={focus === 'baseline'}
         onClick={(e) => {
           e.stopPropagation();
           onChange('baseline');
@@ -154,6 +155,7 @@ export function MetricsControl({
       <button
         type="button"
         className={focus === 'xheight' ? 'active' : ''}
+        aria-pressed={focus === 'xheight'}
         onClick={(e) => {
           e.stopPropagation();
           onChange('xheight');
@@ -164,6 +166,7 @@ export function MetricsControl({
       <button
         type="button"
         className={focus === 'both' ? 'active' : ''}
+        aria-pressed={focus === 'both'}
         onClick={(e) => {
           e.stopPropagation();
           onChange('both');

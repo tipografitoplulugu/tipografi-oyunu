@@ -1,5 +1,66 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+
+test('önbellek listesi ve bütünlük değerleri son üretim dosyalarıyla eşleşir', () => {
+  const sw = readFileSync('dist/sw.js', 'utf8');
+  const urls = JSON.parse(sw.match(/const PRECACHE_URLS = (\[[^;]+\]);/)![1]) as string[];
+  const integrity = JSON.parse(sw.match(/const PRECACHE_INTEGRITY = (\{[^;]+\});/)?.[1] ?? '{}');
+  expect(urls).toContain('index.html');
+  expect(urls.some((url) => url.endsWith('.js'))).toBe(true);
+  for (const url of urls) {
+    const bytes = readFileSync(resolve('dist', url));
+    expect(integrity[url], url).toBe('sha256-' + createHash('sha256').update(bytes).digest('base64'));
+  }
+});
+
+test('kart işlemi iptal edilirse yenilemede oturum ilerlemenin önüne geçmez', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.term-card')).toBeVisible();
+  await page.evaluate(() => {
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args: Parameters<typeof original>) {
+      const tx = original.apply(this, args);
+      if (tx.mode === 'readwrite' && tx.objectStoreNames.contains('progress')) {
+        queueMicrotask(() => tx.abort());
+      }
+      return tx;
+    };
+  });
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.deck-position')).toHaveText('02 / 96');
+  await expect(page.locator('.storage-warning-banner')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.deck-position')).toHaveText('01 / 96');
+  await page.getByRole('button', { name: 'Çetele' }).click();
+  await expect(page.locator('.daily-goal-top strong')).toHaveText('0 / 5');
+});
+
+test('ilk okuma iptal olursa boş oturum kayıtlı konumun üzerine yazılmaz', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.term-card')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.deck-position')).toHaveText('02 / 96');
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('aborted')) return;
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args: Parameters<typeof original>) {
+      const tx = original.apply(this, args);
+      if (tx.mode === 'readonly') {
+        sessionStorage.setItem('aborted', '1');
+        queueMicrotask(() => tx.abort());
+      }
+      return tx;
+    };
+  });
+  await page.reload();
+  await expect(page.locator('.storage-warning-banner')).toBeVisible();
+  await expect(page.locator('.deck-position')).toHaveText('01 / 96');
+  await page.reload();
+  await expect(page.locator('.deck-position')).toHaveText('02 / 96');
+});
 
 test('#18 sw.js precache listesinde .woff bulunmaz, .woff2 bulunur ve çevrimdışı açılır', async ({
   page,

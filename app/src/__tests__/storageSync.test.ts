@@ -1,8 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyStatsDelta } from '../storage/db';
-import type { AppStats } from '../types';
+import type { AppStats, SessionState } from '../types';
+import { createEmptyProgress } from '../utils/srs';
 
 describe('Çoklu sekme atomik istatistik deltasını birleştirme (Faz 5 #20)', () => {
+  it('eski kayıtta eksik sayaçlar NaN üretmez, bozuk günlük liste işlem hatasına yol açmaz', () => {
+    const old = { xp: 20, dailyEvaluatedByDate: { bugün: 1 } } as unknown as AppStats;
+    expect(applyStatsDelta(old, {
+      addDaily: { dateKey: 'bugün', termId: 'govde' },
+      quizAnsweredDelta: 1,
+    })).toEqual({
+      xp: 20, dailyEvaluatedByDate: { bugün: ['govde'] },
+      quizAnsweredCount: 1, quizCorrectCount: 0,
+    });
+  });
+
   it('iki sekme farklı kartları değerlendirince XP ve günlük sayaç toplanır', () => {
     const today = '2026-12-25';
     const initial: AppStats = {
@@ -76,6 +88,39 @@ describe('#9 IndexedDB abort hata yönetimi', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.resetModules();
+  });
+
+  it('depolama erişiminde SecurityError atan tarayıcıda bellek kipine düşer', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const denied = () => { throw new DOMException('Erişim engellendi', 'SecurityError'); };
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get: denied });
+    vi.stubGlobal('navigator', { get storage() { return denied(); } });
+    const db = await import('../storage/db');
+    expect((await db.loadPersistedData()).storageAvailable).toBe(false);
+    expect(await db.saveProgressItem(createEmptyProgress('govde'))).toBe(false);
+    expect(await db.requestPersistentStorage()).toBe(false);
+  });
+
+  it('beklenmedik bağlantı kapanmasından sonra yazmak için veritabanını yeniden açar', async () => {
+    const fakeDb = {
+      onclose: null as null | (() => void),
+      transaction: () => {
+        const tx = { oncomplete: null as null | (() => void), objectStore: () => ({ put() {} }) };
+        queueMicrotask(() => tx.oncomplete?.());
+        return tx;
+      },
+    };
+    const open = vi.fn(() => {
+      const req = { result: fakeDb, onsuccess: null as null | (() => void) };
+      queueMicrotask(() => req.onsuccess?.());
+      return req;
+    });
+    vi.stubGlobal('indexedDB', { open });
+    const db = await import('../storage/db');
+    await db.saveMetaValue('stats', db.createEmptyStats());
+    fakeDb.onclose?.();
+    await db.saveMetaValue('stats', db.createEmptyStats());
+    expect(open).toHaveBeenCalledTimes(2);
   });
 
   it('saveProgressItem ve saveMetaValue tx.onabort olduğunda asılı kalmadan false döner', async () => {
@@ -235,6 +280,7 @@ describe('İlerlemeyi sıfırlama yardımcıları ve tek işlem / reset yayını
               };
             }
             return {
+              get: (key: string) => makeReq(() => storeMeta.get(key)),
               clear: () => {
                 storeMeta.clear();
               },
@@ -256,6 +302,33 @@ describe('İlerlemeyi sıfırlama yardımcıları ve tek işlem / reset yayını
 
     return { fakeDb, storeProgress, storeMeta, txCalls };
   }
+
+  it('yanıt, test sayacı ve oturum konumunu aynı IndexedDB işleminde yazar', async () => {
+    vi.stubGlobal('BroadcastChannel', createFakeBroadcastChannelClass([]));
+    const { fakeDb, storeMeta, storeProgress, txCalls } = createFakeIndexedDb([]);
+    vi.stubGlobal('indexedDB', {
+      open() {
+        const req = { result: fakeDb, onsuccess: null as null | (() => void) };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+    const db = await import('../storage/db');
+    const item = { ...createEmptyProgress('govde'), verifiedCorrectCount: 1 };
+    const session: SessionState = {
+      currentDeckIds: ['uyumlama', 'govde'], deckIndex: 1, customDeckFilter: null,
+      mode: 'study', sessionInitialized: true, lastSessionDate: '2026-12-26',
+      roundEvaluatedIds: [], usedQuestionIds: [], activeQuiz: null,
+    };
+    const result = await db.commitProgressAndStatsTransaction(
+      item, { quizAnsweredDelta: 1, quizCorrectDelta: 1 }, { session }
+    );
+    expect(result.ok).toBe(true);
+    expect(storeProgress.get('govde')).toEqual(item);
+    expect(storeMeta.get('stats')).toMatchObject({ quizAnsweredCount: 3, quizCorrectCount: 2 });
+    expect(storeMeta.get('session')).toEqual(session);
+    expect(txCalls).toEqual([{ stores: ['progress', 'meta'], mode: 'readwrite' }]);
+  });
 
   it('buildResetProgressRecords clearBookmarks=false iken yalnızca yer imini temizleyerek korur, true iken boş dizi döner', async () => {
     const dbMod = await import('../storage/db');

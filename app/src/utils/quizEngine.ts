@@ -12,6 +12,35 @@ export interface QuizSelectionContext {
   dueSeenTermIds?: readonly string[];
 }
 
+export function hasValidOptions(question: QuizQuestion): boolean {
+  const { options, correctOptionId } = question;
+  if (!Array.isArray(options) || options.length !== (question.kind === 'concept' ? 4 : 2)) {
+    return false;
+  }
+  const ids = new Set<string>();
+  for (const option of options) {
+    if (typeof option?.id !== 'string' || !option.id || ids.has(option.id)) return false;
+    ids.add(option.id);
+  }
+  return ids.has(correctOptionId);
+}
+
+// Kaydedilen soru ve seçenek sırası, içerik sürümü değişse de aynen kullanılmalı.
+export function isResumableQuiz(quiz: ActiveQuizState | null): quiz is ActiveQuizState {
+  if (!quiz || quiz.completed || !Array.isArray(quiz.items) ||
+      !Number.isInteger(quiz.currentIndex) || !quiz.items[quiz.currentIndex]) return false;
+  return quiz.items.every((item) => {
+    const q = item?.question;
+    if (!q || typeof q.prompt !== 'string' || typeof q.explanation !== 'string' ||
+        typeof q.termId !== 'string' || !hasValidOptions(q)) return false;
+    if (q.kind === 'concept') return q.options.every((opt) => typeof opt.label === 'string');
+    return q.kind === 'visual' && typeof q.referenceText === 'string' &&
+      (!q.referenceLines || (Array.isArray(q.referenceLines) &&
+        q.referenceLines.every((line) => typeof line === 'string'))) &&
+      q.options.every((opt) => typeof opt.variant === 'string');
+  });
+}
+
 export function shuffle<T>(items: readonly T[], rng: () => number = Math.random): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -131,8 +160,12 @@ export function buildMiniQuiz(
     const roundOnlyTiers = [roundSet];
     const fallbackTiers = [dueOnlySet, otherSeenSet];
 
+    // Tek görsel terimi kavram sorusuna ayırırsak iki farklı tür seçemeyiz.
+    const visualTerms = new Set(visualPool.filter((q) => !usedSet.has(q.id)).map((q) => q.termId));
+    const reserveVisual = visualTerms.size === 1 ? visualTerms : emptyExclude;
     let reusedRoundQuestion = false;
     let q1 =
+      pickByTiers(conceptPool, roundOnlyTiers, reserveVisual, usedSet, rng) ??
       pickByTiers(conceptPool, roundOnlyTiers, emptyExclude, usedSet, rng) ??
       pickByTiers(visualPool, roundOnlyTiers, emptyExclude, usedSet, rng);
 

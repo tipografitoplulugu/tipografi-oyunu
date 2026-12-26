@@ -10,6 +10,26 @@ import {
 } from '../utils/srs';
 
 describe('SRS ve yerel tarih hesaplaması', () => {
+  it('geçersiz tekrar tarihi kartı kalıcı olarak takvim dışına çıkarmaz', () => {
+    const raw = {
+      ...createEmptyProgress('govde'), selfStatus: 'repeat' as const, nextReviewDate: 'NaN-NaN-NaN',
+    };
+    const { progressMap } = migrateLegacyProgressMap({ govde: raw }, '2026-12-26');
+    expect(isCardDue(progressMap.govde, '2026-12-26')).toBe(true);
+  });
+
+  it('eski kayıttaki geçersiz aşamayı onarır ve geçerli bir tekrar tarihi üretir', () => {
+    const today = '2026-12-26';
+    for (const srsStage of [-1, 1.5]) {
+      const raw = { ...createEmptyProgress('govde'), srsStage, nextReviewDate: today };
+      const { progressMap, migratedItems } = migrateLegacyProgressMap({ govde: raw }, today);
+      const progress = applyQuizOutcome(progressMap.govde, true, today);
+      expect(progress.nextReviewDate).toBe('2026-12-27');
+      expect(migratedItems).toHaveLength(1);
+      expect(migrateLegacyProgressMap(progressMap, today).migratedItems).toHaveLength(0);
+    }
+  });
+
   it('yerel tarih anahtarını gün ekleme/çıkarma ile doğru hesaplar', () => {
     const key = getLocalDateKey(new Date(2026, 11, 30, 23, 55));
     expect(key).toBe('2026-12-30');

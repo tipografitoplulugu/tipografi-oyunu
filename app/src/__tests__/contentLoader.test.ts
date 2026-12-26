@@ -5,6 +5,14 @@ import rawTerms from '../data/terms.json';
 import type { QuestionPool, TermDataset } from '../types';
 
 describe('contentLoader & validateContent', () => {
+  it('doğru yanıt tek olsa bile yinelenen seçenek kimliklerini reddeder', () => {
+    const pool = structuredClone(rawQuestions) as unknown as QuestionPool;
+    const q = pool.concept[0];
+    q.options[2].id = q.options[1].id;
+    const result = validateContent(rawTerms as unknown as TermDataset, pool);
+    expect(result.report.invalidQuestions.map((item) => item.questionId)).toEqual([q.id]);
+  });
+
   it('sozluk.md kaynaklı 96 terimde yinelenen ID, kırık ilişki veya geçersiz soru yok', () => {
     const validated = validateContent(
       rawTerms as unknown as TermDataset,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { CustomDeckFilter, Term, TermProgress } from '../types';
 import { categoryColor } from '../utils/colors';
 import { isCardDue } from '../utils/srs';
@@ -40,6 +40,23 @@ export function CollectionView({
   onToggleSave,
 }: CollectionViewProps) {
   const [tab, setTab] = useState<CustomDeckFilter>('saved');
+  const tabButtons = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const count = TABS.length;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight': next = (index + 1) % count; break;
+      case 'ArrowLeft': next = (index + count - 1) % count; break;
+      case 'Home': next = 0; break;
+      case 'End': next = count - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    setTab(TABS[next].id);
+    tabButtons.current[next]?.focus();
+  }
 
   const lists = useMemo(() => {
     return {
@@ -67,12 +84,17 @@ export function CollectionView({
       </div>
 
       <div className="filter-row" role="tablist" aria-label="Liste seçimi">
-        {TABS.map((item) => (
+        {TABS.map((item, index) => (
           <button
             key={item.id}
+            ref={(el) => { tabButtons.current[index] = el; }}
+            id={`collection-tab-${item.id}`}
             type="button"
             role="tab"
+            tabIndex={tab === item.id ? 0 : -1}
+            aria-controls="collection-panel"
             aria-selected={tab === item.id}
+            onKeyDown={(event) => handleTabKey(event, index)}
             className={`chip ${tab === item.id ? 'active' : ''}`}
             onClick={() => setTab(item.id)}
           >
@@ -94,7 +116,13 @@ export function CollectionView({
         </button>
       </div>
 
-      <div className="term-list">
+      <div
+        className="term-list"
+        id="collection-panel"
+        role="tabpanel"
+        aria-labelledby={`collection-tab-${tab}`}
+        tabIndex={activeItems.length === 0 ? 0 : undefined}
+      >
         {activeItems.length === 0 ? (
           <div className="empty-state">
             <h2>{activeTabMeta.label} boş</h2>

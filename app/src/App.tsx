@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { CardDeck } from './components/CardDeck';
 import { CollectionView } from './components/CollectionView';
 import {
@@ -32,9 +32,10 @@ export default function App() {
   const [swipeDemoPaused, setSwipeDemoPaused] = useState(false);
   const pendingExitRef = useRef<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const exitTimerRef = useRef<number | null>(null);
+  const diceTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    registerServiceWorker({
+    return registerServiceWorker({
       onUpdateReady: (applyUpdate) => {
         setSwUpdateFn(() => applyUpdate);
       },
@@ -59,61 +60,63 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+      if (diceTimerRef.current !== null) window.clearTimeout(diceTimerRef.current);
     };
   }, []);
 
   // Klavye kısayolları (form kontrolleri odaktayken devre dışı)
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' && state.detailTermId) {
+      e.preventDefault();
+      state.closeDetail();
+      return;
+    }
+
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    if (!state.ready || state.view !== 'discover' || state.detailTermId || state.activeQuiz || !state.currentTerm) {
+      return;
+    }
+
+    const isInteractiveControl =
+      target instanceof Element && Boolean(target.closest('button, a, [role="button"]'));
+    if (e.key === ' ' && isInteractiveControl) {
+      return;
+    }
+
+    if (e.repeat || pendingExitRef.current) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      triggerActionEvaluate('know');
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      triggerActionEvaluate('repeat');
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      state.toggleFlip();
+    }
+  });
+
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && state.detailTermId) {
-        e.preventDefault();
-        state.closeDetail();
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (!state.ready || state.view !== 'discover' || state.detailTermId || state.activeQuiz) {
-        return;
-      }
-
-      const isInteractiveControl =
-        target instanceof Element && Boolean(target.closest('button, a, [role="button"]'));
-      if (e.key === ' ' && isInteractiveControl) {
-        return;
-      }
-
-      if (e.repeat || pendingExitRef.current) {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ') {
-          e.preventDefault();
-        }
-        return;
-      }
-
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        triggerActionEvaluate('know');
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        triggerActionEvaluate('repeat');
-      } else if (e.key === ' ') {
-        e.preventDefault();
-        state.toggleFlip();
-      }
-    };
-
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   const isExiting = Boolean(pendingExit);
 
@@ -194,7 +197,8 @@ export default function App() {
     if (pendingExitRef.current) return;
     setDiceRolling(true);
     state.pickRandom();
-    window.setTimeout(() => setDiceRolling(false), 550);
+    if (diceTimerRef.current !== null) window.clearTimeout(diceTimerRef.current);
+    diceTimerRef.current = window.setTimeout(() => setDiceRolling(false), 550);
   };
 
   const detailTerm = state.detailTermId ? content.termsById[state.detailTermId] ?? null : null;
@@ -342,7 +346,7 @@ export default function App() {
                   progress={state.progressMap[state.currentTerm.id]}
                   mode={state.mode}
                   isFlipped={state.isFlipped}
-                  resetKey={state.markDeckCardResetKey}
+                  key={`${state.currentTerm.id}-${state.markDeckCardResetKey}`}
                   externalExit={pendingExit?.dir ?? null}
                   showSwipeDemo={swipeDemoEligible}
                   swipeDemoPaused={swipeDemoPaused}

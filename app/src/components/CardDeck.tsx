@@ -23,7 +23,6 @@ interface CardDeckProps {
   progress: TermProgress | undefined;
   mode: DeckMode;
   isFlipped: boolean;
-  resetKey: number;
   onToggleFlip: () => void;
   onEvaluate: (action: 'know' | 'repeat') => void;
   onToggleSave: (termId: string) => void;
@@ -44,7 +43,6 @@ export function CardDeck({
   progress,
   mode,
   isFlipped,
-  resetKey,
   onToggleFlip,
   onEvaluate,
   onToggleSave,
@@ -53,7 +51,6 @@ export function CardDeck({
   showSwipeDemo = false,
   swipeDemoPaused = false,
 }: CardDeckProps) {
-  const cardRef = useRef<HTMLElement | null>(null);
   const backBodyRef = useRef<HTMLDivElement | null>(null);
   const studyDefRef = useRef<HTMLParagraphElement | null>(null);
   const pointerState = useRef<{
@@ -61,8 +58,7 @@ export function CardDeck({
     pointerId: number;
     startX: number;
     startY: number;
-    dx: number;
-    dy: number;
+    threshold: number;
     lockedAxis: 'none' | 'x' | 'y';
     moved: boolean;
   }>({
@@ -70,8 +66,7 @@ export function CardDeck({
     pointerId: -1,
     startX: 0,
     startY: 0,
-    dx: 0,
-    dy: 0,
+    threshold: 90,
     lockedAxis: 'none',
     moved: false,
   });
@@ -88,7 +83,6 @@ export function CardDeck({
 
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [enterKey, setEnterKey] = useState(0);
   const [enterAnimDone, setEnterAnimDone] = useState(false);
   const [demoPhase, setDemoPhase] = useState<'idle' | 'playing' | 'waiting' | 'done'>('idle');
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
@@ -119,27 +113,10 @@ export function CardDeck({
   const [alignment, setAlignment] = useState<'left' | 'center' | 'right' | 'justify'>('left');
 
   useEffect(() => {
-    setDragOffset(0);
-    setIsDragging(false);
-    setEnterKey((k) => k + 1);
-    setEnterAnimDone(false);
-    setKerning(term.interaction.type === 'kerning' ? term.interaction.initial : -16);
-    setKerningInteracted(false);
-    setTracking(term.interaction.type === 'tracking' ? term.interaction.initial : 0);
-    setLeading(term.interaction.type === 'leading' ? term.interaction.initial : 1.35);
-    setWeight(term.interaction.type === 'variable' ? term.interaction.initial : 650);
-    setMetricsFocus('both');
-    setAnatomySelectedId(
-      term.interaction.type === 'anatomy' ? term.interaction.hotspots[0]?.id ?? null : null
-    );
-    setAlignment('left');
-  }, [term.id, term.interaction, resetKey]);
-
-  useEffect(() => {
     if (enterAnimDone) return;
     const timer = window.setTimeout(() => setEnterAnimDone(true), 480);
     return () => window.clearTimeout(timer);
-  }, [enterKey, enterAnimDone]);
+  }, [enterAnimDone]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -187,11 +164,14 @@ export function CardDeck({
   }, [showSwipeDemo, prefersReducedMotion, isDragging, externalExit]);
 
   useEffect(() => {
+    setIsDragging(false);
+    setDragOffset(0);
     return () => {
+      pointerState.current.active = false;
       cleanupWindowPointerRef.current?.();
       cleanupWindowPointerRef.current = null;
     };
-  }, []);
+  }, [mode]);
 
   const specimenState: SpecimenState = {
     kerning,
@@ -230,8 +210,8 @@ export function CardDeck({
     if (!st.active || st.pointerId !== pointerId) return;
 
     const wasHorizontal = st.lockedAxis === 'x';
-    const dx = st.moved ? st.dx : clientX - st.startX;
-    const dy = st.moved ? st.dy : clientY - st.startY;
+    const dx = clientX - st.startX;
+    const dy = clientY - st.startY;
     const wasTap = !st.moved && !cancelled && Math.abs(dx) < 8 && Math.abs(dy) < 8;
 
     st.active = false;
@@ -240,13 +220,9 @@ export function CardDeck({
     cleanupWindowPointerRef.current?.();
     cleanupWindowPointerRef.current = null;
 
-    if (wasHorizontal && !cancelled && !externalExitRef.current) {
-      const cardWidth = cardRef.current?.offsetWidth ?? 358;
-      const threshold = Math.min(cardWidth * 0.23, 90);
-      if (Math.abs(dx) >= threshold) {
-        onEvaluateRef.current(dx > 0 ? 'know' : 'repeat');
-        return;
-      }
+    if (wasHorizontal && !cancelled && !externalExitRef.current && Math.abs(dx) >= st.threshold) {
+      onEvaluateRef.current(dx > 0 ? 'know' : 'repeat');
+      return;
     }
 
     setDragOffset(0);
@@ -261,7 +237,7 @@ export function CardDeck({
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (externalExit || e.button > 0) return;
+    if (externalExit || e.button > 0 || !e.isPrimary || pointerState.current.active) return;
     if (isInteractiveTarget(e.target)) return;
 
     cleanupWindowPointerRef.current?.();
@@ -271,8 +247,8 @@ export function CardDeck({
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      dx: 0,
-      dy: 0,
+      // Sürükleme boyunca her karede yerleşimi yeniden ölçme.
+      threshold: Math.min(e.currentTarget.offsetWidth * 0.23, 90),
       lockedAxis: 'none',
       moved: false,
     };
@@ -284,9 +260,13 @@ export function CardDeck({
     const onWinCancel = (ev: PointerEvent) => {
       finishPointerCore(ev.pointerId, ev.clientX, ev.clientY, ev.target, true);
     };
+    const { pointerId } = e;
+    const onBlur = () => finishPointerCore(pointerId, 0, 0, null, true);
+    window.addEventListener('blur', onBlur);
     window.addEventListener('pointerup', onWinUp);
     window.addEventListener('pointercancel', onWinCancel);
     cleanupWindowPointerRef.current = () => {
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('pointerup', onWinUp);
       window.removeEventListener('pointercancel', onWinCancel);
     };
@@ -298,8 +278,6 @@ export function CardDeck({
 
     const dx = e.clientX - st.startX;
     const dy = e.clientY - st.startY;
-    st.dx = dx;
-    st.dy = dy;
 
     if (st.lockedAxis === 'none') {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
@@ -359,11 +337,11 @@ export function CardDeck({
       window.cancelAnimationFrame(raf);
       ro?.disconnect();
     };
-  }, [term.id, mode, isFlipped, enterKey]);
+  }, [mode, isFlipped]);
 
   const cardBg = categoryColor(term.category);
   const rotation = dragOffset * 0.045;
-  const thresholdPx = Math.min((cardRef.current?.offsetWidth ?? 358) * 0.23, 90);
+  const thresholdPx = pointerState.current.threshold;
   const rightStampOpacity = dragOffset > 0 ? Math.min(dragOffset / thresholdPx, 1) : 0;
   const leftStampOpacity = dragOffset < 0 ? Math.min(Math.abs(dragOffset) / thresholdPx, 1) : 0;
 
@@ -405,7 +383,7 @@ export function CardDeck({
     isDragging ? 'dragging' : '',
     externalExit === 'right' ? 'exit-right' : '',
     externalExit === 'left' ? 'exit-left' : '',
-    !isDragging && !externalExit && enterKey > 0 && !enterAnimDone && !isDemoPlaying
+    !isDragging && !externalExit && !enterAnimDone && !isDemoPlaying
       ? 'card-enter'
       : '',
     isDemoPlaying ? 'swipe-demo-playing' : '',
@@ -427,8 +405,6 @@ export function CardDeck({
       <div className="stack stack-middle" aria-hidden="true" />
 
       <article
-        key={`${term.id}-${enterKey}`}
-        ref={cardRef}
         className={cardClasses}
         style={cardStyle}
         data-swipe-demo={swipeDemoAttr}

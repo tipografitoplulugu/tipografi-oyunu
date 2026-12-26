@@ -361,6 +361,11 @@ test('#8 ölçü düğmeleri (.metrics-toggle button) temel görünümde en az 1
     await page.setViewportSize(vp);
     await page.reload();
     await page.waitForSelector('.metrics-toggle button');
+    const controls = page.locator('.metrics-toggle');
+    await expect(controls.getByRole('button', { name: 'İkisi', pressed: true })).toHaveCount(1);
+    await controls.getByRole('button', { name: 'Taban hattı' }).click();
+    await expect(controls.getByRole('button', { name: 'Taban hattı', pressed: true })).toHaveCount(1);
+    await expect(controls.getByRole('button', { pressed: true })).toHaveCount(1);
     const sizes = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.metrics-toggle button')).map((el) =>
         parseFloat(getComputedStyle(el).fontSize)

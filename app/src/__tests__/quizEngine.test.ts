@@ -11,6 +11,14 @@ describe('quizEngine', () => {
     rawQuestions as unknown as QuestionPool
   );
 
+  it('tek kullanılabilir görsel soruyu aynı terimin kavram sorusuyla engellemez', () => {
+    const round = ['uyumlama', 'govde', 'oda', 'kase', 'aciklik'];
+    const quiz = buildMiniQuiz(round, round, manualOnlyContent.questions, [], () => 0.99);
+    expect(quiz?.items.map((item) => item.question.kind)).toEqual(['concept', 'visual']);
+    expect(quiz!.items[0].question.termId).not.toBe('uyumlama');
+    expect(quiz!.items[1].question.termId).toBe('uyumlama');
+  });
+
   it('turdaki farklı iki terimden 1 kavram ve 1 görsel soru üretir', () => {
     const round = ['uyumlama', 'harf-dosemesi', 'satirlama', 'degisken-yazitipi', 'x-yuksekligi'];
     const allIds = manualOnlyContent.terms.map((t) => t.id);

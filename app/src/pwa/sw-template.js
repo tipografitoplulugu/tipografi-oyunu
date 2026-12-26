@@ -2,6 +2,7 @@
 const CACHE_PREFIX = 'tipografi-sozlugu-v';
 const CACHE_VERSION = '__CACHE_VERSION__';
 const PRECACHE_URLS = __PRECACHE_URLS__;
+const PRECACHE_INTEGRITY = __PRECACHE_INTEGRITY__;
 const PRECACHE_CONCURRENCY = 5;
 
 function getIndexUrl() {
@@ -21,7 +22,11 @@ async function precacheAll(cache, urls) {
       const rel = urls[idx];
       try {
         const url = new URL(rel, self.registration.scope).href;
-        const response = await fetch(new Request(url, { cache: 'reload' }));
+        // Dağıtım sırasında eski HTML veya hatalı bir 200 yanıtı kurulumu bozmamalı.
+        const response = await fetch(new Request(url, {
+          cache: 'reload',
+          integrity: PRECACHE_INTEGRITY[rel],
+        }));
         if (!response || !response.ok) {
           throw new Error(
             `Önbellek indirilemedi (${response ? response.status : 'yanıt yok'}): ${rel}`
@@ -68,7 +73,13 @@ self.addEventListener('activate', (event) => {
       await Promise.all(
         keys
           .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_VERSION)
-          .map((key) => caches.delete(key))
+          .map(async (key) => {
+            // Cache Storage aynı kökendeki farklı GitHub Pages yolları arasında ortaktır.
+            const cache = await caches.open(key);
+            if (await cache.match(getIndexUrl(), { ignoreVary: true })) {
+              await caches.delete(key);
+            }
+          })
       );
       await self.clients.claim();
     })()

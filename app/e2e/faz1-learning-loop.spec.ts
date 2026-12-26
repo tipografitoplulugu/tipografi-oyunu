@@ -38,6 +38,19 @@ async function getCurrentTitle(page: Page) {
 }
 
 test.describe('Faz 1 — Gece yarısı gün değişimi (Hata 3)', () => {
+  test('Çetele açıkken gece yarısı günlük hedef yenilenir, toplam çentik korunur', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 23, 23, 59) });
+    await page.goto('/');
+    await waitForReady(page);
+    await page.keyboard.press('ArrowRight');
+    await page.clock.fastForward(500);
+    await page.getByRole('button', { name: 'Çetele' }).click();
+    await expect(page.locator('.daily-goal-top strong')).toHaveText('1 / 5');
+    await page.clock.fastForward('00:02:00');
+    await expect(page.locator('.daily-goal-top strong')).toHaveText('0 / 5');
+    await expect(page.locator('.stat-card-wide strong')).toHaveText('1 / 96');
+  });
+
   test('23:59 da açılan uygulamada gece yarısı geçildikten sonra kart çevirme ve değerlendirme kaybolmaz', async ({
     page,
   }) => {
@@ -71,6 +84,27 @@ test.describe('Faz 1 — Gece yarısı gün değişimi (Hata 3)', () => {
     expect(metrics.centikText).toBe('4 / 96');
     expect(metrics.daily).toBe('1 / 5');
   });
+});
+
+test('kişisel deste bitirilip baştan çalışıldığında fazladan çentik verilmez', async ({ page }) => {
+  await page.goto('/');
+  await waitForReady(page);
+  await page.locator('.bookmark-btn').click();
+  await page.getByRole('button', { name: 'Destem', exact: true }).click();
+  await page.getByRole('button', { name: 'Bu desteyle çalış' }).click();
+  await expect(page.locator('.deck-position')).toHaveText('01 / 01');
+  for (let run = 0; run < 2; run++) {
+    await page.getByRole('button', { name: 'Biliyorum', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Oturum tamamlandı' })).toBeVisible();
+    if (run === 0) {
+      await page.getByRole('button', { name: 'Bu listeyi baştan çalış' }).click();
+      await expect(page.locator('.term-card')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Geri al' })).toBeDisabled();
+    }
+  }
+  await page.getByRole('button', { name: 'Ana desteye dön' }).click();
+  await expect(page.locator('.deck-position')).toHaveText('01 / 96');
+  expect((await readProgressMetrics(page)).centik).toBe(1);
 });
 
 test.describe('Faz 1 — Hızlı dokunuş ve klavye tekrarı kilidi (Hata 4)', () => {

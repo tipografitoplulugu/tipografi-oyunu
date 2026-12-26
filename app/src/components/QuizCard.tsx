@@ -383,6 +383,7 @@ export function QuizCard({
       <div className="stack stack-middle" aria-hidden="true" />
 
       <article
+        key={question.id}
         className="quiz-card"
         style={{ ['--card' as string]: cardBg } as CSSProperties}
         aria-label={stepLabel}

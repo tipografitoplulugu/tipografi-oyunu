@@ -1,5 +1,5 @@
 import type { TermProgress } from '../types';
-import { addLocalDays } from './date';
+import { addLocalDays, getLocalDateKey, parseLocalDateKey } from './date';
 
 export const SRS_INTERVALS = [1, 3, 7, 14, 30] as const;
 
@@ -140,10 +140,16 @@ export function migrateLegacyProgress(
   todayKey: string,
   now: number = Date.now()
 ): { progress: TermProgress; migrated: boolean } {
+  const stage = raw.srsStage ?? 0;
+  const srsStage = Number.isInteger(stage) && stage >= 0 ? Math.min(stage, SRS_INTERVALS.length) : 0;
+  const validDate = typeof raw.nextReviewDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(raw.nextReviewDate) &&
+    getLocalDateKey(parseLocalDateKey(raw.nextReviewDate)) === raw.nextReviewDate;
   const normalized: TermProgress = {
     ...createEmptyProgress(raw.termId),
     ...raw,
-    srsStage: typeof raw.srsStage === 'number' && Number.isFinite(raw.srsStage) ? raw.srsStage : 0,
+    srsStage,
+    nextReviewDate: validDate ? raw.nextReviewDate : undefined,
     verifiedCorrectCount:
       typeof raw.verifiedCorrectCount === 'number' ? raw.verifiedCorrectCount : 0,
     verifiedWrongCount: typeof raw.verifiedWrongCount === 'number' ? raw.verifiedWrongCount : 0,
@@ -176,7 +182,10 @@ export function migrateLegacyProgress(
     };
   }
 
-  return { progress: normalized, migrated: false };
+  return {
+    progress: normalized,
+    migrated: stage !== srsStage || raw.nextReviewDate !== normalized.nextReviewDate,
+  };
 }
 
 export function migrateLegacyProgressMap(

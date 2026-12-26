@@ -8,6 +8,7 @@ import {
   saveProgressItem,
   subscribeStorageReset,
   subscribeStorageSync,
+  type StatsDelta,
 } from '../storage/db';
 import type {
   AppStats,
@@ -22,7 +23,7 @@ import type {
   ViewId,
 } from '../types';
 import { getLocalDateKey } from '../utils/date';
-import { buildMiniQuiz } from '../utils/quizEngine';
+import { buildMiniQuiz, isResumableQuiz } from '../utils/quizEngine';
 import {
   applyCardSrsOutcome,
   applyQuizOutcome,
@@ -152,15 +153,16 @@ function resolveBookmarkInTerms(
   bookmark: MainDeckBookmark | null | undefined,
   terms: Term[]
 ): { deckIds: string[]; deckIndex: number; termId: string; mode?: DeckMode } | null {
-  if (!bookmark) return null;
+  if (!Array.isArray(bookmark?.deckIds)) return null;
   const validIds = new Set(terms.map((t) => t.id));
-  const cleaned = bookmark.deckIds.filter((id) => validIds.has(id));
+  const cleaned = [...new Set(bookmark.deckIds.filter((id) => validIds.has(id)))];
   if (cleaned.length === 0) return null;
   const present = new Set(cleaned);
   const missing = terms.map((t) => t.id).filter((id) => !present.has(id));
   const deckIds = [...cleaned, ...missing];
   const idx = validIds.has(bookmark.termId) ? deckIds.indexOf(bookmark.termId) : -1;
-  const safeIndex = idx >= 0 ? idx : Math.min(Math.max(bookmark.deckIndex, 0), deckIds.length - 1);
+  const fallbackIndex = Number.isInteger(bookmark.deckIndex) ? bookmark.deckIndex : 0;
+  const safeIndex = idx >= 0 ? idx : Math.min(Math.max(fallbackIndex, 0), deckIds.length - 1);
   return {
     deckIds,
     deckIndex: safeIndex,
@@ -214,110 +216,54 @@ export function restoreSessionState(
   const rawDeck = Array.isArray(persistedSession.currentDeckIds)
     ? persistedSession.currentDeckIds
     : [];
-  const cleanedDeck = rawDeck.filter((id) => validIds.has(id));
+  const cleanIds = (ids: string[]) =>
+    Array.isArray(ids) ? [...new Set(ids.filter((id) => validIds.has(id)))] : [];
+  const cleanedDeck = cleanIds(rawDeck);
+  const savedTermId = persistedSession.currentTermId === undefined
+    ? rawDeck[persistedSession.deckIndex]
+    : persistedSession.currentTermId;
+  const activeQuiz = isResumableQuiz(persistedSession.activeQuiz)
+    ? persistedSession.activeQuiz
+    : null;
+  const customDeckFilter = cleanedDeck.length ? persistedSession.customDeckFilter ?? null : null;
+  const effectiveOrderDate = getEffectiveDeckOrderDate(persistedSession);
+  const reorder = !activeQuiz && !customDeckFilter && effectiveOrderDate !== todayKey;
 
-  // Açık terim kimliği: currentTermId alanı kayıtlıysa yalnızca onu kullan (silindiyse ilk geçerli karta düş);
-  // eski kayıtlarda (currentTermId === undefined) eski deste ve indeks üzerinden çıkar.
-  let savedTermId: string | null = null;
-  if (persistedSession.currentTermId !== undefined) {
-    if (persistedSession.currentTermId && validIds.has(persistedSession.currentTermId)) {
-      savedTermId = persistedSession.currentTermId;
-    }
-  } else {
-    const legacyId = rawDeck[persistedSession.deckIndex];
-    if (legacyId && validIds.has(legacyId)) {
-      savedTermId = legacyId;
-    }
+  // Yarım test ve kişisel deste, gün değişiminden sonra da aynı kartta sürer.
+  // Yeni içerik yalnızca ana desteye eklenir.
+  let deckIds = cleanedDeck;
+  if (reorder || !deckIds.length) {
+    deckIds = orderDeckWithDueFirst(terms, progressMap, todayKey);
+  } else if (!customDeckFilter) {
+    const present = new Set(deckIds);
+    deckIds = [...deckIds, ...Array.from(validIds).filter((id) => !present.has(id))];
   }
-
-  const hasActiveQuiz = Boolean(
-    persistedSession.activeQuiz && !persistedSession.activeQuiz.completed
-  );
+  const deckIndex = !reorder && savedTermId ? Math.max(0, deckIds.indexOf(savedTermId)) : 0;
   const hasHistory = Object.values(progressMap).some(
     (p) => p.seen || p.selfStatus !== 'none' || p.nextReviewDate
   );
-  const resolvedSwipeHintSeen =
-    persistedSession.swipeHintSeen !== undefined
-      ? Boolean(persistedSession.swipeHintSeen)
-      : hasHistory;
-
-  const effectiveOrderDate = getEffectiveDeckOrderDate(persistedSession);
-
-  if (hasActiveQuiz) {
-    const quizDeck = cleanedDeck.length > 0 ? cleanedDeck : terms.map((t) => t.id);
-    const resolvedIdx = savedTermId ? quizDeck.indexOf(savedTermId) : -1;
-    const safeIndex = resolvedIdx >= 0 ? resolvedIdx : 0;
-    return {
-      ...persistedSession,
-      currentDeckIds: quizDeck,
-      deckIndex: safeIndex,
-      currentTermId: quizDeck[safeIndex] ?? null,
-      deckCompletedMessage: persistedSession.deckCompletedMessage ?? null,
-      deckOrderDate: effectiveOrderDate,
-      swipeHintSeen: resolvedSwipeHintSeen,
-      roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
-        ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
-        : [],
-    };
-  }
-
-  const isCustomDeckActive = Boolean(persistedSession.customDeckFilter && cleanedDeck.length > 0);
-  const isSameDay = effectiveOrderDate === todayKey;
-
-  if (isSameDay) {
-    let sameDayDeck: string[];
-    if (isCustomDeckActive) {
-      sameDayDeck = cleanedDeck;
-    } else if (cleanedDeck.length > 0) {
-      const present = new Set(cleanedDeck);
-      const missingNew = terms.map((t) => t.id).filter((id) => !present.has(id));
-      sameDayDeck = [...cleanedDeck, ...missingNew];
-    } else {
-      sameDayDeck = orderDeckWithDueFirst(terms, progressMap, todayKey);
-    }
-
-    const resolvedIdx = savedTermId ? sameDayDeck.indexOf(savedTermId) : -1;
-    const safeIndex = resolvedIdx >= 0 ? resolvedIdx : 0;
-    return {
-      ...persistedSession,
-      currentDeckIds: sameDayDeck,
-      deckIndex: safeIndex,
-      currentTermId: sameDayDeck[safeIndex] ?? null,
-      deckCompletedMessage: isCustomDeckActive
-        ? persistedSession.deckCompletedMessage ?? null
-        : null,
-      savedMainDeck: persistedSession.savedMainDeck ?? null,
-      returnToMainDeck: isCustomDeckActive ? null : persistedSession.returnToMainDeck ?? null,
-      swipeHintSeen: resolvedSwipeHintSeen,
-      activeQuiz: null,
-      lastSessionDate: todayKey,
-      deckOrderDate: effectiveOrderDate,
-      roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
-        ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
-        : [],
-    };
-  }
-
-  // Yeni gün: zamanı gelen tekrarlar ile görülmemiş terimler 2:1 karışır
-  const baseDeck = isCustomDeckActive
-    ? cleanedDeck
-    : orderDeckWithDueFirst(terms, progressMap, todayKey);
+  const returnBookmark = persistedSession.returnToMainDeck;
   return {
     ...persistedSession,
-    currentDeckIds: baseDeck,
-    deckIndex: 0,
-    currentTermId: baseDeck[0] ?? null,
-    deckCompletedMessage: isCustomDeckActive
-      ? persistedSession.deckCompletedMessage ?? null
+    currentDeckIds: deckIds,
+    deckIndex,
+    currentTermId: deckIds[deckIndex] ?? null,
+    customDeckFilter,
+    deckCompletedMessage: customDeckFilter && typeof persistedSession.deckCompletedMessage === 'string'
+      ? persistedSession.deckCompletedMessage
       : null,
-    savedMainDeck: isCustomDeckActive ? persistedSession.savedMainDeck ?? null : null,
-    returnToMainDeck: null,
-    swipeHintSeen: resolvedSwipeHintSeen,
-    activeQuiz: null,
+    savedMainDeck: customDeckFilter ? persistedSession.savedMainDeck ?? null : null,
+    returnToMainDeck: !reorder && !customDeckFilter && returnBookmark &&
+      validIds.has(returnBookmark.termId) && returnBookmark.termId !== deckIds[deckIndex]
+      ? returnBookmark
+      : null,
+    swipeHintSeen: persistedSession.swipeHintSeen ?? hasHistory,
+    activeQuiz,
     lastSessionDate: todayKey,
-    deckOrderDate: isCustomDeckActive ? effectiveOrderDate : todayKey,
-    roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
-      ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
+    deckOrderDate: reorder ? todayKey : effectiveOrderDate,
+    roundEvaluatedIds: cleanIds(persistedSession.roundEvaluatedIds),
+    usedQuestionIds: Array.isArray(persistedSession.usedQuestionIds)
+      ? persistedSession.usedQuestionIds
       : [],
   };
 }
@@ -526,20 +472,31 @@ export function applyCardEvaluation(
   };
 }
 
-/**
- * Yalnızca normal bir kart değerlendirmesini geri alır;
- * quiz yanıt sayısı, doğruluk, doğrulanmış bilgi ve tekrar takvimine dokunmaz.
- */
+function canUndoCard({ undoSnapshot, progressMap, session }: CoreAppState): boolean {
+  if (!undoSnapshot || session.activeQuiz) return false;
+  const current = progressMap[undoSnapshot.termId];
+  const before = undoSnapshot.previousProgress;
+  // Başka sekmenin aynı karttaki değerlendirmesi veya test yanıtı daha günceldir.
+  return current?.selfStatus === undoSnapshot.action &&
+    current.verifiedCorrectCount === before.verifiedCorrectCount &&
+    current.verifiedWrongCount === before.verifiedWrongCount;
+}
+
+/** Son kart değerlendirmesini geri alırken test sonuçlarını korur. */
 export function applyUndo(state: CoreAppState): {
   next: CoreAppState;
   restoredProgress: TermProgress | null;
 } {
   const { undoSnapshot, session, stats, progressMap } = state;
-  if (!undoSnapshot || session.activeQuiz) {
+  if (!undoSnapshot || !canUndoCard(state)) {
     return { next: state, restoredProgress: null };
   }
 
-  const restoredProgress: TermProgress = { ...undoSnapshot.previousProgress };
+  const restoredProgress: TermProgress = {
+    ...undoSnapshot.previousProgress,
+    // Yer imleri değerlendirmeden bağımsız olarak değiştirilebilir.
+    saved: progressMap[undoSnapshot.termId]?.saved ?? undoSnapshot.previousProgress.saved,
+  };
   const nextProgressMap: Record<string, TermProgress> = {
     ...progressMap,
     [undoSnapshot.termId]: restoredProgress,
@@ -603,7 +560,7 @@ export function applyQuizAnswer(
     return { next: state, updatedProgress: null };
   }
   const item = quiz.items[quiz.currentIndex];
-  if (!item || item.selectedOptionId) {
+  if (!item || item.selectedOptionId || !item.question.options.some((opt) => opt.id === optionId)) {
     return { next: state, updatedProgress: null };
   }
 
@@ -641,7 +598,7 @@ export function applyQuizAnswer(
 
 export function applyQuizAdvance(state: CoreAppState): CoreAppState {
   const quiz = state.session.activeQuiz;
-  if (!quiz) return state;
+  if (!quiz || quiz.completed || !quiz.items[quiz.currentIndex]?.selectedOptionId) return state;
   const nextIdx = quiz.currentIndex + 1;
   if (nextIdx >= quiz.items.length) {
     return {
@@ -668,41 +625,7 @@ export function applySkipQuiz(
   terms?: Term[],
   todayKey?: string
 ): CoreAppState {
-  const needsReorder =
-    !state.session.customDeckFilter &&
-    Boolean(terms && todayKey) &&
-    getEffectiveDeckOrderDate(state.session) !== todayKey;
-
-  if (needsReorder && terms && todayKey) {
-    const ordered = orderDeckWithDueFirst(terms, state.progressMap, todayKey);
-    return {
-      ...state,
-      session: {
-        ...state.session,
-        currentDeckIds: ordered,
-        deckIndex: 0,
-        currentTermId: ordered[0] ?? null,
-        deckCompletedMessage: null,
-        returnToMainDeck: null,
-        activeQuiz: null,
-        roundEvaluatedIds: [],
-        lastSessionDate: todayKey,
-        deckOrderDate: todayKey,
-      },
-      undoSnapshot: null,
-    };
-  }
-
-  return {
-    ...state,
-    session: {
-      ...state.session,
-      activeQuiz: null,
-      roundEvaluatedIds: [],
-      // deckCompletedMessage korunur: 5 kartlık kişisel destede test geçilince tamamlama ekranı açılır
-    },
-    undoSnapshot: null,
-  };
+  return applyCloseQuizToDeck(state, terms, todayKey);
 }
 
 export function applyCloseQuizToDeck(
@@ -796,7 +719,9 @@ export function applyOpenTermInDeck(
   const idx = session.currentDeckIds.indexOf(termId);
   if (idx >= 0 && !session.activeQuiz) {
     const currentId = session.currentTermId ?? session.currentDeckIds[session.deckIndex];
-    const shouldBookmark = !session.customDeckFilter && termId !== currentId;
+    const returnBookmark = !session.customDeckFilter && termId !== currentId
+      ? session.returnToMainDeck ?? captureMainDeckBookmark(session)
+      : session.returnToMainDeck;
     return {
       ...state,
       session: {
@@ -804,9 +729,7 @@ export function applyOpenTermInDeck(
         deckIndex: idx,
         currentTermId: termId,
         deckCompletedMessage: null,
-        returnToMainDeck: shouldBookmark
-          ? session.returnToMainDeck ?? captureMainDeckBookmark(session)
-          : session.returnToMainDeck ?? null,
+        returnToMainDeck: returnBookmark && returnBookmark.termId !== termId ? returnBookmark : null,
         mode: preferredMode ?? session.mode,
       },
     };
@@ -1060,6 +983,8 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const resetLockedRef = useRef(false);
 
   const [storageWarning, setStorageWarning] = useState(false);
+  const storageReadyRef = useRef(false);
+  const transactionalSessionRef = useRef<SessionState | null>(null);
 
   const [view, setViewState] = useState<ViewId>('discover');
   const [isFlipped, setIsFlipped] = useState(false);
@@ -1109,6 +1034,10 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
 
   const toastTimerRef = useRef<number | null>(null);
 
+  useEffect(() => () => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimerRef.current) {
@@ -1128,6 +1057,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       .catch(() => ({ progressMap: {}, stats: null, session: null, storageAvailable: false }))
       .then((persisted) => {
         if (cancelled) return;
+        storageReadyRef.current = persisted.storageAvailable;
         setStorageWarning(!persisted.storageAvailable);
         if (persisted.storageAvailable) {
           void requestPersistentStorage();
@@ -1164,6 +1094,26 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       cancelled = true;
     };
   }, [content.terms, commitCore]);
+
+  // Sayfa açık kalırsa sayaçları yerel gece yarısında yenile. Açık kartı,
+  // deste sırasını ve devam eden mini testi kullanıcı etkileşimi olmadan değiştirme.
+  useEffect(() => {
+    if (!ready) return;
+    let timer: number;
+    const refreshDate = () => {
+      const now = new Date();
+      const key = getLocalDateKey(now);
+      if (todayKeyRef.current !== key) {
+        todayKeyRef.current = key;
+        setTodayKey(key);
+      }
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(refreshDate, midnight.getTime() - now.getTime());
+    };
+    refreshDate();
+    return () => window.clearTimeout(timer);
+  }, [ready]);
 
   // Sayfaya geri dönüldüğünde gün değişmişse yeni gün sırasını uygula
   useEffect(() => {
@@ -1205,9 +1155,35 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     };
   }, [content.terms, commitCore]);
 
-  // IndexedDB kalıcılığı: session değişimlerini kaydet (stats atomik işlemlerle yazılır)
+  // Değerlendirme, geri alma ve mini test yanıtı için konumu da aynı işlemde yaz.
+  const commitLearningStep = useCallback((
+    next: CoreAppState,
+    item: TermProgress,
+    delta: StatsDelta
+  ) => {
+    transactionalSessionRef.current = next.session;
+    commitCore(next);
+    if (!storageReadyRef.current) return;
+    void commitProgressAndStatsTransaction(item, delta, {
+      session: next.session,
+      guardDiscoveryXpTermId: (delta.xpDelta ?? 0) > 0 ? item.termId : undefined,
+    }).then(({ stats, ok }) => {
+      if (!ok) {
+        setStorageWarning(true);
+        return;
+      }
+      // Geciken bir işlem daha yeni, henüz yazılmakta olan sayacı geri almasın.
+      const curr = coreRef.current;
+      if (curr.stats === next.stats && !resetLockedRef.current) {
+        commitCore({ ...curr, stats });
+      }
+    });
+  }, [commitCore]);
+
+  // İlk okuma başarısızsa boş oturumla eski kaydın üzerine yazma.
   useEffect(() => {
-    if (!ready || resetLockedRef.current) return;
+    if (!ready || !storageReadyRef.current || resetLockedRef.current ||
+        core.session === transactionalSessionRef.current) return;
     void saveMetaValue('session', core.session).then((ok) => {
       if (!ok) setStorageWarning(true);
     });
@@ -1224,7 +1200,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   // Diğer sekmelerden gelen güncelleme bildirimlerini dinle ve progressMap + stats birleştir
   useEffect(() => {
     return subscribeStorageSync(() => {
-      if (!readyRef.current || resetLockedRef.current) return;
+      if (!readyRef.current || !storageReadyRef.current || resetLockedRef.current) return;
       void loadPersistedData().then((persisted) => {
         if (!persisted.storageAvailable || resetLockedRef.current) return;
         const curr = coreRef.current;
@@ -1237,7 +1213,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     });
   }, [commitCore]);
 
-  const { progressMap, stats, session, undoSnapshot } = core;
+  const { progressMap, stats, session } = core;
 
   const currentDeckTerms = useMemo(() => {
     return session.currentDeckIds
@@ -1310,9 +1286,11 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
         ...curr,
         progressMap: { ...curr.progressMap, [termId]: updated },
       });
-      void saveProgressItem(updated).then((ok) => {
-        if (!ok) setStorageWarning(true);
-      });
+      if (storageReadyRef.current) {
+        void saveProgressItem(updated).then((ok) => {
+          if (!ok) setStorageWarning(true);
+        });
+      }
       showToast(updated.saved ? 'Destene kaydedildi.' : 'Kayıtlardan çıkarıldı.');
     },
     [commitCore, showToast, syncLiveTodayForAction]
@@ -1338,33 +1316,11 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       const prevDaily = prevCore.stats.dailyEvaluatedByDate[liveToday] ?? [];
       const addedToDaily = !prevDaily.includes(result.updatedProgress.termId);
 
-      commitCore(result.next);
-      void commitProgressAndStatsTransaction(
-        result.updatedProgress,
-        {
-          xpDelta,
-          addDaily: addedToDaily
-            ? { dateKey: liveToday, termId: result.updatedProgress.termId }
-            : undefined,
-        },
-        {
-          guardDiscoveryXpTermId: xpDelta > 0 ? result.updatedProgress.termId : undefined,
-        }
-      ).then(({ stats: authoritativeStats, ok }) => {
-        if (!ok) {
-          setStorageWarning(true);
-          return;
-        }
-        const curr = coreRef.current;
-        if (
-          curr.stats.xp !== authoritativeStats.xp ||
-          curr.stats.quizAnsweredCount !== authoritativeStats.quizAnsweredCount ||
-          curr.stats.quizCorrectCount !== authoritativeStats.quizCorrectCount ||
-          (curr.stats.dailyEvaluatedByDate[liveToday]?.length ?? 0) !==
-            (authoritativeStats.dailyEvaluatedByDate[liveToday]?.length ?? 0)
-        ) {
-          commitCore({ ...curr, stats: authoritativeStats });
-        }
+      commitLearningStep(result.next, result.updatedProgress, {
+        xpDelta,
+        addDaily: addedToDaily
+          ? { dateKey: liveToday, termId: result.updatedProgress.termId }
+          : undefined,
       });
       setIsFlipped(false);
       setMarkDeckCardResetKey((k) => k + 1);
@@ -1372,7 +1328,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
         showToast(result.toastMessage);
       }
     },
-    [commitCore, content, showToast, syncLiveTodayForAction]
+    [commitLearningStep, content, showToast, syncLiveTodayForAction]
   );
 
   const undo = useCallback(() => {
@@ -1382,23 +1338,16 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     const result = applyUndo(coreRef.current);
     if (!result.restoredProgress || !prevSnapshot) return;
 
-    commitCore(result.next);
-    void commitProgressAndStatsTransaction(result.restoredProgress, {
+    commitLearningStep(result.next, result.restoredProgress, {
       xpDelta: -prevSnapshot.xpDelta,
       removeDaily: prevSnapshot.addedToDaily
         ? { dateKey: prevSnapshot.dateKey, termId: prevSnapshot.termId }
         : undefined,
-    }).then(({ stats: authoritativeStats, ok }) => {
-      if (!ok) {
-        setStorageWarning(true);
-        return;
-      }
-      commitCore({ ...coreRef.current, stats: authoritativeStats });
     });
     setIsFlipped(false);
     setMarkDeckCardResetKey((k) => k + 1);
     showToast('Son değerlendirme geri alındı.');
-  }, [commitCore, showToast, syncLiveTodayForAction]);
+  }, [commitLearningStep, showToast, syncLiveTodayForAction]);
 
   const pickRandom = useCallback(() => {
     syncLiveTodayForAction();
@@ -1510,19 +1459,12 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       if (!result.updatedProgress) return;
       const answeredDelta = result.next.stats.quizAnsweredCount - prevStats.quizAnsweredCount;
       const correctDelta = result.next.stats.quizCorrectCount - prevStats.quizCorrectCount;
-      commitCore(result.next);
-      void commitProgressAndStatsTransaction(result.updatedProgress, {
+      commitLearningStep(result.next, result.updatedProgress, {
         quizAnsweredDelta: answeredDelta,
         quizCorrectDelta: correctDelta,
-      }).then(({ stats: authoritativeStats, ok }) => {
-        if (!ok) {
-          setStorageWarning(true);
-          return;
-        }
-        commitCore({ ...coreRef.current, stats: authoritativeStats });
       });
     },
-    [commitCore, syncLiveTodayForAction]
+    [commitLearningStep, syncLiveTodayForAction]
   );
 
   const advanceQuiz = useCallback(() => {
@@ -1565,9 +1507,10 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       const p = progressMap[term.id];
       if (!p) continue;
       if (p.saved) savedCount += 1;
-      if (p.selfStatus === 'repeat' || isCardDue(p, todayKey)) repeatCount += 1;
+      const due = isCardDue(p, todayKey);
+      if (p.selfStatus === 'repeat' || due) repeatCount += 1;
       if (p.selfStatus === 'know') knownCount += 1;
-      if (isCardDue(p, todayKey)) dueCount += 1;
+      if (due) dueCount += 1;
       if (p.isVerifiedMastered) verifiedCount += 1;
       if (p.discoveryXpAwarded) evaluatedUniqueCount += 1;
     }
@@ -1634,7 +1577,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     todayEvaluatedCount: (stats.dailyEvaluatedByDate[todayKey] ?? []).length,
     roundEvaluatedCount: session.roundEvaluatedIds.length,
     ...derived,
-    canUndo: Boolean(undoSnapshot && !session.activeQuiz),
+    canUndo: canUndoCard(core),
     showSwipeHint: Boolean(
       ready && !session.swipeHintSeen && !session.activeQuiz && !sessionCompleteMessage
     ),

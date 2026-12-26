@@ -2,83 +2,81 @@ export interface SWRegistrationCallbacks {
   onUpdateReady?: (applyUpdate: () => void) => void;
 }
 
-let pendingApply: (() => void) | null = null;
-let updateApproved = false;
-let reloading = false;
-let controllerListenerBound = false;
-let updateCheckListenersBound = false;
-
-export function registerServiceWorker(callbacks: SWRegistrationCallbacks = {}): void {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
-    return;
-  }
+export function registerServiceWorker(callbacks: SWRegistrationCallbacks = {}): (() => void) | undefined {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
 
   const baseUrl = import.meta.env.BASE_URL;
-  const swUrl = `${baseUrl}sw.js`;
+  const controller = new AbortController();
+  const { signal } = controller;
+  let updateApproved = false;
+  let reloading = false;
 
-  const register = () => {
-    if (!controllerListenerBound) {
-      controllerListenerBound = true;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading) return;
-        // Yalnızca kullanıcı güncelleme düğmesiyle onayladığında sayfayı yenile.
-        if (updateApproved && pendingApply) {
-          reloading = true;
-          window.location.reload();
-        }
+  const reloadIfApproved = () => {
+    if (!updateApproved || reloading || signal.aborted) return;
+    reloading = true;
+    window.location.reload();
+  };
+
+  const register = async () => {
+    try {
+      const sw = navigator.serviceWorker;
+      const registration = await sw.register(`${baseUrl}sw.js`, {
+        scope: baseUrl, updateViaCache: 'none',
       });
-    }
+      if (signal.aborted) return;
+      sw.addEventListener('controllerchange', reloadIfApproved, { signal });
 
-    navigator.serviceWorker
-      .register(swUrl, { scope: baseUrl, updateViaCache: 'none' })
-      .then((registration) => {
-        const notifyWaiting = (worker: ServiceWorker | null) => {
-          if (!worker || !navigator.serviceWorker.controller) return;
-          const applyUpdate = () => {
-            updateApproved = true;
-            worker.postMessage({ type: 'SKIP_WAITING' });
-          };
-          pendingApply = applyUpdate;
-          callbacks.onUpdateReady?.(applyUpdate);
-        };
-
-        if (registration.waiting) {
-          notifyWaiting(registration.waiting);
-        }
-
-        registration.addEventListener('updatefound', () => {
-          const installing = registration.installing;
-          if (!installing) return;
-          installing.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              notifyWaiting(installing);
-            }
-          });
+      const notifyWaiting = (worker: ServiceWorker) => {
+        if (!sw.controller) return;
+        const previousController = sw.controller;
+        callbacks.onUpdateReady?.(() => {
+          if (signal.aborted || reloading) return;
+          updateApproved = true;
+          // Başka sekme bu sürümü çoktan etkinleştirmiş olabilir.
+          if (sw.controller !== previousController) {
+            reloadIfApproved();
+          } else {
+            (registration.waiting ?? worker).postMessage({ type: 'SKIP_WAITING' });
+          }
         });
+      };
 
-        if (!updateCheckListenersBound) {
-          updateCheckListenersBound = true;
-          const checkForUpdate = () => {
-            registration.update().catch(() => {
-              // Çevrimdışı ortamda sessizce geç
-            });
-          };
-          window.addEventListener('online', checkForUpdate);
-          document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-              checkForUpdate();
-            }
-          });
-        }
-      })
-      .catch(() => {
-        // Çevrimdışı ortamda veya desteklenmeyen bağlamda sessizce geç
-      });
+      let watched: ServiceWorker | null = null;
+      const watchInstallation = () => {
+        const worker = registration.installing;
+        if (!worker || worker === watched) return;
+        watched = worker;
+        const onStateChange = () => {
+          if (worker.state === 'installing') return;
+          worker.removeEventListener('statechange', onStateChange);
+          if (worker.state === 'installed') notifyWaiting(worker);
+        };
+        worker.addEventListener('statechange', onStateChange, { signal });
+      };
+
+      if (registration.waiting) notifyWaiting(registration.waiting);
+      registration.addEventListener('updatefound', watchInstallation, { signal });
+      // updatefound olayı register() sonuçlanmadan önce de gerçekleşebilir.
+      watchInstallation();
+
+      const checkForUpdate = () => {
+        void registration.update().catch(() => {
+          // Ağ çevrimdışıyken mevcut sürüm çalışmaya devam eder.
+        });
+      };
+      window.addEventListener('online', checkForUpdate, { signal });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate();
+      }, { signal });
+    } catch {
+      // Gizlilik ayarları Service Worker erişimini kısıtlayabilir.
+    }
   };
 
   if (document.readyState === 'complete') {
-    register();
+    void register();
   } else {
-    window.addEventListener('load', register, { once: true });
+    window.addEventListener('load', register, { once: true, signal });
   }
+  return () => controller.abort();
 }
