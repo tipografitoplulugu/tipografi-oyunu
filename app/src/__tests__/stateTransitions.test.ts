@@ -608,6 +608,19 @@ describe('K6 tek seferlik kaydırma ipucu (Faz 4)', () => {
     };
     const restored = restoreSessionState(legacySession, progressWithHistory, content.terms, today);
     expect(restored.swipeHintSeen).toBe(true);
+
+    // Oturum kaydı olmayan ama ilerleme geçmişi bulunan eski kullanıcı -> gösterim çıkmaz
+    const restoredFromNullWithHistory = restoreSessionState(
+      null,
+      progressWithHistory,
+      content.terms,
+      today
+    );
+    expect(restoredFromNullWithHistory.swipeHintSeen).toBe(true);
+
+    // Temiz kullanıcı -> gösterim açık
+    const restoredFresh = restoreSessionState(null, {}, content.terms, today);
+    expect(restoredFresh.swipeHintSeen).toBe(false);
   });
 });
 
