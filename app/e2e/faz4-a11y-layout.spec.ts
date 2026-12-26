@@ -100,7 +100,7 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
     ['uyumlama', 'Dizgi'],
     ['x-yuksekligi', 'Anatomi'],
     ['degisken-yazitipi', 'Yazı tasarımı'],
-    ['orta-tire', 'Noktalama ve imler'],
+    ['orta-tire', 'Noktalama işareti'],
     ['tipografi', 'Genel'],
   ];
 
@@ -450,7 +450,7 @@ test('kart alt kenarı (.stack-back) ile buton satırı arasında yeterli boşlu
   }
 });
 
-test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E3E0) axe kontrastı temizdir', async ({
+test('320x568: "Noktalama işareti" etiketi taşmaz/çakışmaz ve "Genel" (#D3E3E0) axe kontrastı temizdir', async ({
   page,
 }) => {
   const rawGen = JSON.parse(
@@ -528,7 +528,7 @@ test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
       docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     };
   });
-  expect(frontCheck.text).toBe('Noktalama ve imler');
+  expect(frontCheck.text).toBe('Noktalama işareti');
   expect(frontCheck.tagOverflow, 'ön yüz etiket taşmamalı').toBe(false);
   expect(frontCheck.outsideCard, 'ön yüz etiket kart dışına çıkmamalı').toBe(false);
   expect(frontCheck.overlapsBookmark, 'ön yüz etiket kaydet düğmesine değmemeli').toBe(false);
@@ -548,7 +548,7 @@ test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
       outsideCard: tr.right > cr.right + 1,
     };
   });
-  expect(backCheck.text).toBe('Noktalama ve imler');
+  expect(backCheck.text).toBe('Noktalama işareti');
   expect(backCheck.tagOverflow, 'arka yüz etiket taşmamalı').toBe(false);
   expect(backCheck.outsideCard, 'arka yüz etiket kart dışına çıkmamalı').toBe(false);
 
@@ -573,7 +573,7 @@ test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
     };
   });
   expect(destemCheck.found).toBe(true);
-  expect(destemCheck.labelText).toBe('Noktalama ve imler');
+  expect(destemCheck.labelText).toBe('Noktalama işareti');
   expect(destemCheck.overlapsSave, 'Destem satırında etiket kaydet düğmesine değmemeli').toBe(false);
   expect(destemCheck.tileOverflow, 'Destem kartı yatay taşmamalı').toBe(false);
   expect(destemCheck.docOverflow, 'Destem yatay taşmamalı').toBe(false);
@@ -598,7 +598,7 @@ test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
       dialogOverflow: dialog.scrollWidth > dialog.clientWidth + 1,
     };
   });
-  expect(detailCheck.text).toBe('Noktalama ve imler');
+  expect(detailCheck.text).toBe('Noktalama işareti');
   expect(detailCheck.overlapsClose, 'Detay panelinde etiket kapat düğmesine değmemeli').toBe(false);
   expect(detailCheck.dialogOverflow, 'Detay paneli yatay taşmamalı').toBe(false);
 

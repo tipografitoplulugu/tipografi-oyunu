@@ -8,7 +8,7 @@ export function categoryColor(category: Category): string {
       return '#DFE6C8';
     case 'Yazı tasarımı':
       return '#DEDBF0';
-    case 'Noktalama ve imler':
+    case 'Noktalama işareti':
       return '#EDDBB4';
     case 'Genel':
       return '#D3E3E0';
