@@ -443,4 +443,14 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       expect(covered.has(term.id), `${term.id} için soru eksik`).toBe(true);
     }
   });
+
+  it('Satırlama kartındaki örnek cümle güncel metni içerir', () => {
+    const satirlama = termsById['satirlama'];
+    expect(satirlama.interaction.type).toBe('leading');
+    if (satirlama.interaction.type === 'leading') {
+      expect(satirlama.interaction.lines?.join(' ')).toBe(
+        'Çok dar veya çok geniş satırlama okunabilirliği etkiler.'
+      );
+    }
+  });
 });

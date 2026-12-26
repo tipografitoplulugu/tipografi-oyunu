@@ -1,15 +1,23 @@
-import type { LeadingInteraction, Term } from '../../types';
+import type { DeckMode, LeadingInteraction, Term } from '../../types';
+
+const DEFAULT_LINES = ['Çok dar veya', 'çok geniş satırlama', 'okunabilirliği etkiler.'];
 
 export function LeadingSpecimen({
   term,
   config,
+  mode,
   ratio,
 }: {
   term: Term;
   config: LeadingInteraction;
+  mode: DeckMode;
   ratio: number;
 }) {
-  const lines = config.lines ?? ['Harfler arasında', 'nefes alan satır', 'okumayı açar.'];
+  const rawLines = config.lines ?? DEFAULT_LINES;
+  const lines =
+    mode === 'study'
+      ? rawLines.map((line) => line.replace(/satırlama/giu, '____'))
+      : rawLines;
 
   return (
     <div className="specimen no-guides" aria-hidden="true">

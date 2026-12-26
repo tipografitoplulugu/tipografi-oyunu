@@ -70,9 +70,9 @@
         "initial": 1.35,
         "step": 0.05,
         "lines": [
-          "Harfler arasında",
-          "nefes alan satır",
-          "okumayı açar."
+          "Çok dar veya",
+          "çok geniş satırlama",
+          "okunabilirliği etkiler."
         ]
       },
       "related": [
