@@ -394,7 +394,9 @@ export function QuizCard({
           </button>
         </div>
 
-        <h2 className="quiz-prompt">{question.prompt}</h2>
+        <h2 className={`quiz-prompt ${question.prompt.length > 150 ? 'is-long' : ''}`}>
+          {question.prompt}
+        </h2>
 
         {question.kind === 'concept' ? (
           <>

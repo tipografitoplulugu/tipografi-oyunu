@@ -5,7 +5,7 @@
       "kind": "concept",
       "termId": "ana-hat",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p,…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p, q, y) ana gövdelerinin ulaştığı üst sınırı belirleyen hayalî yatay çizgi.»",
       "options": [
         {
           "id": "a",
@@ -25,14 +25,14 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p,…"
+      "explanation": "Bir yazıtipinde, taban hattına (baseline) paralel uzanan ve hem çıkışı olmayan küçük harflerin (a, c, e, m, x vb.) hem de iniş ve çıkışa sahip küçük harflerin (b, d, h, k, p, q, y) ana gövdelerinin ulaştığı üst sınırı belirleyen hayalî yatay çizgi."
     },
     {
       "id": "q-gen-ayak",
       "kind": "concept",
       "termId": "ayak",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Karakterin gövdesinin taban hattına oturan alt kısmı.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Karakterin gövdesinin taban hattına oturan alt kısmı.»",
       "options": [
         {
           "id": "a",
@@ -52,7 +52,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Karakterin gövdesinin taban hattına oturan alt kısmı."
+      "explanation": "Karakterin gövdesinin taban hattına oturan alt kısmı."
     },
     {
       "id": "q-gen-bacak",
@@ -140,7 +140,7 @@
       "kind": "concept",
       "termId": "buyuk-harf",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çoklu harf ____ kullanılan dillerde harfin ____ hâline verilen ad. Majüskül.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Harflerin iki ayrı biçimde yazıldığı dillerde, harfin majüskül hâline verilen ad.»",
       "options": [
         {
           "id": "a",
@@ -356,7 +356,7 @@
       "kind": "concept",
       "termId": "damla-terminal",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Tam daire yerine bir su ____ andıran biçimde sonlanan ____.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Tam daire yerine gözyaşını andıran biçimde sonlanan çizgi ucu.»",
       "options": [
         {
           "id": "a",
@@ -599,7 +599,7 @@
       "kind": "concept",
       "termId": "eksen",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru.»",
       "options": [
         {
           "id": "a",
@@ -619,14 +619,14 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru."
+      "explanation": "Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru."
     },
     {
       "id": "q-gen-eski-bicem-rakamlar",
       "kind": "concept",
       "termId": "eski-bicem-rakamlar",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği ____ takımı.»",
       "options": [
         {
           "id": "a",
@@ -646,7 +646,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban…"
+      "explanation": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği rakam takımı."
     },
     {
       "id": "q-gen-gaga",
@@ -680,7 +680,7 @@
       "kind": "concept",
       "termId": "genisleme",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir çizginin sonuna doğru giderek genişlediği kısım.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir çizginin sonuna doğru giderek kalınlaşıp açıldığı kısım.»",
       "options": [
         {
           "id": "a",
@@ -815,7 +815,7 @@
       "kind": "concept",
       "termId": "ilmik",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı çevreleyen alt kavisli bölümü.»",
       "options": [
         {
           "id": "a",
@@ -835,14 +835,14 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı…"
+      "explanation": "Çift katlı yapıdaki küçük g harfinin taban hattının altında yer alan, boyun aracılığıyla üst kâseye bağlanan ve çoğunlukla kapalı (bazı tasarımlarda açık) bir odayı çevreleyen alt kavisli bölümü."
     },
     {
       "id": "q-gen-incelme",
       "kind": "concept",
       "termId": "incelme",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir çizginin sonuna doğru giderek inceldiği kısım.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir çizginin sonuna doğru giderek daraldığı kısım.»",
       "options": [
         {
           "id": "a",
@@ -1058,7 +1058,7 @@
       "kind": "concept",
       "termId": "kisa-buyuk-harfler",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Standart ____ harflerden daha ____ boyda tasarlanmış ____ harfler.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «x-yüksekliği düzeyinde ya da ondan biraz daha uzun boyda tasarlanan majüskül harfler.»",
       "options": [
         {
           "id": "a",
@@ -1139,7 +1139,7 @@
       "kind": "concept",
       "termId": "koyuluk",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan ____ (tipografik…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan ____ (tipografik rengini) düzenleyen yazıtipi özelliği.»",
       "options": [
         {
           "id": "a",
@@ -1159,7 +1159,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan koyuluğunu (tipografik…"
+      "explanation": "Karakterlerin toplam genişliğini ve satır akışını değiştirmeden, çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan koyuluğunu (tipografik rengini) düzenleyen yazıtipi özelliği."
     },
     {
       "id": "q-gen-kopru",
@@ -1274,7 +1274,7 @@
       "kind": "concept",
       "termId": "levha-serif",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «____ kalın, dikdörtgen ya da kare biçimli olan yazı stili.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Çizgi uçlarındaki çıkıntıları kalın, dikdörtgen ya da kare biçimli olan yazı stili.»",
       "options": [
         {
           "id": "a",
@@ -1355,7 +1355,7 @@
       "kind": "concept",
       "termId": "omuz",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi. 2. Taşınabilir yazıda hurufatın kabartmalı baskı yüzünü çevreleyen, gövdenin düz üst yüzeyi.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi.»",
       "options": [
         {
           "id": "a",
@@ -1375,14 +1375,14 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi. 2. Taşınabilir yazıda hurufatın kabartmalı baskı yüzünü çevreleyen, gövdenin düz üst yüzeyi."
+      "explanation": "Küçük h, m ve n gibi harflerde gövdeden dışa doğru uzanan, dışbükey kavisli çizgi."
     },
     {
       "id": "q-gen-optik-boyut",
       "kind": "concept",
       "termId": "optik-boyut",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto ____ göre uyarlanması.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto ____ göre uyarlanması. Bu uyarlama sonucunda tasarlanan sürüm.»",
       "options": [
         {
           "id": "a",
@@ -1402,7 +1402,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto boyutuna göre uyarlanması."
+      "explanation": "Bir yazıyüzünün çizim ayrıntılarının ve oranlarının, kullanılacağı punto boyutuna göre uyarlanması. Bu uyarlama sonucunda tasarlanan sürüm."
     },
     {
       "id": "q-gen-punto",
@@ -1436,7 +1436,7 @@
       "kind": "concept",
       "termId": "roman",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Bir yazıyüzünde karakterlerin dik durduğu temel stil. 2. Bazı yazıyüzlerinde düz (regular) ağırlıktaki dik stilin adı.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıyüzünde karakterlerin dik durduğu temel stil.»",
       "options": [
         {
           "id": "a",
@@ -1456,7 +1456,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Bir yazıyüzünde karakterlerin dik durduğu temel stil. 2. Bazı yazıyüzlerinde düz (regular) ağırlıktaki dik stilin adı."
+      "explanation": "Bir yazıyüzünde karakterlerin dik durduğu temel stil."
     },
     {
       "id": "q-gen-sahte-egik",
@@ -1490,7 +1490,7 @@
       "kind": "concept",
       "termId": "sans-serif",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Karakterlerin gövde ve çizgilerinin uçlarında ____ bulunmayan yazı stili. ____.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Karakterlerin gövde ve çizgilerinin uçlarında kısa çıkıntı ya da bitiş çizgisi bulunmayan yazı stili.»",
       "options": [
         {
           "id": "a",
@@ -1544,7 +1544,7 @@
       "kind": "concept",
       "termId": "tasinabilir-yazi",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma olarak işlendiği; bu parçaların yan yana dizilerek baskı formunu oluşturduğu ve baskı sonrasında sökülerek yeniden kullanılabildiği basım sistemi.»",
       "options": [
         {
           "id": "a",
@@ -1564,7 +1564,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma…"
+      "explanation": "Her harfin, rakamın ve noktalama işaretinin, standart bir gövde yüksekliğine sahip bağımsız bir parça (kil, ahşap veya metal vb.) üzerine ters (ayna görüntüsü) ve kabartma olarak işlendiği; bu parçaların yan yana dizilerek baskı formunu oluşturduğu ve baskı sonrasında sökülerek yeniden kullanılabildiği basım sistemi."
     },
     {
       "id": "q-gen-tek-katli-yapi",
@@ -1679,7 +1679,7 @@
       "kind": "concept",
       "termId": "ters-vurgu",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının ____ çevrilmesiyle ortaya çıkan ____ biçimi.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının karşıt yöne çevrilmesiyle ortaya çıkan biçim.»",
       "options": [
         {
           "id": "a",
@@ -1706,7 +1706,7 @@
       "kind": "concept",
       "termId": "tipografi",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı.»",
       "options": [
         {
           "id": "a",
@@ -1726,7 +1726,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı."
+      "explanation": "Önceden tasarlanmış gliflerle dile görsel biçim veren, yazıyüzü seçimi ile dizgi ve düzen kararlarını kapsayan zanaat ve tasarım alanı."
     },
     {
       "id": "q-gen-tire",
@@ -1760,7 +1760,7 @@
       "kind": "concept",
       "termId": "top-terminal",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Dairesel biçimde sonlanan ____.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Dairesel biçimde sonlanan çizgi ucu.»",
       "options": [
         {
           "id": "a",
@@ -1868,7 +1868,7 @@
       "kind": "concept",
       "termId": "yazi",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Taşınabilir ____ yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Taşınabilir ____ yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu parçaların topluca adı.»",
       "options": [
         {
           "id": "a",
@@ -1888,7 +1888,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Taşınabilir yazıyla yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu…"
+      "explanation": "Taşınabilir yazıyla yapılan basımda harf, rakam ve işaretlerin ters kabartma olarak işlendiği, aynı yüksekliğe sahip her bir parça (kil, ahşap veya metal vb.) ya da bu parçaların topluca adı."
     },
     {
       "id": "q-gen-yazi-numunesi",
@@ -2003,7 +2003,7 @@
       "kind": "concept",
       "termId": "yazitipi-font",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Taşınabilir ____: Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme…»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir yazıyüzünün belirli ölçü, ağırlık ve biçemdeki karakter grubu. Geleneksel tipografide taşınabilir parçalar, dijital tipografide ise bilgisayar yazılımı hâlinde bulunur.»",
       "options": [
         {
           "id": "a",
@@ -2023,14 +2023,14 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Taşınabilir Yazıtipi: Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme…"
+      "explanation": "Geleneksel tipografide belirli bir yazıyüzünün, belirli bir ölçü, ağırlık ve biçemde bir araya gelmesiyle oluşan ve taşınabilir yazı elde etme yöntemleriyle ortaya çıkarılan, karakter grubuna verilen ad."
     },
     {
       "id": "q-gen-yuz",
       "kind": "concept",
       "termId": "yuz",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. ____.»",
+      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey.»",
       "options": [
         {
           "id": "a",
@@ -2050,7 +2050,7 @@
         }
       ],
       "correctOptionId": "a",
-      "explanation": "1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. Yazıyüzü."
+      "explanation": "Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey."
     }
   ]
 }

@@ -50,6 +50,10 @@ export function createInitialStats(): AppStats {
   };
 }
 
+function getEffectiveDeckOrderDate(session: SessionState): string {
+  return session.deckOrderDate ?? session.lastSessionDate;
+}
+
 export function createInitialSession(terms: Term[], today: string): SessionState {
   const deckIds = terms.map((t) => t.id);
   return {
@@ -63,6 +67,7 @@ export function createInitialSession(terms: Term[], today: string): SessionState
     usedQuestionIds: [],
     activeQuiz: null,
     lastSessionDate: today,
+    deckOrderDate: today,
     sessionInitialized: true,
     swipeHintSeen: false,
   };
@@ -230,6 +235,8 @@ export function restoreSessionState(
       ? Boolean(persistedSession.swipeHintSeen)
       : hasHistory;
 
+  const effectiveOrderDate = getEffectiveDeckOrderDate(persistedSession);
+
   if (hasActiveQuiz) {
     const quizDeck = cleanedDeck.length > 0 ? cleanedDeck : terms.map((t) => t.id);
     const resolvedIdx = savedTermId ? quizDeck.indexOf(savedTermId) : -1;
@@ -240,6 +247,7 @@ export function restoreSessionState(
       deckIndex: safeIndex,
       currentTermId: quizDeck[safeIndex] ?? null,
       deckCompletedMessage: persistedSession.deckCompletedMessage ?? null,
+      deckOrderDate: effectiveOrderDate,
       swipeHintSeen: resolvedSwipeHintSeen,
       roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
         ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
@@ -248,7 +256,7 @@ export function restoreSessionState(
   }
 
   const isCustomDeckActive = Boolean(persistedSession.customDeckFilter && cleanedDeck.length > 0);
-  const isSameDay = persistedSession.lastSessionDate === todayKey;
+  const isSameDay = effectiveOrderDate === todayKey;
 
   if (isSameDay) {
     let sameDayDeck: string[];
@@ -277,6 +285,7 @@ export function restoreSessionState(
       swipeHintSeen: resolvedSwipeHintSeen,
       activeQuiz: null,
       lastSessionDate: todayKey,
+      deckOrderDate: effectiveOrderDate,
       roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
         ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
         : [],
@@ -300,6 +309,7 @@ export function restoreSessionState(
     swipeHintSeen: resolvedSwipeHintSeen,
     activeQuiz: null,
     lastSessionDate: todayKey,
+    deckOrderDate: isCustomDeckActive ? effectiveOrderDate : todayKey,
     roundEvaluatedIds: Array.isArray(persistedSession.roundEvaluatedIds)
       ? persistedSession.roundEvaluatedIds.filter((id) => validIds.has(id))
       : [],
@@ -647,7 +657,36 @@ export function applyQuizAdvance(state: CoreAppState): CoreAppState {
   };
 }
 
-export function applySkipQuiz(state: CoreAppState): CoreAppState {
+export function applySkipQuiz(
+  state: CoreAppState,
+  terms?: Term[],
+  todayKey?: string
+): CoreAppState {
+  const needsReorder =
+    !state.session.customDeckFilter &&
+    Boolean(terms && todayKey) &&
+    getEffectiveDeckOrderDate(state.session) !== todayKey;
+
+  if (needsReorder && terms && todayKey) {
+    const ordered = orderDeckWithDueFirst(terms, state.progressMap, todayKey);
+    return {
+      ...state,
+      session: {
+        ...state.session,
+        currentDeckIds: ordered,
+        deckIndex: 0,
+        currentTermId: ordered[0] ?? null,
+        deckCompletedMessage: null,
+        returnToMainDeck: null,
+        activeQuiz: null,
+        roundEvaluatedIds: [],
+        lastSessionDate: todayKey,
+        deckOrderDate: todayKey,
+      },
+      undoSnapshot: null,
+    };
+  }
+
   return {
     ...state,
     session: {
@@ -660,7 +699,36 @@ export function applySkipQuiz(state: CoreAppState): CoreAppState {
   };
 }
 
-export function applyCloseQuizToDeck(state: CoreAppState): CoreAppState {
+export function applyCloseQuizToDeck(
+  state: CoreAppState,
+  terms?: Term[],
+  todayKey?: string
+): CoreAppState {
+  const needsReorder =
+    !state.session.customDeckFilter &&
+    Boolean(terms && todayKey) &&
+    getEffectiveDeckOrderDate(state.session) !== todayKey;
+
+  if (needsReorder && terms && todayKey) {
+    const ordered = orderDeckWithDueFirst(terms, state.progressMap, todayKey);
+    return {
+      ...state,
+      session: {
+        ...state.session,
+        currentDeckIds: ordered,
+        deckIndex: 0,
+        currentTermId: ordered[0] ?? null,
+        deckCompletedMessage: null,
+        returnToMainDeck: null,
+        activeQuiz: null,
+        roundEvaluatedIds: [],
+        lastSessionDate: todayKey,
+        deckOrderDate: todayKey,
+      },
+      undoSnapshot: null,
+    };
+  }
+
   return {
     ...state,
     session: {
@@ -813,6 +881,31 @@ export function applyExitCustomDeck(
   terms: Term[],
   todayKey: string
 ): CoreAppState {
+  const needsReorder = getEffectiveDeckOrderDate(state.session) !== todayKey;
+  if (needsReorder) {
+    const ordered = orderDeckWithDueFirst(terms, state.progressMap, todayKey);
+    const mode = state.session.savedMainDeck?.mode ?? state.session.mode;
+    return {
+      ...state,
+      session: {
+        ...state.session,
+        currentDeckIds: ordered,
+        deckIndex: 0,
+        currentTermId: ordered[0] ?? null,
+        deckCompletedMessage: null,
+        customDeckFilter: null,
+        savedMainDeck: null,
+        returnToMainDeck: null,
+        roundEvaluatedIds: [],
+        activeQuiz: null,
+        lastSessionDate: todayKey,
+        deckOrderDate: todayKey,
+        mode,
+      },
+      undoSnapshot: null,
+    };
+  }
+
   const restored = resolveBookmarkInTerms(state.session.savedMainDeck, terms);
   const deckIds = restored
     ? restored.deckIds
@@ -849,7 +942,8 @@ export function applyDayRollover(
   terms: Term[],
   nextTodayKey: string
 ): CoreAppState {
-  if (state.session.lastSessionDate === nextTodayKey) {
+  const effectiveOrderDate = getEffectiveDeckOrderDate(state.session);
+  if (effectiveOrderDate === nextTodayKey) {
     return state;
   }
 
@@ -862,6 +956,7 @@ export function applyDayRollover(
       session: {
         ...state.session,
         lastSessionDate: nextTodayKey,
+        deckOrderDate: effectiveOrderDate,
       },
     };
   }
@@ -877,6 +972,7 @@ export function applyDayRollover(
       deckCompletedMessage: null,
       returnToMainDeck: null,
       lastSessionDate: nextTodayKey,
+      deckOrderDate: nextTodayKey,
     },
     undoSnapshot: null,
   };
@@ -988,12 +1084,15 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
       todayKeyRef.current = liveToday;
       setTodayKey(liveToday);
     }
-    if (coreRef.current.session.lastSessionDate !== liveToday) {
+    const currSession = coreRef.current.session;
+    if (currSession.lastSessionDate !== liveToday) {
+      const preservedOrderDate = getEffectiveDeckOrderDate(currSession);
       commitCore({
         ...coreRef.current,
         session: {
-          ...coreRef.current.session,
+          ...currSession,
           lastSessionDate: liveToday,
+          deckOrderDate: preservedOrderDate,
         },
       });
     }
@@ -1030,7 +1129,9 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
           initialToday
         );
         for (const item of migratedItems) {
-          void saveProgressItem(item);
+          void saveProgressItem(item).then((ok) => {
+            if (!ok) setStorageWarning(true);
+          });
         }
         const nextStats = persisted.stats ?? createInitialStats();
         const nextSession = restoreSessionState(
@@ -1061,7 +1162,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     const checkRollover = () => {
       if (!readyRef.current) return;
       const liveToday = getLocalDateKey();
-      if (liveToday === coreRef.current.session.lastSessionDate) {
+      if (liveToday === getEffectiveDeckOrderDate(coreRef.current.session)) {
         if (liveToday !== todayKeyRef.current) {
           todayKeyRef.current = liveToday;
           setTodayKey(liveToday);
@@ -1099,7 +1200,9 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   // IndexedDB kalıcılığı: session değişimlerini kaydet (stats atomik işlemlerle yazılır)
   useEffect(() => {
     if (!ready) return;
-    void saveMetaValue('session', core.session);
+    void saveMetaValue('session', core.session).then((ok) => {
+      if (!ok) setStorageWarning(true);
+    });
   }, [ready, core.session]);
 
   // Diğer sekmelerden gelen güncelleme bildirimlerini dinle ve progressMap + stats birleştir
@@ -1190,7 +1293,9 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
         ...curr,
         progressMap: { ...curr.progressMap, [termId]: updated },
       });
-      void saveProgressItem(updated);
+      void saveProgressItem(updated).then((ok) => {
+        if (!ok) setStorageWarning(true);
+      });
       showToast(updated.saved ? 'Destene kaydedildi.' : 'Kayıtlardan çıkarıldı.');
     },
     [commitCore, showToast, syncLiveTodayForAction]
@@ -1405,19 +1510,19 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   }, [commitCore]);
 
   const skipQuiz = useCallback(() => {
-    syncLiveTodayForAction();
-    commitCore(applySkipQuiz(coreRef.current));
+    const liveToday = syncLiveTodayForAction();
+    commitCore(applySkipQuiz(coreRef.current, content.terms, liveToday));
     setIsFlipped(false);
     setMarkDeckCardResetKey((k) => k + 1);
     showToast('Sorular geçildi. Yanlış sayılmadı.');
-  }, [commitCore, showToast, syncLiveTodayForAction]);
+  }, [commitCore, content.terms, showToast, syncLiveTodayForAction]);
 
   const closeQuizToDeck = useCallback(() => {
-    syncLiveTodayForAction();
-    commitCore(applyCloseQuizToDeck(coreRef.current));
+    const liveToday = syncLiveTodayForAction();
+    commitCore(applyCloseQuizToDeck(coreRef.current, content.terms, liveToday));
     setIsFlipped(false);
     setMarkDeckCardResetKey((k) => k + 1);
-  }, [commitCore, syncLiveTodayForAction]);
+  }, [commitCore, content.terms, syncLiveTodayForAction]);
 
   const studyWrongQuizTerms = useCallback(() => {
     syncLiveTodayForAction();

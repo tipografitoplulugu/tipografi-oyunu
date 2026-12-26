@@ -846,6 +846,12 @@ function normalizeTurkishMaskStems(part) {
   const stems = new Set([lower]);
   if (lower.endsWith('leri') || lower.endsWith('ları')) stems.add(lower.slice(0, -4));
   if (lower.endsWith('ler') || lower.endsWith('lar')) stems.add(lower.slice(0, -3));
+  if (lower.length >= 6 && (lower.endsWith('me') || lower.endsWith('ma'))) {
+    const verbRoot = lower.slice(0, -2);
+    if (verbRoot.length >= 4 && verbRoot !== 'harfle') {
+      stems.add(verbRoot);
+    }
+  }
   if (lower.endsWith('liği') || lower.endsWith('lığı')) {
     stems.add(lower.slice(0, -4) + (lower.endsWith('liği') ? 'lik' : 'lık'));
   }
@@ -876,6 +882,26 @@ function buildTurkishMaskRegex(candidate) {
     })
     .join('');
   return new RegExp(`(?<![A-Za-zÇĞİÖŞÜçğıöşü])${pattern}[A-Za-zÇĞİÖŞÜçğıöşü']*`, 'gu');
+}
+
+function stripLoneBlankSentences(text) {
+  let out = text
+    .replace(/(?:^|\s+)(?:\d+\.\s*)?____\s*[.!?]+(?=\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (/^1\.\s/.test(out) && !/\s2\.\s/.test(out)) {
+    out = out.replace(/^1\.\s+/, '');
+  }
+  return out.trim();
+}
+
+function extractFirstSenseForQuiz(definition) {
+  let clean = definition.replace(/\s+/g, ' ').trim();
+  if (/^1\.\s/.test(clean)) {
+    clean = clean.split(/\s+2\.\s+/)[0].replace(/^1\.\s+/, '').trim();
+  }
+  clean = clean.replace(/^[A-ZÇĞİÖŞÜ][^:.]{1,40}:\s+/, '').trim();
+  return clean;
 }
 
 function maskTermInPrompt(text, termName, termId = '', maskOverrides = {}) {
@@ -930,7 +956,7 @@ function maskTermInPrompt(text, termName, termId = '', maskOverrides = {}) {
       return '____';
     });
   }
-  return result.replace(/(?:____\s+)+____/g, '____');
+  return stripLoneBlankSentences(result.replace(/(?:____\s+)+____/g, '____'));
 }
 
 function hashString(str) {
@@ -942,7 +968,7 @@ function hashString(str) {
   return h >>> 0;
 }
 
-function generateMissingConceptQuestions(terms, manualConceptTermIds) {
+function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverrides = {}) {
   const byCategory = new Map();
   for (const term of terms) {
     if (!byCategory.has(term.category)) byCategory.set(term.category, []);
@@ -970,7 +996,12 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds) {
     }
     if (distractors.length < 3) continue;
 
-    const maskedDef = term.maskedCard || maskTermInPrompt(term.card, term.name, term.id);
+    const fullFirstSense = extractFirstSenseForQuiz(term.definition);
+    const hasOverride =
+      typeof maskOverrides[term.id] === 'string' && maskOverrides[term.id].trim().length > 0;
+    const maskedDef = hasOverride
+      ? maskOverrides[term.id].trim()
+      : maskTermInPrompt(fullFirstSense, term.name, term.id, {});
     generated.push({
       id: `q-gen-${term.id}`,
       kind: 'concept',
@@ -984,7 +1015,7 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds) {
         { id: 'd', label: distractors[(seed + 2) % 3] },
       ],
       correctOptionId: 'a',
-      explanation: term.card,
+      explanation: fullFirstSense,
     });
   }
 
@@ -1125,7 +1156,11 @@ async function main() {
 
   await writeFile(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 
-  const generatedConcept = generateMissingConceptQuestions(finalized, manualConceptTermIds);
+  const generatedConcept = generateMissingConceptQuestions(
+    finalized,
+    manualConceptTermIds,
+    maskOverrides
+  );
   await writeFile(
     generatedQuestionsPath,
     `${JSON.stringify({ concept: generatedConcept }, null, 2)}\n`,

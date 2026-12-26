@@ -186,6 +186,14 @@ export async function loadPersistedData(): Promise<PersistedData> {
           storageAvailable: false,
         });
       };
+      tx.onabort = () => {
+        resolve({
+          progressMap: {},
+          stats: null,
+          session: null,
+          storageAvailable: false,
+        });
+      };
     } catch {
       resolve({
         progressMap: {},
@@ -211,6 +219,7 @@ export async function saveProgressItem(item: TermProgress): Promise<boolean> {
         resolve(true);
       };
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch {
       resolve(false);
     }
@@ -311,6 +320,7 @@ export async function saveMetaValue<T>(key: 'stats' | 'session', value: T): Prom
       tx.objectStore(STORE_META).put(value, key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch {
       resolve(false);
     }

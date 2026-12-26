@@ -1,3 +1,14 @@
 {
-  "yuz": "1. Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey. 2. ____."
+  "buyuk-harf": "Harflerin iki ayrı biçimde yazıldığı dillerde, harfin majüskül hâline verilen ad.",
+  "damla-terminal": "Tam daire yerine gözyaşını andıran biçimde sonlanan çizgi ucu.",
+  "genisleme": "Bir çizginin sonuna doğru giderek kalınlaşıp açıldığı kısım.",
+  "incelme": "Bir çizginin sonuna doğru giderek daraldığı kısım.",
+  "kisa-buyuk-harfler": "x-yüksekliği düzeyinde ya da ondan biraz daha uzun boyda tasarlanan majüskül harfler.",
+  "levha-serif": "Çizgi uçlarındaki çıkıntıları kalın, dikdörtgen ya da kare biçimli olan yazı stili.",
+  "orta-tire": "İki değer arasında kullanılan, kısa çizgiden uzun ve genellikle bir em genişliğindeki çizginin yarısı ölçüsünde olan yatay çizgi.",
+  "sans-serif": "Karakterlerin gövde ve çizgilerinin uçlarında kısa çıkıntı ya da bitiş çizgisi bulunmayan yazı stili.",
+  "ters-vurgu": "Latin harflerinde kalın ve ince çizgilerin geleneksel dağılımının karşıt yöne çevrilmesiyle ortaya çıkan biçim.",
+  "top-terminal": "Dairesel biçimde sonlanan çizgi ucu.",
+  "yazitipi-font": "Bir yazıyüzünün belirli ölçü, ağırlık ve biçemdeki karakter grubu. Geleneksel tipografide taşınabilir parçalar, dijital tipografide ise bilgisayar yazılımı hâlinde bulunur.",
+  "yuz": "Taşınabilir yazıda mürekkebi taşıyan, kâğıda temas eden ve baskı için yükseltilmiş en üst yüzey."
 }

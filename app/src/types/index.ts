@@ -295,6 +295,8 @@ export interface SessionState {
   usedQuestionIds: string[];
   activeQuiz: ActiveQuizState | null;
   lastSessionDate: string;
+  /** Ana destenin en son sıralandığı gün (eski kayıtlarda tanımsızsa lastSessionDate kullanılır) */
+  deckOrderDate?: string;
   sessionInitialized: boolean;
   swipeHintSeen?: boolean;
 }

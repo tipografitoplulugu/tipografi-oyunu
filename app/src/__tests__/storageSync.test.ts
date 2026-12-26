@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyStatsDelta } from '../storage/db';
 import type { AppStats } from '../types';
 
@@ -69,5 +69,79 @@ describe('Çoklu sekme atomik istatistik deltasını birleştirme (Faz 5 #20)', 
     expect(updated.xp).toBe(0);
     expect(updated.quizAnsweredCount).toBe(4);
     expect(updated.quizCorrectCount).toBe(3);
+  });
+});
+
+describe('#9 IndexedDB abort hata yönetimi', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('saveProgressItem ve saveMetaValue tx.onabort olduğunda asılı kalmadan false döner', async () => {
+    vi.resetModules();
+    const fakeTx = {
+      objectStore: () => ({
+        put: () => {
+          queueMicrotask(() => {
+            fakeTx.onabort?.();
+          });
+        },
+      }),
+      oncomplete: null as null | (() => void),
+      onerror: null as null | (() => void),
+      onabort: null as null | (() => void),
+    };
+    const fakeDb = {
+      objectStoreNames: { contains: () => true },
+      transaction: () => fakeTx,
+    };
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req: {
+          result: typeof fakeDb;
+          onsuccess: null | (() => void);
+          onerror: null | (() => void);
+          onblocked: null | (() => void);
+          onupgradeneeded: null | (() => void);
+        } = {
+          result: fakeDb,
+          onsuccess: null,
+          onerror: null,
+          onblocked: null,
+          onupgradeneeded: null,
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+
+    const dbMod = await import('../storage/db');
+    const progOk = await dbMod.saveProgressItem({
+      termId: 'uyumlama',
+      saved: true,
+      selfStatus: 'none',
+      seen: false,
+      discoveryXpAwarded: false,
+      verifiedCorrectCount: 0,
+      verifiedWrongCount: 0,
+      isVerifiedMastered: false,
+      srsStage: 0,
+      updatedAt: 1,
+    });
+    const metaOk = await dbMod.saveMetaValue('session', {
+      currentDeckIds: [],
+      deckIndex: 0,
+      customDeckFilter: null,
+      mode: 'explore',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: null,
+      lastSessionDate: '2026-12-26',
+      sessionInitialized: true,
+    });
+
+    expect(progOk).toBe(false);
+    expect(metaOk).toBe(false);
   });
 });

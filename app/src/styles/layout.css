@@ -825,7 +825,7 @@ main {
   flex: 1;
   min-height: 36px;
   position: relative;
-  font-size: 10px;
+  font-size: 11px;
   border-radius: 18px;
   border: 1px solid rgba(37, 38, 32, 0.18);
   color: rgba(37, 38, 32, 0.78);
@@ -869,7 +869,7 @@ main {
   flex: 1;
   min-height: 36px;
   position: relative;
-  font-size: 10px;
+  font-size: 11px;
   border-radius: 18px;
   border: 1px solid rgba(37, 38, 32, 0.18);
   color: rgba(37, 38, 32, 0.78);
@@ -986,13 +986,16 @@ main {
 
 .study-definition-wrap {
   position: relative;
-  flex: 0 1 36%;
+  flex: 0 0 auto;
+  max-height: 36%;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.study-definition {
+.term-definition.study-definition {
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: 100%;
   touch-action: pan-y;
 }
@@ -1411,7 +1414,7 @@ main {
   transition: transform 0.2s var(--ease), opacity 0.2s;
 }
 
-.action-circle:active:not(:disabled) {
+.action-circle:active:not(:disabled):not([aria-disabled='true']) {
   transform: scale(0.92);
 }
 
