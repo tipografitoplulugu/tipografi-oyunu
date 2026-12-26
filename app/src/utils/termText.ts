@@ -55,6 +55,15 @@ export function fallbackMaskTermName(text: string, termName: string): string {
   return result;
 }
 
+export function shouldHideStudyCategoryTag(
+  term: Pick<Term, 'name' | 'category'>
+): boolean {
+  return (
+    term.name.trim().toLocaleLowerCase('tr-TR') ===
+    term.category.trim().toLocaleLowerCase('tr-TR')
+  );
+}
+
 export function splitDefinitionItems(text: string): string[] {
   const trimmed = text.trim();
   if (!/^1\.\s/.test(trimmed)) return [trimmed];

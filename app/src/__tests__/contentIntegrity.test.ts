@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import rawGeneratedQuestions from '../data/generated-questions.json';
+import rawMaskOverrides from '../data/mask-overrides.json';
 import { loadAppContent } from '../data/contentLoader';
 import type { Term } from '../types';
-import { hasDistinctNote, splitDefinitionItems } from '../utils/termText';
+import {
+  hasDistinctNote,
+  shouldHideStudyCategoryTag,
+  splitDefinitionItems,
+} from '../utils/termText';
 
 const SOZLUK_FILES = import.meta.glob<string>('../../../sozluk.md', {
   query: '?raw',
@@ -90,6 +96,12 @@ function normalizeTurkishWordStem(part: string): string[] {
   const stems = new Set<string>([lower]);
   if (lower.endsWith('leri') || lower.endsWith('ları')) stems.add(lower.slice(0, -4));
   if (lower.endsWith('ler') || lower.endsWith('lar')) stems.add(lower.slice(0, -3));
+  if (lower.length >= 6 && (lower.endsWith('me') || lower.endsWith('ma'))) {
+    const verbRoot = lower.slice(0, -2);
+    if (verbRoot.length >= 4 && verbRoot !== 'harfle') {
+      stems.add(verbRoot);
+    }
+  }
   if (lower.endsWith('liği') || lower.endsWith('lığı')) {
     stems.add(lower.slice(0, -4) + (lower.endsWith('liği') ? 'lik' : 'lık'));
   }
@@ -285,6 +297,94 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       expect(parts.length, `${id} tanımı bölünmedi`).toBeGreaterThanOrEqual(2);
       expect(parts[0]).toMatch(/^1\.\s/);
       expect(parts[1]).toMatch(/^2\.\s/);
+    }
+  });
+
+  it('#4 Hatırla modunda kategori etiketi terim adıyla aynıysa gizlenir ve fiil kökleri iki yerde de sızmaz', () => {
+    expect(shouldHideStudyCategoryTag(termsById['dizgi'])).toBe(true);
+    expect(shouldHideStudyCategoryTag(termsById['yazi-tasarimi'])).toBe(true);
+    for (const term of terms) {
+      if (term.id === 'dizgi' || term.id === 'yazi-tasarimi') continue;
+      expect(shouldHideStudyCategoryTag(term), `${term.id} etiketi gizlenmemeli`).toBe(false);
+      expect(term.category.toLocaleLowerCase('tr-TR')).not.toBe(
+        term.name.toLocaleLowerCase('tr-TR')
+      );
+    }
+
+    const genById = new Map(rawGeneratedQuestions.concept.map((q) => [q.termId, q]));
+    const overrides = rawMaskOverrides as Record<string, string>;
+
+    for (const [id, text] of Object.entries(overrides)) {
+      expect(termsById[id].maskedCard, `${id} maskedCard override uyuşmuyor`).toBe(text);
+      const gq = genById.get(id);
+      if (gq) {
+        expect(gq.prompt, `${id} üretilen soru override uyuşmuyor`).toBe(
+          `Aşağıdaki tanım hangi tipografi terimine aittir? «${text}»`
+        );
+      }
+    }
+
+    for (const q of rawGeneratedQuestions.concept) {
+      const term = termsById[q.termId];
+      const match = q.prompt.match(/«([\s\S]*)»/);
+      expect(match, `${q.id} prompt biçimi geçersiz`).toBeTruthy();
+      const body = match![1];
+      const stems = getDistinctiveStems(term);
+      const words = body.split(/[^A-Za-zÇĞİÖŞÜçğıöşü]+/).filter(Boolean);
+      for (const stem of stems) {
+        for (const w of words) {
+          const wl = w.toLocaleLowerCase('tr-TR');
+          if (term.id === 'yuz' && wl.startsWith('yüzey')) continue;
+          if (term.id === 'bag' && wl.startsWith('bağımsız')) continue;
+          if (
+            term.id === 'yazi' &&
+            (wl.startsWith('yazıyüz') || wl.startsWith('yazıtip') || wl.startsWith('yazıevi'))
+          ) {
+            continue;
+          }
+          expect(
+            wl.startsWith(stem),
+            `${term.id} üretilen soru "${w}" sözcüğü "${stem}" kökünü sızdırıyor: ${body}`
+          ).toBe(false);
+        }
+      }
+    }
+
+    expect(termsById['genisleme'].maskedCard?.toLocaleLowerCase('tr-TR')).not.toContain('genişle');
+    expect(termsById['incelme'].maskedCard?.toLocaleLowerCase('tr-TR')).not.toContain('incel');
+    expect(genById.get('genisleme')?.prompt.toLocaleLowerCase('tr-TR')).not.toContain('genişle');
+    expect(genById.get('incelme')?.prompt.toLocaleLowerCase('tr-TR')).not.toContain('incel');
+  });
+
+  it('#5 üretilen sorular ve açıklamalar kesilmez, numara/etiket/tek-boşluklu cümle içermez', () => {
+    const loneBlankSentence = /(?:^|[.!?«]\s*|\d+\.\s*)____\s*[.!?]+/;
+
+    for (const term of terms) {
+      expect(term.maskedCard, `${term.id} maskedCard boşluklu cümle: ${term.maskedCard}`).not.toMatch(
+        loneBlankSentence
+      );
+    }
+
+    for (const q of rawGeneratedQuestions.concept) {
+      const match = q.prompt.match(/«([\s\S]*)»/);
+      expect(match, `${q.id} prompt tırnak biçimi bozuk`).toBeTruthy();
+      const body = match![1];
+
+      expect(q.prompt, `${q.id} prompt … içeriyor`).not.toMatch(/…|\.\.\./);
+      expect(body, `${q.id} prompt numara ile başlıyor: ${body}`).not.toMatch(/^\d+\.\s/);
+      expect(body, `${q.id} prompt etiket ile başlıyor: ${body}`).not.toMatch(
+        /^[A-ZÇĞİÖŞÜ][^:.]{1,40}:\s+/
+      );
+      expect(body, `${q.id} prompt tek boşluklu cümle içeriyor: ${body}`).not.toMatch(
+        loneBlankSentence
+      );
+
+      expect(q.explanation, `${q.id} açıklama … içeriyor`).not.toMatch(/…|\.\.\./);
+      expect(q.explanation, `${q.id} açıklama maskelenmiş`).not.toContain('____');
+      expect(q.explanation, `${q.id} açıklama numara ile başlıyor`).not.toMatch(/^\d+\.\s/);
+      expect(q.explanation, `${q.id} açıklama etiket ile başlıyor`).not.toMatch(
+        /^[A-ZÇĞİÖŞÜ][^:.]{1,40}:\s+/
+      );
     }
   });
 });
