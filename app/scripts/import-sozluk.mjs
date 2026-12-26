@@ -9,6 +9,7 @@ const svgSourceDir = resolve(__dirname, '../../images-svg');
 const svgOutDir = resolve(__dirname, '../public/specimens');
 const quizSvgOutDir = resolve(__dirname, '../public/quiz');
 const questionsPath = resolve(__dirname, '../src/data/questions.json');
+const questionOverridesPath = resolve(__dirname, '../src/data/question-overrides.json');
 const maskOverridesPath = resolve(__dirname, '../src/data/mask-overrides.json');
 const generatedQuestionsPath = resolve(__dirname, '../src/data/generated-questions.json');
 const outPath = resolve(__dirname, '../src/data/terms.json');
@@ -1002,7 +1003,7 @@ function formatConceptPrompt(termId, fullFirstSense, maskedDef) {
   return `Aşağıdaki tanım hangi tipografi terimine aittir? «${maskedDef}»`;
 }
 
-function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverrides = {}) {
+function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverrides, questionOverrides) {
   const byCategory = new Map();
   for (const term of terms) {
     if (!byCategory.has(term.category)) byCategory.set(term.category, []);
@@ -1013,12 +1014,14 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverri
   for (const term of terms) {
     if (manualConceptTermIds.has(term.id)) continue;
 
+    const override = questionOverrides[term.id];
+    const answer = override?.answer ?? term.name;
     const categoryPeers = (byCategory.get(term.category) || []).filter(
       (peer) => peer.id !== term.id && peer.name !== term.name
     );
     const seed = hashString(term.id);
     const distractors = [];
-    const seenNames = new Set([term.name]);
+    const seenNames = new Set([term.name, answer]);
     const sortedPeers = [...categoryPeers].sort(
       (a, b) => hashString(`${term.id}:${a.id}`) - hashString(`${term.id}:${b.id}`)
     );
@@ -1041,9 +1044,10 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverri
       kind: 'concept',
       termId: term.id,
       isGenerated: true,
-      prompt: formatConceptPrompt(term.id, fullFirstSense, maskedDef),
+      // Elle düzenlenen soruların noktalı boşlukları ve noktalaması aynen korunur.
+      prompt: override?.prompt ?? formatConceptPrompt(term.id, fullFirstSense, maskedDef),
       options: [
-        { id: 'a', label: term.name },
+        { id: 'a', label: answer },
         { id: 'b', label: distractors[(seed + 0) % 3] },
         { id: 'c', label: distractors[(seed + 1) % 3] },
         { id: 'd', label: distractors[(seed + 2) % 3] },
@@ -1057,6 +1061,7 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverri
 }
 
 async function main() {
+  const questionsOnly = process.argv.includes('--questions-only');
   const md = await readFile(sozlukPath, 'utf8');
   const parsed = parseMarkdown(md);
   const validIds = new Set(parsed.map((t) => t.id));
@@ -1092,11 +1097,21 @@ async function main() {
   const maskOverrides = existsSync(maskOverridesPath)
     ? JSON.parse(await readFile(maskOverridesPath, 'utf8'))
     : {};
+  const questionOverrides = JSON.parse(await readFile(questionOverridesPath, 'utf8'));
+  for (const [id, entry] of Object.entries(questionOverrides)) {
+    if (!validIds.has(id) || manualConceptTermIds.has(id)) {
+      throw new Error(`Otomatik soru için geçersiz terim: ${id}`);
+    }
+    if (typeof entry?.prompt !== 'string' || !entry.prompt.trim() ||
+        (entry.answer !== undefined && (typeof entry.answer !== 'string' || !entry.answer.trim()))) {
+      throw new Error(`Soru metni veya yanıt geçersiz: ${id}`);
+    }
+  }
 
   const svgById = new Map();
   const studySvgById = new Map();
   let syncedQuizSvgCount = 0;
-  if (existsSync(svgSourceDir)) {
+  if (!questionsOnly && existsSync(svgSourceDir)) {
     await rm(svgOutDir, { recursive: true, force: true });
     await mkdir(svgOutDir, { recursive: true });
     await rm(quizSvgOutDir, { recursive: true, force: true });
@@ -1188,12 +1203,15 @@ async function main() {
     terms: finalized,
   };
 
-  await writeFile(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  if (!questionsOnly) {
+    await writeFile(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  }
 
   const generatedConcept = generateMissingConceptQuestions(
     finalized,
     manualConceptTermIds,
-    maskOverrides
+    maskOverrides,
+    questionOverrides
   );
   await writeFile(
     generatedQuestionsPath,
@@ -1201,8 +1219,9 @@ async function main() {
     'utf8'
   );
 
-  console.log(
-    `Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG, ${generatedConcept.length} otomatik soru) aktarıldı -> ${outPath}`
+  console.log(questionsOnly
+    ? `${generatedConcept.length} otomatik soru güncellendi -> ${generatedQuestionsPath}`
+    : `Toplam ${finalized.length} terim (${syncedSvgCount} özel SVG, ${syncedQuizSvgCount} soru SVG, ${generatedConcept.length} otomatik soru) aktarıldı -> ${outPath}`
   );
 }
 

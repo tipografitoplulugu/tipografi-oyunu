@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_MAP, resolveCategory } from '../../scripts/import-sozluk.mjs';
 import rawGeneratedQuestions from '../data/generated-questions.json';
 import rawMaskOverrides from '../data/mask-overrides.json';
+import rawQuestionOverrides from '../data/question-overrides.json';
 import rawQuestions from '../data/questions.json';
 import { loadAppContent } from '../data/contentLoader';
 import type { Term } from '../types';
@@ -26,6 +27,7 @@ const SPECIMEN_SVGS = import.meta.glob<string>('../../public/specimens/*.svg', {
 });
 
 function generatedPromptBody(q: { id: string; termId: string; prompt: string }): string {
+  if (Object.hasOwn(rawQuestionOverrides, q.termId)) return q.prompt;
   let pattern = /«([\s\S]*)»/;
   if (q.termId === 'buyuk-harf-yuksekligi' || q.termId === 'incelme') {
     pattern = /^Boşluğu doldur: "(.+)"$/;
@@ -316,6 +318,66 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
   });
 
+  it('düzenlenen soruların metnini ve doğru yanıtını oyun içinde aynen korur', () => {
+    const pool = loadAppContent().questions.concept;
+    for (const [termId, edit] of Object.entries(rawQuestionOverrides)) {
+      const question = pool.find((q) => q.id === `q-gen-${termId}`);
+      expect(question?.prompt, termId).toBe(edit.prompt);
+      const correct = question?.options.find((opt) => opt.id === question.correctOptionId);
+      expect(correct?.label, termId).toBe('answer' in edit ? edit.answer : termsById[termId].name);
+      expect(new Set(question?.options.map((o) => o.label)).size, termId).toBe(4);
+    }
+  });
+
+  it('düzenlenen soruların noktalı boşluklarını özgün uzunluklarında gösterir', () => {
+    const questions = loadAppContent().questions.concept;
+    const dots = Object.fromEntries(questions
+      .filter((q) => Object.hasOwn(rawQuestionOverrides, q.termId) && /\.{2,}/.test(q.prompt))
+      .map((q) => [q.termId, q.prompt.match(/\.{2,}/g)?.map((run) => run.length)]));
+    expect(dots).toEqual({
+      'ayak': [9],
+      'bacak': [11],
+      'boyun': [19],
+      'calkanti': [17],
+      'catal': [15],
+      'cift-katli-yapi': [13],
+      'cikis-hatti': [24],
+      'cizgi': [16],
+      'diken': [12],
+      'dip': [12],
+      'egik': [7],
+      'eklem': [11],
+      'eksen': [12],
+      'genislik': [12],
+      'goz': [20],
+      'ilmik': [16],
+      'kanca': [11],
+      'karakter': [11],
+      'kemer': [12],
+      'kisa-buyuk-harfler': [21],
+      'kontrast': [21],
+      'kopru': [13],
+      'koyuluk': [24],
+      'kuyruk': [12],
+      'nokta': [14],
+      'omurga': [14],
+      'omuz': [11],
+      'roman': [11],
+      'tek-katli-yapi': [26],
+      'tepe': [20],
+      'terminal': [21],
+      'tipografi': [24],
+      'tire': [15],
+      'top-terminal': [19],
+      'vurgu': [12],
+      'yazi-numunesi': [18],
+      'yazi-tasarimcisi': [16],
+      'yazievi': [14],
+      'yazitipi-font': [16],
+      'yuz': [16],
+    });
+  });
+
   it('Büyük Harf Yüksekliği sorusunda tanım çift tırnak içinde eksiksiz yazılır', () => {
     const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'buyuk-harf-yuksekligi');
     expect(question?.prompt).toBe(
@@ -369,12 +431,21 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     for (const [id, text] of Object.entries(overrides)) {
       expect(termsById[id].maskedCard, `${id} maskedCard override uyuşmuyor`).toBe(text);
       const gq = genById.get(id);
-      if (gq) {
+      if (gq && !Object.hasOwn(rawQuestionOverrides, id)) {
         const expected = id === 'incelme' ? text.replace(/\.$/, 'a .......... denir.') : text;
         expect(generatedPromptBody(gq), `${id} üretilen soru override uyuşmuyor`).toBe(expected);
       }
     }
 
+    // Düzenlenen bileşik terimlerde tanım, adın bir parçasını ipucu olarak içerebilir.
+    const allowedWords: Record<string, string[]> = {
+      'cikis-hatti': ['çıkışa'],
+      'inis-hatti': ['inişe'],
+      'kucuk-harf': ['küçük'],
+      'sozcuk-dosemesi': ['sözcükler'],
+      'tek-katli-yapi': ['tek'],
+      'kisa-buyuk-harfler': ['büyük'],
+    };
     for (const q of rawGeneratedQuestions.concept) {
       const term = termsById[q.termId];
       const body = generatedPromptBody(q);
@@ -383,6 +454,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       for (const stem of stems) {
         for (const w of words) {
           const wl = w.toLocaleLowerCase('tr-TR');
+          if (allowedWords[term.id]?.includes(wl)) continue;
           if (term.id === 'buyuk-harf-yuksekligi' && wl === 'büyük') continue;
           if (term.id === 'yuz' && wl.startsWith('yüzey')) continue;
           if (term.id === 'bag' && wl.startsWith('bağımsız')) continue;
@@ -418,7 +490,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     for (const q of rawGeneratedQuestions.concept) {
       const body = generatedPromptBody(q);
 
-      const prompt = q.termId === 'incelme' ? q.prompt.replace('..........', '') : q.prompt;
+      const prompt = q.prompt.replace(/ \.{7,26} /g, ' ');
       expect(prompt, `${q.id} prompt … içeriyor`).not.toMatch(/…|\.\.\./);
       expect(body, `${q.id} prompt numara ile başlıyor: ${body}`).not.toMatch(/^\d+\.\s/);
       expect(body, `${q.id} prompt etiket ile başlıyor: ${body}`).not.toMatch(
