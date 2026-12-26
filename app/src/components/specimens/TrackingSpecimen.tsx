@@ -4,9 +4,11 @@ import { SpecimenBaselineRow, SpecimenCapLine } from './SpecimenBaselineRow';
 
 export function TrackingSpecimen({ term, value }: { term: Term; value: number }) {
   const len = Array.from(term.sample).length;
+  const maxTracking =
+    term.interaction.type === 'tracking' ? Math.max(term.interaction.max, 0) : 0;
   const safeSize =
     len >= 6
-      ? `clamp(28px, min(72cqh, calc((100cqw - ${Math.max(value, 0) * (len - 1)}px) / 4.6)), 108px)`
+      ? `clamp(28px, min(72cqh, calc((100cqw - ${maxTracking * (len - 1)}px) / 4.6)), 108px)`
       : 'clamp(44px, min(78cqh, 30cqw), 120px)';
 
   return (
