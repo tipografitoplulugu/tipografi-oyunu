@@ -15,7 +15,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - name: Depoyu indir
@@ -43,10 +49,6 @@ jobs:
       - name: Bağımlılıkları yükle
         working-directory: app
         run: npm ci
-
-      - name: Birim testlerini çalıştır
-        working-directory: app
-        run: npm test
 
       - name: Üretim paketini derle
         working-directory: app

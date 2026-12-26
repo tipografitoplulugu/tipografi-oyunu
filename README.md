@@ -54,7 +54,33 @@ cd app
 npm run icons
 ```
 
-`main` dalına yapılan her `push` işleminde [deploy.yml](.github/workflows/deploy.yml) iş akışı önce `npm test`, ardından `VITE_BASE_PATH=/<depo-adi>/ npm run build` komutunu çalıştırarak uygulamayı otomatik olarak GitHub Pages’e dağıtır.
+### Yayın öncesi doğrulama
+
+Temiz bir kurulumda aşağıdaki komutları Node.js 22 ile çalıştırın. `npm ci` mevcut `node_modules` dizinini yeniler. ESLint ve TypeScript ayrıştırıcısının sürümleri `lint` komutunda sabitlenmiştir. İlk çalıştırmada npm kayıt sunucusuna erişim gerekir.
+
+```bash
+cd app
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+Playwright kök yola derlenmiş `dist/` dizinini kullanır. Chromium ve masaüstü WebKit tüm senaryoları çalıştırır. iPhone 13 profili dört ekran boyutunu, klavye kısayollarını, yarım testi ve PWA güncellemesini kapsar. Yalnızca sürüm geçişini sınamak için `npm run test:e2e -- pwa-update.spec.ts` çalıştırın. Test geçici dizinde iki üretim paketi oluşturur ve aynı adreste sırayla sunar.
+
+[CI](.github/workflows/ci.yml), `main` hedefli çekme isteklerinde ve [GitHub Pages yayını](.github/workflows/deploy.yml) öncesinde bu kontrolleri ve alt yol derlemesini çalıştırır. Denetim başarılı olursa yayın iş akışı depo adına uygun paket oluşturur ve Pages’e yükler.
+
+### Fiziksel cihazda çevrimdışı açılış ve güncelleme
+
+Bu kontrolü iOS Safari ve Android Chrome ile ayrı ayrı, üretim verilerinden bağımsız bir HTTPS test adresinde uygulayın. Her iki sürümde de aynı alan adını ve yolu kullanın. Test sırasında site verilerini silmeyin.
+
+1. `app/` içinde `VITE_BUILD_TAG=surum-a VITE_BASE_PATH=/tipografi-oyunu/ npm run build` çalıştırın. Çıktıyı test sunucusunun `/tipografi-oyunu/` yolunda sunun. Oyunu ana ekrana ekleyin ve simgeden çevrimiçi açın.
+2. Bir kartı kaydedip beş kartı değerlendirin. İlk mini test sorusunu yanıtlayın. Soruyu, yanıtı ve geri bildirimi kaydedin. Wi-Fi ve hücresel veriyi kapatıp uygulamayı tamamen kapatın. Simgeyle yeniden açıldığında aynı soru ve geri bildirim görünmeli.
+3. Uygulama açıkken aynı komutu `VITE_BUILD_TAG=surum-b` ile tekrarlayıp yeni paketi aynı adreste sunun. Ağı açın ve oyunu arka plana alıp geri dönün. Mini test kesilmemeli. Testi bitirip deste ekranına dönün. Çetele değerlerini ve kayıtlı kartı not edin.
+4. **Güncelle** düğmesine dokunun. Kayıtlı kartın, deste konumunun ve Çetele değerlerinin korunduğunu doğrulayın. Ağ kapalıyken yeniden başlatın. Uzaktan inceleme aracında `document.documentElement.dataset.appBuild` değeri `surum-b` olmalı. Cihaz modeli, işletim sistemi, tarayıcı sürümü ve her adımın sonucunu kaydedin.
 
 ---
 

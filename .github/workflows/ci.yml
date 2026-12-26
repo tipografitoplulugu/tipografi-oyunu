@@ -1,6 +1,7 @@
-name: PR Denetimi (CI)
+name: Oyun denetimi (CI)
 
 on:
+  workflow_call:
   pull_request:
     branches: ["main"]
 
@@ -8,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: "ci-${{ github.ref }}"
+  group: "ci-${{ github.ref }}-${{ github.event_name }}"
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +30,10 @@ jobs:
         working-directory: app
         run: npm ci
 
+      - name: ESLint ve TypeScript kontrollerini çalıştır
+        working-directory: app
+        run: npm run lint && npm run typecheck
+
       - name: Birim testlerini çalıştır
         working-directory: app
         run: npm test
@@ -43,9 +48,9 @@ jobs:
           VITE_BASE_PATH: /tipografi-oyunu/
         run: npx vite build --outDir dist-pages-check && rm -rf dist-pages-check
 
-      - name: Playwright Chromium kur
+      - name: Playwright Chromium ve WebKit kur
         working-directory: app
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
 
       - name: E2E ve erişilebilirlik testlerini çalıştır
         working-directory: app
