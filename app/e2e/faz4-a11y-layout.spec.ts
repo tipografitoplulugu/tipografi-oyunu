@@ -100,7 +100,8 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
     ['uyumlama', 'Dizgi'],
     ['x-yuksekligi', 'Anatomi'],
     ['degisken-yazitipi', 'Yazı tasarımı'],
-    ['orta-tire', 'Noktalama'],
+    ['orta-tire', 'Noktalama ve imler'],
+    ['tipografi', 'Genel'],
   ];
 
   for (const [termId, cat] of categorySamples) {
@@ -446,5 +447,195 @@ test('kart alt kenarı (.stack-back) ile buton satırı arasında yeterli boşlu
       metrics.gap,
       `${vp.width}x${vp.height} .stack-back alt kenarı (${metrics.stackBottom.toFixed(1)}) ile .action-circle.know üst kenarı (${metrics.btnTop.toFixed(1)}) arası boşluk yetersiz: ${metrics.gap.toFixed(1)}px`
     ).toBeGreaterThanOrEqual(vp.minGap);
+  }
+});
+
+test('320x568: "Noktalama ve imler" etiketi taşmaz/çakışmaz ve "Genel" (#D3E3E0) axe kontrastı temizdir', async ({
+  page,
+}) => {
+  const rawGen = JSON.parse(
+    readFileSync(resolve(__dirname, '../src/data/generated-questions.json'), 'utf8')
+  ) as { concept: Array<{ id: string; termId: string; kind: string; prompt: string; options: Array<{ id: string; label: string }>; correctOptionId: string; explanation: string }> };
+  const allConcept = [...rawQuestions.concept, ...rawGen.concept];
+  const ortaTireQ = allConcept.find((q) => q.termId === 'orta-tire')!;
+  const tipografiQ = allConcept.find((q) => q.termId === 'tipografi')!;
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.waitForSelector('.term-card');
+
+  // 1) orta-tire ön yüz ve arka yüz
+  await seedDb(
+    page,
+    {
+      currentDeckIds: allIds,
+      deckIndex: allIds.indexOf('orta-tire'),
+      currentTermId: 'orta-tire',
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      mode: 'explore',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: null,
+      lastSessionDate: todayKey(),
+      deckOrderDate: todayKey(),
+      sessionInitialized: true,
+      swipeHintSeen: true,
+    },
+    [
+      {
+        termId: 'orta-tire',
+        saved: true,
+        selfStatus: 'none',
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 0,
+        verifiedWrongCount: 0,
+        isVerifiedMastered: false,
+        srsStage: 0,
+        updatedAt: Date.now(),
+      },
+      {
+        termId: 'tipografi',
+        saved: true,
+        selfStatus: 'none',
+        seen: true,
+        discoveryXpAwarded: true,
+        verifiedCorrectCount: 0,
+        verifiedWrongCount: 0,
+        isVerifiedMastered: false,
+        srsStage: 0,
+        updatedAt: Date.now(),
+      },
+    ]
+  );
+  await page.reload();
+  await page.waitForSelector('.term-card');
+  await page.waitForTimeout(200);
+
+  const frontCheck = await page.evaluate(() => {
+    const tag = document.querySelector('.card-front .category-tag') as HTMLElement;
+    const bm = document.querySelector('.bookmark-btn') as HTMLElement;
+    const card = document.querySelector('.card-front') as HTMLElement;
+    const tr = tag.getBoundingClientRect();
+    const br = bm.getBoundingClientRect();
+    const cr = card.getBoundingClientRect();
+    return {
+      text: tag.textContent?.trim() ?? '',
+      tagOverflow: tag.scrollWidth > tag.clientWidth + 1,
+      outsideCard: tr.right > cr.right + 1 || tr.left < cr.left - 1,
+      overlapsBookmark: tr.left < br.right && tr.right > br.left && tr.top < br.bottom && tr.bottom > br.top,
+      docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    };
+  });
+  expect(frontCheck.text).toBe('Noktalama ve imler');
+  expect(frontCheck.tagOverflow, 'ön yüz etiket taşmamalı').toBe(false);
+  expect(frontCheck.outsideCard, 'ön yüz etiket kart dışına çıkmamalı').toBe(false);
+  expect(frontCheck.overlapsBookmark, 'ön yüz etiket kaydet düğmesine değmemeli').toBe(false);
+  expect(frontCheck.docOverflow, 'ön yüz yatay taşma olmamalı').toBe(false);
+
+  // Arka yüz
+  await page.locator('.action-circle.flip').click();
+  await page.waitForTimeout(300);
+  const backCheck = await page.evaluate(() => {
+    const tag = document.querySelector('.card-back .category-tag') as HTMLElement;
+    const card = document.querySelector('.card-back') as HTMLElement;
+    const tr = tag.getBoundingClientRect();
+    const cr = card.getBoundingClientRect();
+    return {
+      text: tag.textContent?.trim() ?? '',
+      tagOverflow: tag.scrollWidth > tag.clientWidth + 1,
+      outsideCard: tr.right > cr.right + 1,
+    };
+  });
+  expect(backCheck.text).toBe('Noktalama ve imler');
+  expect(backCheck.tagOverflow, 'arka yüz etiket taşmamalı').toBe(false);
+  expect(backCheck.outsideCard, 'arka yüz etiket kart dışına çıkmamalı').toBe(false);
+
+  // 2) Destem listesi + Terim ayrıntı paneli (320x568)
+  await page.getByRole('navigation', { name: 'Ana gezinme' }).getByRole('button', { name: 'Destem' }).click();
+  await page.waitForSelector('.term-tile');
+  const destemCheck = await page.evaluate(() => {
+    const tiles = Array.from(document.querySelectorAll('.term-tile'));
+    const ortaTile = tiles.find((el) => el.textContent?.includes('Orta Tire'));
+    if (!ortaTile) return { found: false };
+    const bottom = ortaTile.querySelector('.tile-bottom') as HTMLElement;
+    const label = bottom.querySelector('span') as HTMLElement;
+    const saveBtn = bottom.querySelector('.tile-action-btn') as HTMLElement;
+    const lr = label.getBoundingClientRect();
+    const sr = saveBtn.getBoundingClientRect();
+    return {
+      found: true,
+      labelText: label.textContent?.trim() ?? '',
+      overlapsSave: lr.left < sr.right && lr.right > sr.left && lr.top < sr.bottom && lr.bottom > sr.top,
+      tileOverflow: ortaTile.scrollWidth > ortaTile.clientWidth + 1,
+      docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    };
+  });
+  expect(destemCheck.found).toBe(true);
+  expect(destemCheck.labelText).toBe('Noktalama ve imler');
+  expect(destemCheck.overlapsSave, 'Destem satırında etiket kaydet düğmesine değmemeli').toBe(false);
+  expect(destemCheck.tileOverflow, 'Destem kartı yatay taşmamalı').toBe(false);
+  expect(destemCheck.docOverflow, 'Destem yatay taşmamalı').toBe(false);
+
+  const destemAxe = await new AxeBuilder({ page }).analyze();
+  expect(destemAxe.violations, 'Destem 320x568 axe').toEqual([]);
+
+  // Ayrıntı paneli (orta-tire)
+  await page.locator('.term-tile', { hasText: 'Orta Tire' }).locator('.tile-main').click();
+  await page.waitForSelector('dialog.detail-sheet[open]');
+  await page.waitForTimeout(200);
+  const detailCheck = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog.detail-sheet') as HTMLElement;
+    const tag = dialog.querySelector('.category-tag') as HTMLElement;
+    const closeBtn = dialog.querySelector('.sheet-close') as HTMLElement;
+    const tr = tag.getBoundingClientRect();
+    const cr = closeBtn.getBoundingClientRect();
+    return {
+      text: tag.textContent?.trim() ?? '',
+      overlapsClose: tr.left < cr.right && tr.right > cr.left && tr.top < cr.bottom && tr.bottom > cr.top,
+      dialogOverflow: dialog.scrollWidth > dialog.clientWidth + 1,
+    };
+  });
+  expect(detailCheck.text).toBe('Noktalama ve imler');
+  expect(detailCheck.overlapsClose, 'Detay panelinde etiket kapat düğmesine değmemeli').toBe(false);
+  expect(detailCheck.dialogOverflow, 'Detay paneli yatay taşmamalı').toBe(false);
+
+  // 3) Mini test: orta-tire ve tipografi (#D3E3E0) 320x568 axe + taşma
+  for (const [label, q] of [
+    ['orta-tire quiz', ortaTireQ],
+    ['tipografi quiz (Genel #D3E3E0)', tipografiQ],
+  ] as const) {
+    await seedDb(page, {
+      currentDeckIds: allIds,
+      deckIndex: 0,
+      currentTermId: allIds[0],
+      deckCompletedMessage: null,
+      customDeckFilter: null,
+      mode: 'explore',
+      roundEvaluatedIds: [],
+      usedQuestionIds: [],
+      activeQuiz: {
+        id: `quiz-cat-${q.termId}`,
+        items: [{ question: q }],
+        currentIndex: 0,
+        completed: false,
+        skipped: false,
+        createdAt: Date.now(),
+      },
+      lastSessionDate: todayKey(),
+      deckOrderDate: todayKey(),
+      sessionInitialized: true,
+      swipeHintSeen: true,
+    });
+    await page.reload();
+    await page.waitForSelector('.quiz-card');
+    await page.waitForTimeout(200);
+    const quizOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(quizOverflow, `${label} yatay taşma`).toBe(false);
+    const qAxe = await new AxeBuilder({ page }).analyze();
+    expect(qAxe.violations, `${label} axe`).toEqual([]);
   }
 });

@@ -202,15 +202,15 @@
         },
         {
           "id": "b",
-          "label": "Roman"
-        },
-        {
-          "id": "c",
           "label": "Eski Biçem Rakamlar"
         },
         {
+          "id": "c",
+          "label": "Koyuluk"
+        },
+        {
           "id": "d",
-          "label": "Yazıevi"
+          "label": "Roman"
         }
       ],
       "correctOptionId": "a",
@@ -472,11 +472,11 @@
         },
         {
           "id": "b",
-          "label": "Karakter Seti"
+          "label": "Taç"
         },
         {
           "id": "c",
-          "label": "Taç"
+          "label": "Orta Tire"
         },
         {
           "id": "d",
@@ -499,15 +499,15 @@
         },
         {
           "id": "b",
-          "label": "Yazı Numunesi"
-        },
-        {
-          "id": "c",
           "label": "Uyumlama"
         },
         {
-          "id": "d",
+          "id": "c",
           "label": "Punto"
+        },
+        {
+          "id": "d",
+          "label": "Satırlama"
         }
       ],
       "correctOptionId": "a",
@@ -526,15 +526,15 @@
         },
         {
           "id": "b",
-          "label": "Dizgi"
+          "label": "Harf Döşemesi"
         },
         {
           "id": "c",
-          "label": "Vernaküler Tipografi"
+          "label": "Satırlama"
         },
         {
           "id": "d",
-          "label": "Satırlama"
+          "label": "Dizgi"
         }
       ],
       "correctOptionId": "a",
@@ -553,7 +553,7 @@
         },
         {
           "id": "b",
-          "label": "Yazıevi"
+          "label": "Bağ"
         },
         {
           "id": "c",
@@ -642,7 +642,7 @@
         },
         {
           "id": "d",
-          "label": "Yazıevi"
+          "label": "Karakter Seti"
         }
       ],
       "correctOptionId": "a",
@@ -958,15 +958,15 @@
         },
         {
           "id": "b",
-          "label": "Nokta"
+          "label": "Ters Vurgu"
         },
         {
           "id": "c",
-          "label": "Taç"
+          "label": "Ters Eğik"
         },
         {
           "id": "d",
-          "label": "Diyakritik"
+          "label": "Sahte Eğik"
         }
       ],
       "correctOptionId": "a",
@@ -985,15 +985,15 @@
         },
         {
           "id": "b",
-          "label": "Nokta"
+          "label": "Serif"
         },
         {
           "id": "c",
-          "label": "Uzun Tire"
+          "label": "Koyuluk"
         },
         {
           "id": "d",
-          "label": "Orta Tire"
+          "label": "Sans Serif"
         }
       ],
       "correctOptionId": "a",
@@ -1039,7 +1039,7 @@
         },
         {
           "id": "b",
-          "label": "Levha Serif"
+          "label": "Bağ"
         },
         {
           "id": "c",
@@ -1047,7 +1047,7 @@
         },
         {
           "id": "d",
-          "label": "Bağ"
+          "label": "Karakter Seti"
         }
       ],
       "correctOptionId": "a",
@@ -1066,15 +1066,15 @@
         },
         {
           "id": "b",
-          "label": "Karaharf"
+          "label": "Karakter"
         },
         {
           "id": "c",
-          "label": "Genişlik"
+          "label": "Karakter Seti"
         },
         {
           "id": "d",
-          "label": "Bağ"
+          "label": "Genişlik"
         }
       ],
       "correctOptionId": "a",
@@ -1506,7 +1506,7 @@
         },
         {
           "id": "d",
-          "label": "Karaharf"
+          "label": "Karakter Seti"
         }
       ],
       "correctOptionId": "a",
@@ -1552,7 +1552,7 @@
         },
         {
           "id": "b",
-          "label": "Vernaküler Tipografi"
+          "label": "Sözcük Döşemesi"
         },
         {
           "id": "c",
@@ -1687,11 +1687,11 @@
         },
         {
           "id": "b",
-          "label": "Yazı Tasarımcısı"
+          "label": "Karakter"
         },
         {
           "id": "c",
-          "label": "Çalkantı"
+          "label": "Yazı Tasarımcısı"
         },
         {
           "id": "d",
@@ -1714,15 +1714,15 @@
         },
         {
           "id": "b",
-          "label": "Uyumlama"
+          "label": "Yazıevi"
         },
         {
           "id": "c",
-          "label": "Yazı"
+          "label": "Yazı Numunesi"
         },
         {
           "id": "d",
-          "label": "Döşeme"
+          "label": "Vernaküler Tipografi"
         }
       ],
       "correctOptionId": "a",
@@ -1741,15 +1741,15 @@
         },
         {
           "id": "b",
-          "label": "Karakter"
-        },
-        {
-          "id": "c",
           "label": "Taç"
         },
         {
-          "id": "d",
+          "id": "c",
           "label": "Orta Tire"
+        },
+        {
+          "id": "d",
+          "label": "Nokta"
         }
       ],
       "correctOptionId": "a",
@@ -1795,7 +1795,7 @@
         },
         {
           "id": "b",
-          "label": "Harf Döşemesi"
+          "label": "Yazıevi"
         },
         {
           "id": "c",
@@ -1822,7 +1822,7 @@
         },
         {
           "id": "b",
-          "label": "Bağ"
+          "label": "Glif"
         },
         {
           "id": "c",
@@ -1830,7 +1830,7 @@
         },
         {
           "id": "d",
-          "label": "Glif"
+          "label": "Karakter"
         }
       ],
       "correctOptionId": "a",
@@ -1876,15 +1876,15 @@
         },
         {
           "id": "b",
-          "label": "Dizgi"
-        },
-        {
-          "id": "c",
           "label": "Yüz"
         },
         {
+          "id": "c",
+          "label": "Uyumlama"
+        },
+        {
           "id": "d",
-          "label": "Yazı Numunesi"
+          "label": "Dizgi"
         }
       ],
       "correctOptionId": "a",
@@ -1903,15 +1903,15 @@
         },
         {
           "id": "b",
-          "label": "Uyumlama"
+          "label": "Vernaküler Tipografi"
         },
         {
           "id": "c",
-          "label": "Yüz"
+          "label": "Yazıevi"
         },
         {
           "id": "d",
-          "label": "Satırlama"
+          "label": "Tipografi"
         }
       ],
       "correctOptionId": "a",
@@ -1930,15 +1930,15 @@
         },
         {
           "id": "b",
-          "label": "Bağ"
+          "label": "Levha Serif"
         },
         {
           "id": "c",
-          "label": "Harfleme"
+          "label": "Bağ"
         },
         {
           "id": "d",
-          "label": "Levha Serif"
+          "label": "Karakter"
         }
       ],
       "correctOptionId": "a",
@@ -1984,15 +1984,15 @@
         },
         {
           "id": "b",
-          "label": "Eğik"
+          "label": "Vernaküler Tipografi"
         },
         {
           "id": "c",
-          "label": "Karaharf"
+          "label": "Yazı Numunesi"
         },
         {
           "id": "d",
-          "label": "Küçük Harf"
+          "label": "Tipografi"
         }
       ],
       "correctOptionId": "a",
