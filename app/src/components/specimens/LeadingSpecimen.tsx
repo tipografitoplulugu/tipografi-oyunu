@@ -28,7 +28,10 @@ export function LeadingSpecimen({
             className="specimen-leading-line"
             style={{ lineHeight: ratio }}
           >
-            {line}
+            <span className="specimen-leading-baseline-anchor" aria-hidden="true">
+              <span className="specimen-leading-baseline" />
+            </span>
+            <span className="specimen-leading-text">{line}</span>
           </div>
         ))}
       </div>
