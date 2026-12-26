@@ -45,9 +45,9 @@ export function ProgressView({
   return (
     <section className="view" aria-label="Çetele">
       <div className="view-heading">
-        <div className="eyebrow">
+        <div className="eyebrow progress-summary">
           <span className="live-dot" />
-          Yerel öğrenme özeti
+          öğrenme özeti
         </div>
         <h1>Çetele</h1>
         <p>Kendi beyanın olan “Biliyorum” ile testte doğrulanan bilgi ayrı tutulur.</p>
@@ -73,7 +73,7 @@ export function ProgressView({
       <div className="stats-grid">
         <div className="stat-card stat-card-wide">
           <strong>{evaluatedUniqueCount} / {totalTerms}</strong>
-          <span>Çentik: keşfettiğin terim</span>
+          <span>Çentik: Keşfettiğin terim</span>
         </div>
         <div className="stat-card">
           <strong>{quizAccuracy === null ? '—' : `%${quizAccuracy}`}</strong>

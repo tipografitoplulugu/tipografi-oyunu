@@ -987,6 +987,18 @@ function hashString(str) {
   return h >>> 0;
 }
 
+function formatConceptPrompt(termId, fullFirstSense, maskedDef) {
+  if (termId === 'buyuk-harf-yuksekligi') return `Boşluğu doldur: "${fullFirstSense}"`;
+  if (termId === 'dirsek' || termId === 'gaga') {
+    return `${maskedDef.replace(/\.$/, '')} aşağıdakilerden hangisidir?`;
+  }
+  if (termId === 'doseme') {
+    const action = maskedDef.replace(/\.$/, '').toLocaleLowerCase('tr-TR');
+    return `Aşağıdakilerden hangisi ${action} işlemini ifade eder?`;
+  }
+  return `Aşağıdaki tanım hangi tipografi terimine aittir? «${maskedDef}»`;
+}
+
 function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverrides = {}) {
   const byCategory = new Map();
   for (const term of terms) {
@@ -1026,7 +1038,7 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverri
       kind: 'concept',
       termId: term.id,
       isGenerated: true,
-      prompt: `Aşağıdaki tanım hangi tipografi terimine aittir? «${maskedDef}»`,
+      prompt: formatConceptPrompt(term.id, fullFirstSense, maskedDef),
       options: [
         { id: 'a', label: term.name },
         { id: 'b', label: distractors[(seed + 0) % 3] },

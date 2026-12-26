@@ -167,7 +167,7 @@
       "kind": "concept",
       "termId": "buyuk-harf-yuksekligi",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Taban hattından ____ harf hattına kadar olan dikey mesafe.»",
+      "prompt": "Boşluğu doldur: \"Taban hattından büyük harf hattına kadar olan dikey mesafe.\"",
       "options": [
         {
           "id": "a",
@@ -437,7 +437,7 @@
       "kind": "concept",
       "termId": "dirsek",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Serif ile gövde arasındaki bağlantıyı sağlayan, genellikle kavisli veya üçgen/kama şeklinde ara biçim.»",
+      "prompt": "Serif ile gövde arasındaki bağlantıyı sağlayan, genellikle kavisli veya üçgen/kama şeklinde ara biçim aşağıdakilerden hangisidir?",
       "options": [
         {
           "id": "a",
@@ -518,7 +518,7 @@
       "kind": "concept",
       "termId": "doseme",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Harfler, sözcükler ve satırlar arasındaki boşluğun ayarlanması.»",
+      "prompt": "Aşağıdakilerden hangisi harfler, sözcükler ve satırlar arasındaki boşluğun ayarlanması işlemini ifade eder?",
       "options": [
         {
           "id": "a",
@@ -653,7 +653,7 @@
       "kind": "concept",
       "termId": "gaga",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Karakterlerin uçlarında bulunan üçgen ya da kama biçimli çıkıntı.»",
+      "prompt": "Karakterlerin uçlarında bulunan üçgen ya da kama biçimli çıkıntı aşağıdakilerden hangisidir?",
       "options": [
         {
           "id": "a",

@@ -130,7 +130,7 @@ test('#20 iki sekmede eşzamanlı değerlendirmelerde çentik, IndexedDB xp ve g
     await expect(p.locator('.daily-goal-top strong')).toHaveText('2 / 5');
     await expect(p.locator('.stat-card').nth(0).locator('strong')).toHaveText('2 / 96');
     await expect(p.locator('.stat-card').nth(0).locator('span')).toHaveText(
-      'Çentik: keşfettiğin terim'
+      'Çentik: Keşfettiğin terim'
     );
     const storedXp = await p.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -193,10 +193,13 @@ test('arayüzde XP metni kalmamıştır ve çentik kutusu iki sütuna yayılır'
 
   const ceteleText = await page.locator('body').innerText();
   expect(ceteleText).not.toMatch(/\bXP\b/);
+  await expect(page.locator('.view-heading .eyebrow')).toHaveText('öğrenme özeti', {
+    useInnerText: true,
+  });
   await expect(page.locator('.stat-card')).toHaveCount(3);
   await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1 / 96');
   await expect(page.locator('.stat-card').nth(0).locator('span')).toHaveText(
-    'Çentik: keşfettiğin terim'
+    'Çentik: Keşfettiğin terim'
   );
 
   // İlk kart iki sütuna yayılmış olmalı

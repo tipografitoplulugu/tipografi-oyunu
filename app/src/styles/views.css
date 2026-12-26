@@ -347,6 +347,10 @@
   border-radius: 50%;
 }
 
+.progress-summary {
+  text-transform: none;
+}
+
 .view-heading h1 {
   font-size: 32px;
   letter-spacing: -1.4px;

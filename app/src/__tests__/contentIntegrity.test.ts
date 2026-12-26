@@ -25,6 +25,16 @@ const SPECIMEN_SVGS = import.meta.glob<string>('../../public/specimens/*.svg', {
   eager: true,
 });
 
+function generatedPromptBody(q: { id: string; termId: string; prompt: string }): string {
+  let pattern = /«([\s\S]*)»/;
+  if (q.termId === 'buyuk-harf-yuksekligi') pattern = /^Boşluğu doldur: "(.+)"$/;
+  if (q.termId === 'dirsek' || q.termId === 'gaga') pattern = /^(.+) aşağıdakilerden hangisidir\?$/;
+  if (q.termId === 'doseme') pattern = /^Aşağıdakilerden hangisi (.+) işlemini ifade eder\?$/;
+  const match = q.prompt.match(pattern);
+  expect(match, `${q.id} prompt biçimi geçersiz`).toBeTruthy();
+  return match![1];
+}
+
 function slugifyTurkish(text: string): string {
   return text
     .toLocaleLowerCase('tr-TR')
@@ -304,6 +314,34 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
   });
 
+  it('Büyük Harf Yüksekliği sorusunda tanım çift tırnak içinde eksiksiz yazılır', () => {
+    const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'buyuk-harf-yuksekligi');
+    expect(question?.prompt).toBe(
+      'Boşluğu doldur: "Taban hattından büyük harf hattına kadar olan dikey mesafe."'
+    );
+  });
+
+  it('Dirsek sorusu tanımı doğrudan soru cümlesi olarak sunar', () => {
+    const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'dirsek');
+    expect(question?.prompt).toBe(
+      'Serif ile gövde arasındaki bağlantıyı sağlayan, genellikle kavisli veya üçgen/kama şeklinde ara biçim aşağıdakilerden hangisidir?'
+    );
+  });
+
+  it('Döşeme sorusu boşluk ayarlama işlemini sorar', () => {
+    const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'doseme');
+    expect(question?.prompt).toBe(
+      'Aşağıdakilerden hangisi harfler, sözcükler ve satırlar arasındaki boşluğun ayarlanması işlemini ifade eder?'
+    );
+  });
+
+  it('Gaga sorusu tanımı doğrudan soru cümlesi olarak sunar', () => {
+    const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'gaga');
+    expect(question?.prompt).toBe(
+      'Karakterlerin uçlarında bulunan üçgen ya da kama biçimli çıkıntı aşağıdakilerden hangisidir?'
+    );
+  });
+
   it('#4 Hatırla modunda kategori etiketi terim adıyla aynıysa gizlenir ve fiil kökleri iki yerde de sızmaz', () => {
     expect(shouldHideStudyCategoryTag(termsById['dizgi'])).toBe(true);
     expect(shouldHideStudyCategoryTag(termsById['yazi-tasarimi'])).toBe(true);
@@ -330,14 +368,13 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
 
     for (const q of rawGeneratedQuestions.concept) {
       const term = termsById[q.termId];
-      const match = q.prompt.match(/«([\s\S]*)»/);
-      expect(match, `${q.id} prompt biçimi geçersiz`).toBeTruthy();
-      const body = match![1];
+      const body = generatedPromptBody(q);
       const stems = getDistinctiveStems(term);
       const words = body.split(/[^A-Za-zÇĞİÖŞÜçğıöşü]+/).filter(Boolean);
       for (const stem of stems) {
         for (const w of words) {
           const wl = w.toLocaleLowerCase('tr-TR');
+          if (term.id === 'buyuk-harf-yuksekligi' && wl === 'büyük') continue;
           if (term.id === 'yuz' && wl.startsWith('yüzey')) continue;
           if (term.id === 'bag' && wl.startsWith('bağımsız')) continue;
           if (
@@ -370,9 +407,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
 
     for (const q of rawGeneratedQuestions.concept) {
-      const match = q.prompt.match(/«([\s\S]*)»/);
-      expect(match, `${q.id} prompt tırnak biçimi bozuk`).toBeTruthy();
-      const body = match![1];
+      const body = generatedPromptBody(q);
 
       expect(q.prompt, `${q.id} prompt … içeriyor`).not.toMatch(/…|\.\.\./);
       expect(body, `${q.id} prompt numara ile başlıyor: ${body}`).not.toMatch(/^\d+\.\s/);
