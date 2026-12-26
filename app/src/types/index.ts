@@ -1,4 +1,4 @@
-export type Category = 'Dizgi' | 'Anatomi' | 'Yazı tasarımı' | 'Noktalama';
+export type Category = 'Dizgi' | 'Anatomi' | 'Yazı tasarımı' | 'Noktalama ve imler' | 'Genel';
 
 export type ViewId = 'discover' | 'collection' | 'progress';
 export type DeckMode = 'explore' | 'study';

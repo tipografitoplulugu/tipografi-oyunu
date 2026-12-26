@@ -35,6 +35,8 @@ cd app
 npm run sync-sozluk
 ```
 
+> **Not:** `sozluk.md` dosyasına yeni bir terim eklendiğinde, o terimi `app/scripts/import-sozluk.mjs` içindeki `CATEGORY_MAP`'e de ekleyin (aksi hâlde `npm run sync-sozluk` hata verir) ve testlerdeki sabit terim ve soru sayılarını güncelleyin.
+
 Uygulamayı yerelde çalıştırmak, test etmek ve üretim derlemesi almak için:
 
 ```bash

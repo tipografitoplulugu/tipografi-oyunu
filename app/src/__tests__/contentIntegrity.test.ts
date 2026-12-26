@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error ESM betik modülü (tip tanımı yok)
+import { CATEGORY_MAP, resolveCategory } from '../../scripts/import-sozluk.mjs';
 import rawGeneratedQuestions from '../data/generated-questions.json';
 import rawMaskOverrides from '../data/mask-overrides.json';
+import rawQuestions from '../data/questions.json';
 import { loadAppContent } from '../data/contentLoader';
 import type { Term } from '../types';
+import { categoryColor } from '../utils/colors';
 import {
   hasDistinctNote,
   shouldHideStudyCategoryTag,
@@ -385,6 +389,58 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       expect(q.explanation, `${q.id} açıklama etiket ile başlıyor`).not.toMatch(
         /^[A-ZÇĞİÖŞÜ][^:.]{1,40}:\s+/
       );
+    }
+  });
+
+  it('kategoriler (Genel, Yazı tasarımı, Noktalama ve imler, Anatomi) ve sıkı CATEGORY_MAP doğrudur', () => {
+    // 1. Genel kategorisi ve rengi
+    for (const id of ['vernakuler-tipografi', 'tipografi', 'yazi-numunesi', 'yazievi']) {
+      expect(termsById[id]?.category, `${id} Genel olmalı`).toBe('Genel');
+    }
+    expect(categoryColor('Genel' as Term['category'])).toBe('#D3E3E0');
+
+    // 2. karakter ve karakter-seti -> Yazı tasarımı
+    expect(termsById['karakter']?.category).toBe('Yazı tasarımı');
+    expect(termsById['karakter-seti']?.category).toBe('Yazı tasarımı');
+
+    // 3. Noktalama -> Noktalama ve imler
+    for (const id of ['diyakritik', 'nokta', 'orta-tire', 'tac', 'tire', 'uzun-tire']) {
+      expect(termsById[id]?.category, `${id} Noktalama ve imler olmalı`).toBe('Noktalama ve imler');
+    }
+    expect(terms.some((t) => (t.category as string) === 'Noktalama')).toBe(false);
+
+    // 4. Anatomi açıkça tanımlı, tüm 96 terim tekil olarak CATEGORY_MAP içinde
+    const map = CATEGORY_MAP as Record<string, Set<string>>;
+    expect(map['Anatomi'] instanceof Set).toBe(true);
+    expect(map['Anatomi'].size).toBe(45);
+    const seen = new Map<string, string>();
+    for (const [cat, set] of Object.entries(map)) {
+      for (const id of set) {
+        expect(seen.has(id), `${id} hem "${seen.get(id)}" hem "${cat}" içinde`).toBe(false);
+        seen.set(id, cat);
+      }
+    }
+    expect(seen.size).toBe(96);
+    for (const term of terms) {
+      expect(seen.has(term.id), `${term.id} CATEGORY_MAP içinde eksik`).toBe(true);
+      expect(resolveCategory(term.id, term.name)).toBe(term.category);
+    }
+
+    // Listede olmayan terim sessizce Anatomi olmaz, hata fırlatır
+    expect(() => resolveCategory('bilinmeyen-terim', 'Bilinmeyen Terim')).toThrow(
+      /Bilinmeyen Terim/
+    );
+
+    // 5. Hiçbir terim sorusunu kaybetmemeli (üretilen 76, toplam 96/96)
+    expect(rawGeneratedQuestions.concept).toHaveLength(76);
+    const covered = new Set<string>([
+      ...rawQuestions.concept.map((q) => q.termId),
+      ...rawQuestions.visual.map((q) => q.termId),
+      ...rawGeneratedQuestions.concept.map((q) => q.termId),
+    ]);
+    expect(covered.size).toBe(96);
+    for (const term of terms) {
+      expect(covered.has(term.id), `${term.id} için soru eksik`).toBe(true);
     }
   });
 });

@@ -372,31 +372,50 @@ function slugifyTurkish(name) {
     .replace(/^-+|-+$/g, '');
 }
 
-const CATEGORY_MAP = {
+export const CATEGORY_MAP = {
   Dizgi: new Set([
     'uyumlama', 'harf-dosemesi', 'satirlama', 'dizgi', 'doseme', 'sozcuk-dosemesi',
-    'punto', 'tasinabilir-yazi', 'tipografi', 'vernakuler-tipografi', 'yazi',
-    'yazi-numunesi', 'yuz',
+    'punto', 'tasinabilir-yazi', 'yazi', 'yuz',
   ]),
-  Noktalama: new Set([
-    'tire', 'orta-tire', 'uzun-tire', 'diyakritik', 'tac', 'nokta',
-    'karakter', 'karakter-seti',
+  Anatomi: new Set([
+    'aciklik', 'ana-hat', 'asma', 'ayak', 'bacak', 'bitis', 'boyun',
+    'buyuk-harf-yuksekligi', 'catal', 'cati', 'cikis', 'cikis-hatti',
+    'cift-katli-yapi', 'cizgi', 'damla-terminal', 'diken', 'dip', 'dirsek',
+    'eklem', 'eksen', 'gaga', 'genisleme', 'govde', 'goz', 'ilmik', 'incelme',
+    'inis', 'inis-hatti', 'kanca', 'kase', 'kemer', 'kol', 'kopru', 'kulak',
+    'kuyruk', 'oda', 'omurga', 'omuz', 'taban-hatti-zemin', 'tek-katli-yapi',
+    'tepe', 'terminal', 'top-terminal', 'x-yuksekligi', 'yay',
+  ]),
+  'Noktalama ve imler': new Set([
+    'diyakritik', 'nokta', 'orta-tire', 'tac', 'tire', 'uzun-tire',
   ]),
   'Yazı tasarımı': new Set([
     'agirlik', 'bag', 'buyuk-harf', 'calkanti', 'degisken-yazitipi', 'egik',
-    'eski-bicem-rakamlar', 'genislik', 'glif', 'harfleme', 'karaharf', 'kirpma',
-    'kisa-buyuk-harfler', 'kontrast', 'koyuluk', 'kucuk-harf', 'levha-serif',
-    'optik-boyut', 'roman', 'sahte-egik', 'sans-serif', 'serif', 'ters-egik',
-    'ters-vurgu', 'vurgu', 'yazi-tasarimi', 'yazi-tasarimcisi', 'yazievi',
-    'yazitipi-font', 'yaziyuzu',
+    'eski-bicem-rakamlar', 'genislik', 'glif', 'harfleme', 'karaharf',
+    'karakter', 'karakter-seti', 'kirpma', 'kisa-buyuk-harfler', 'kontrast',
+    'koyuluk', 'kucuk-harf', 'levha-serif', 'optik-boyut', 'roman',
+    'sahte-egik', 'sans-serif', 'serif', 'ters-egik', 'ters-vurgu', 'vurgu',
+    'yazi-tasarimi', 'yazi-tasarimcisi', 'yazitipi-font', 'yaziyuzu',
+  ]),
+  Genel: new Set([
+    'tipografi', 'vernakuler-tipografi', 'yazi-numunesi', 'yazievi',
   ]),
 };
 
-function resolveCategory(id) {
+export function resolveCategory(id, name) {
+  const matches = [];
   for (const [cat, set] of Object.entries(CATEGORY_MAP)) {
-    if (set.has(id)) return cat;
+    if (set.has(id)) matches.push(cat);
   }
-  return 'Anatomi';
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) {
+    throw new Error(
+      `CATEGORY_MAP içinde birden fazla kategoride tanımlı terim: "${name ?? id}" (${id}) -> ${matches.join(', ')}`
+    );
+  }
+  throw new Error(
+    `CATEGORY_MAP içinde kategorisi tanımlı olmayan terim: "${name ?? id}" (${id})`
+  );
 }
 
 const SAMPLE_MAP = {
@@ -790,7 +809,7 @@ function parseMarkdown(md) {
     const definition = stripMarkdown(defLines.join(' '));
     const card = makeShortCardText(definition);
     const note = extractNote(noteLines, captionLine, definition);
-    const category = resolveCategory(id);
+    const category = resolveCategory(id, name);
     const sample = SAMPLE_MAP[id] || Array.from(name).slice(0, 2).join('');
     const interaction = buildInteraction(id);
 
@@ -1172,7 +1191,14 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirectRun =
+  typeof process !== 'undefined' &&
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
