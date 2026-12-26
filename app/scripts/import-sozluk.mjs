@@ -544,7 +544,7 @@ function buildInteraction(id) {
         max: 2.0,
         initial: 1.35,
         step: 0.05,
-        lines: ['Harfler arasında', 'nefes alan satır', 'okumayı açar.'],
+        lines: ['Çok dar veya', 'çok geniş satırlama', 'okunabilirliği etkiler.'],
       };
     case 'degisken-yazitipi':
     case 'agirlik':

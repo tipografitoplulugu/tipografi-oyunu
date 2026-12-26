@@ -50,7 +50,7 @@ export function SpecimenStage({ term, mode, state }: StageProps) {
     case 'tracking':
       return <TrackingSpecimen term={term} value={state.tracking} />;
     case 'leading':
-      return <LeadingSpecimen term={term} config={interaction} ratio={state.leading} />;
+      return <LeadingSpecimen term={term} config={interaction} mode={mode} ratio={state.leading} />;
     case 'variable':
       return <VariableSpecimen term={term} weight={state.weight} />;
     case 'metrics':
