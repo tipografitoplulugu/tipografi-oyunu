@@ -23,6 +23,7 @@ import {
 } from '../state/useAppState';
 import type { QuestionPool, SessionState, TermDataset } from '../types';
 import { addLocalDays } from '../utils/date';
+import { buildMiniQuiz } from '../utils/quizEngine';
 import { applyCardSrsOutcome, applyQuizOutcome, createEmptyProgress, isCardDue } from '../utils/srs';
 
 const content = validateContent(
@@ -63,6 +64,26 @@ function makeFiveCardCustomDeck(today = '2026-12-23'): CoreAppState {
 
 describe('Oturum ve kart işlemlerinin bütünlüğü', () => {
   const today = '2026-12-23';
+
+  it('Eski Biçem Rakamlar boşluğunda seçenekler karışsa da yalnızca Rakam doğru sayılır', () => {
+    const ids = ['eski-bicem-rakamlar'];
+    const state = makeInitialCore(today);
+    const quiz = buildMiniQuiz(ids, ids, loadAppContent().questions, [], () => 0);
+    state.session.activeQuiz = quiz;
+    const question = quiz?.items[0].question;
+    expect(question?.prompt).toBe(
+      'Boşluğu doldur: "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği .......... takımı"'
+    );
+    if (question?.kind !== 'concept') throw new Error('Kavram sorusu bulunamadı');
+    expect(question.options.map((option) => option.label).sort()).toEqual(
+      ['Serif', 'İşaret', 'Rakam', 'Harf'].sort()
+    );
+    for (const option of question.options) {
+      const { next } = applyQuizAnswer(state, option.id, today);
+      expect(next.stats.quizAnsweredCount).toBe(1);
+      expect(next.stats.quizCorrectCount).toBe(option.label === 'Rakam' ? 1 : 0);
+    }
+  });
 
   it('ana desteyi iki kez bitirince 96 çentik, 38 mini test ve doğru yanıt sayıları korunur', () => {
     const full = loadAppContent();

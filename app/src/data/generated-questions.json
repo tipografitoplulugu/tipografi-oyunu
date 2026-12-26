@@ -622,33 +622,6 @@
       "explanation": "Kavisli çizgilerde kalınlığın en az olduğu noktalardan geçen hayalî doğru."
     },
     {
-      "id": "q-gen-eski-bicem-rakamlar",
-      "kind": "concept",
-      "termId": "eski-bicem-rakamlar",
-      "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği ____ takımı.»",
-      "options": [
-        {
-          "id": "a",
-          "label": "Eski Biçem Rakamlar"
-        },
-        {
-          "id": "b",
-          "label": "Serif"
-        },
-        {
-          "id": "c",
-          "label": "Bağ"
-        },
-        {
-          "id": "d",
-          "label": "Karakter Seti"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği rakam takımı."
-    },
-    {
       "id": "q-gen-gaga",
       "kind": "concept",
       "termId": "gaga",
@@ -842,7 +815,7 @@
       "kind": "concept",
       "termId": "incelme",
       "isGenerated": true,
-      "prompt": "Aşağıdaki tanım hangi tipografi terimine aittir? «Bir çizginin sonuna doğru giderek daraldığı kısım.»",
+      "prompt": "Boşluğu doldur: \"Bir çizginin sonuna doğru giderek daraldığı kısıma .......... denir.\"",
       "options": [
         {
           "id": "a",

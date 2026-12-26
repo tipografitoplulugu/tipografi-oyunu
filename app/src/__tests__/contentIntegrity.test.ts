@@ -27,7 +27,9 @@ const SPECIMEN_SVGS = import.meta.glob<string>('../../public/specimens/*.svg', {
 
 function generatedPromptBody(q: { id: string; termId: string; prompt: string }): string {
   let pattern = /«([\s\S]*)»/;
-  if (q.termId === 'buyuk-harf-yuksekligi') pattern = /^Boşluğu doldur: "(.+)"$/;
+  if (q.termId === 'buyuk-harf-yuksekligi' || q.termId === 'incelme') {
+    pattern = /^Boşluğu doldur: "(.+)"$/;
+  }
   if (q.termId === 'dirsek' || q.termId === 'gaga') pattern = /^(.+) aşağıdakilerden hangisidir\?$/;
   if (q.termId === 'doseme') pattern = /^Aşağıdakilerden hangisi (.+) işlemini ifade eder\?$/;
   const match = q.prompt.match(pattern);
@@ -342,6 +344,14 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     );
   });
 
+  it('İncelme sorusunda boşluk on nokta ile gösterilir', () => {
+    const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'incelme');
+    expect(question?.prompt).toBe(
+      'Boşluğu doldur: "Bir çizginin sonuna doğru giderek daraldığı kısıma .......... denir."'
+    );
+    expect(question?.options.find((opt) => opt.id === question.correctOptionId)?.label).toBe('İncelme');
+  });
+
   it('#4 Hatırla modunda kategori etiketi terim adıyla aynıysa gizlenir ve fiil kökleri iki yerde de sızmaz', () => {
     expect(shouldHideStudyCategoryTag(termsById['dizgi'])).toBe(true);
     expect(shouldHideStudyCategoryTag(termsById['yazi-tasarimi'])).toBe(true);
@@ -360,9 +370,8 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       expect(termsById[id].maskedCard, `${id} maskedCard override uyuşmuyor`).toBe(text);
       const gq = genById.get(id);
       if (gq) {
-        expect(gq.prompt, `${id} üretilen soru override uyuşmuyor`).toBe(
-          `Aşağıdaki tanım hangi tipografi terimine aittir? «${text}»`
-        );
+        const expected = id === 'incelme' ? text.replace(/\.$/, 'a .......... denir.') : text;
+        expect(generatedPromptBody(gq), `${id} üretilen soru override uyuşmuyor`).toBe(expected);
       }
     }
 
@@ -409,7 +418,8 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     for (const q of rawGeneratedQuestions.concept) {
       const body = generatedPromptBody(q);
 
-      expect(q.prompt, `${q.id} prompt … içeriyor`).not.toMatch(/…|\.\.\./);
+      const prompt = q.termId === 'incelme' ? q.prompt.replace('..........', '') : q.prompt;
+      expect(prompt, `${q.id} prompt … içeriyor`).not.toMatch(/…|\.\.\./);
       expect(body, `${q.id} prompt numara ile başlıyor: ${body}`).not.toMatch(/^\d+\.\s/);
       expect(body, `${q.id} prompt etiket ile başlıyor: ${body}`).not.toMatch(
         /^[A-ZÇĞİÖŞÜ][^:.]{1,40}:\s+/
@@ -473,8 +483,8 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       /Bilinmeyen Terim/
     );
 
-    // 5. Hiçbir terim sorusunu kaybetmemeli (üretilen 76, toplam 96/96)
-    expect(rawGeneratedQuestions.concept).toHaveLength(76);
+    // 5. Hiçbir terim sorusunu kaybetmemeli (üretilen 75, toplam 96/96)
+    expect(rawGeneratedQuestions.concept).toHaveLength(75);
     const covered = new Set<string>([
       ...rawQuestions.concept.map((q) => q.termId),
       ...rawQuestions.visual.map((q) => q.termId),

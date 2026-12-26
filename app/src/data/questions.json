@@ -293,6 +293,20 @@
       ],
       "correctOptionId": "b",
       "explanation": "İki değer veya tarih aralığını göstermek için en dash (orta tire: –) kullanılır."
+    },
+    {
+      "id": "q-gen-eski-bicem-rakamlar",
+      "kind": "concept",
+      "termId": "eski-bicem-rakamlar",
+      "prompt": "Boşluğu doldur: \"Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği .......... takımı\"",
+      "options": [
+        { "id": "a", "label": "Serif" },
+        { "id": "b", "label": "İşaret" },
+        { "id": "c", "label": "Rakam" },
+        { "id": "d", "label": "Harf" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği rakam takımı."
     }
   ],
   "visual": [

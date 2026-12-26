@@ -989,6 +989,9 @@ function hashString(str) {
 
 function formatConceptPrompt(termId, fullFirstSense, maskedDef) {
   if (termId === 'buyuk-harf-yuksekligi') return `Boşluğu doldur: "${fullFirstSense}"`;
+  if (termId === 'incelme') {
+    return `Boşluğu doldur: "${maskedDef.replace(/\.$/, '')}a .......... denir."`;
+  }
   if (termId === 'dirsek' || termId === 'gaga') {
     return `${maskedDef.replace(/\.$/, '')} aşağıdakilerden hangisidir?`;
   }
