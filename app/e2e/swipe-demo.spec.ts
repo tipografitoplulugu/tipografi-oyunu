@@ -156,11 +156,13 @@ for (const vp of [
     await page.goto('/');
     await expect(page.locator('.term-card')).toBeVisible();
 
-    // Görünen ipucu şeridi yok, ekran okuyucu metni var
+    // Görünen ipucu şeridi yok, ekran okuyucu metni var; normal modda damgalarda ok yok
     await expect(page.locator('.swipe-hint-bar')).toHaveCount(0);
     await expect(page.locator('.sr-only.swipe-hint-sr[role="note"]')).toHaveText(
       'Sola kaydır: Tekrar et · Sağa kaydır: Biliyorum · Dokun: Çevir'
     );
+    await expect(page.locator('.swipe-stamp.stamp-left')).toHaveText('TEKRAR ET');
+    await expect(page.locator('.swipe-stamp.stamp-right')).toHaveText('BİLİYORUM');
 
     // 800 ms öncesinde kart hareketsiz olmalı
     await page.waitForTimeout(350);
@@ -441,14 +443,20 @@ for (const vp of [
       const left = document.querySelector('.swipe-stamp.stamp-left') as HTMLElement;
       const right = document.querySelector('.swipe-stamp.stamp-right') as HTMLElement;
       const title = document.querySelector('.term-title') as HTMLElement;
+      const bookmark = document.querySelector('.bookmark-btn') as HTMLElement;
+      const category = document.querySelector('.card-front .category-tag') as HTMLElement;
       const matrix = new DOMMatrix(getComputedStyle(card).transform);
       const cr = card.getBoundingClientRect();
       const lr = left.getBoundingClientRect();
       const rr = right.getBoundingClientRect();
       const tr = title.getBoundingClientRect();
+      const br = bookmark.getBoundingClientRect();
+      const catr = category.getBoundingClientRect();
       return {
         demoAttr: card.getAttribute('data-swipe-demo'),
         m41: matrix.m41,
+        leftText: left.textContent?.trim() ?? '',
+        rightText: right.textContent?.trim() ?? '',
         leftOpacity: Number(getComputedStyle(left).opacity),
         rightOpacity: Number(getComputedStyle(right).opacity),
         docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -456,10 +464,14 @@ for (const vp of [
         leftRect: { left: lr.left, top: lr.top, right: lr.right, bottom: lr.bottom },
         rightRect: { left: rr.left, top: rr.top, right: rr.right, bottom: rr.bottom },
         titleRect: { left: tr.left, top: tr.top, right: tr.right, bottom: tr.bottom },
+        bookmarkRect: { left: br.left, top: br.top, right: br.right, bottom: br.bottom },
+        categoryRect: { left: catr.left, top: catr.top, right: catr.right, bottom: catr.bottom },
       };
     });
 
     expect(layout.demoAttr).toBe('static');
+    expect(layout.leftText).toBe('← TEKRAR ET');
+    expect(layout.rightText).toBe('BİLİYORUM →');
     expect(Math.abs(layout.m41), 'reduced-motion açıkken kart oynamamalı').toBeLessThan(0.5);
     expect(layout.leftOpacity).toBeGreaterThanOrEqual(0.8);
     expect(layout.rightOpacity).toBeGreaterThanOrEqual(0.8);
@@ -467,6 +479,10 @@ for (const vp of [
     expect(rectsOverlap(layout.leftRect, layout.rightRect), 'iki damga çakışmamalı').toBe(false);
     expect(rectsOverlap(layout.leftRect, layout.titleRect), 'sol damga terim adına binmemeli').toBe(false);
     expect(rectsOverlap(layout.rightRect, layout.titleRect), 'sağ damga terim adına binmemeli').toBe(false);
+    expect(rectsOverlap(layout.leftRect, layout.bookmarkRect), 'sol damga kaydet düğmesine değmemeli').toBe(false);
+    expect(rectsOverlap(layout.rightRect, layout.bookmarkRect), 'sağ damga kaydet düğmesine değmemeli').toBe(false);
+    expect(rectsOverlap(layout.leftRect, layout.categoryRect), 'sol damga kategori etiketine değmemeli').toBe(false);
+    expect(rectsOverlap(layout.rightRect, layout.categoryRect), 'sağ damga kategori etiketine değmemeli').toBe(false);
     expect(layout.leftRect.left).toBeGreaterThanOrEqual(layout.cardRect.left - 1);
     expect(layout.rightRect.right).toBeLessThanOrEqual(layout.cardRect.right + 1);
     expect(layout.leftRect.top).toBeGreaterThanOrEqual(layout.cardRect.top - 1);
@@ -476,7 +492,7 @@ for (const vp of [
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations, `reduced-motion axe (${vp.name})`).toEqual([]);
 
-    // İlk etkileşimde iki damga anında kaybolur ve kart çevrilir
+    // İlk etkileşimde iki damga anında kaybolur, oksuz metne döner ve kart çevrilir
     await page.keyboard.press(' ');
     await expect(page.locator('.term-card')).toHaveClass(/flipped/);
     await expect
@@ -485,5 +501,7 @@ for (const vp of [
         return { demoAttr: snap.demoAttr, left: snap.leftOpacity, right: snap.rightOpacity };
       }, { timeout: 1000, intervals: [20] })
       .toEqual({ demoAttr: 'off', left: 0, right: 0 });
+    await expect(page.locator('.swipe-stamp.stamp-left')).toHaveText('TEKRAR ET');
+    await expect(page.locator('.swipe-stamp.stamp-right')).toHaveText('BİLİYORUM');
   });
 }

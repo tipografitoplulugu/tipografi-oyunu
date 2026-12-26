@@ -1346,13 +1346,14 @@ main {
 
 /* prefers-reduced-motion: kart oynamaz, iki damga sabit ve çakışmadan görünür */
 .term-card.swipe-demo-static .swipe-stamp {
-  top: 62px;
+  top: 72px;
   font-size: 13px;
   padding: 5px 8px;
   border-width: 2px;
   opacity: 0.94;
   letter-spacing: -0.2px;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .term-card.swipe-demo-static .sample-note {
@@ -2008,7 +2009,7 @@ main {
   }
 
   .term-card.swipe-demo-static .swipe-stamp {
-    top: 52px;
+    top: 60px;
     font-size: 12px;
     padding: 4px 7px;
   }
@@ -2179,7 +2180,7 @@ main {
   }
 
   .term-card.swipe-demo-static .swipe-stamp {
-    top: 40px;
+    top: 54px;
     font-size: 12px;
     padding: 4px 7px;
   }
