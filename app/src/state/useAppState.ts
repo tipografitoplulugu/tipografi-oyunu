@@ -1523,6 +1523,7 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
   const markCelebrationSeen = useCallback(() => {
     const current = coreRef.current;
     if (current.session.discoveryCelebration !== 'pending') return;
+    setToast(null);
     commitCore({
       ...current,
       session: { ...current.session, discoveryCelebration: 'seen' },

@@ -14,6 +14,7 @@ import {
 } from './components/Icons';
 import { ProgressView } from './components/ProgressView';
 import { QuizCard } from './components/QuizCard';
+import { ShareResultDialog } from './components/ShareResultDialog';
 import { TermDetailSheet } from './components/TermDetailSheet';
 import { loadAppContent } from './data/contentLoader';
 import { registerServiceWorker } from './pwa/registerSW';
@@ -28,11 +29,20 @@ export default function App() {
   const [swUpdateFn, setSwUpdateFn] = useState<(() => void) | null>(null);
   const [pendingExit, setPendingExit] = useState<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const [diceRolling, setDiceRolling] = useState(false);
+  const [shareDialog, setShareDialog] = useState<'celebration' | 'progress' | null>(null);
   const [swipeDemoInterrupted, setSwipeDemoInterrupted] = useState(false);
   const [swipeDemoPaused, setSwipeDemoPaused] = useState(false);
   const pendingExitRef = useRef<{ dir: 'left' | 'right'; termId: string } | null>(null);
   const exitTimerRef = useRef<number | null>(null);
   const diceTimerRef = useRef<number | null>(null);
+
+  const { celebrationPending, markCelebrationSeen } = state;
+  useEffect(() => {
+    if (celebrationPending && !state.activeQuiz && state.view === 'discover' && !state.detailTermId) {
+      setShareDialog('celebration');
+      markCelebrationSeen();
+    }
+  }, [celebrationPending, state.activeQuiz, state.view, state.detailTermId, markCelebrationSeen]);
 
   useEffect(() => {
     return registerServiceWorker({
@@ -66,7 +76,7 @@ export default function App() {
 
   // Klavye kısayolları (form kontrolleri odaktayken devre dışı)
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (shareDialog || e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape' && state.detailTermId) {
       e.preventDefault();
       state.closeDetail();
@@ -520,6 +530,7 @@ export default function App() {
               savedCount={state.savedCount}
               quizAccuracy={state.quizAccuracy}
               stats={state.stats}
+              onShare={() => setShareDialog('progress')}
               onResetProgress={state.resetProgress}
             />
           )}
@@ -580,7 +591,21 @@ export default function App() {
         {state.toast ?? ''}
       </div>
 
-      {swUpdateFn && !state.activeQuiz && (
+      {shareDialog && (
+        <ShareResultDialog
+          celebrate={shareDialog === 'celebration'}
+          score={{
+            discovered: state.evaluatedUniqueCount,
+            total: content.terms.length,
+            accuracy: state.quizAccuracy,
+            correct: state.stats.quizCorrectCount,
+            answered: state.stats.quizAnsweredCount,
+          }}
+          onClose={() => setShareDialog(null)}
+        />
+      )}
+
+      {swUpdateFn && !state.activeQuiz && !shareDialog && (
         <div className="sw-banner" role="status">
           <span>Yeni sürüm hazır. İlerlemen korunur.</span>
           <button type="button" onClick={() => swUpdateFn()}>
