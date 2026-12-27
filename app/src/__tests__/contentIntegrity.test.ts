@@ -28,9 +28,6 @@ const SPECIMEN_SVGS = import.meta.glob<string>('../../public/specimens/*.svg', {
 function generatedPromptBody(q: { id: string; termId: string; prompt: string }): string {
   if (Object.hasOwn(rawQuestionOverrides, q.termId)) return q.prompt;
   let pattern = /«([\s\S]*)»/;
-  if (q.termId === 'buyuk-harf-yuksekligi' || q.termId === 'incelme') {
-    pattern = /^Boşluğu doldur: "(.+)"$/;
-  }
   if (q.termId === 'dirsek' || q.termId === 'gaga') pattern = /^(.+) aşağıdakilerden hangisidir\?$/;
   if (q.termId === 'doseme') pattern = /^Aşağıdakilerden hangisi (.+) işlemini ifade eder\?$/;
   const match = q.prompt.match(pattern);
@@ -317,12 +314,12 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
   });
 
-  it('düzenlenen 69 sorunun metnini ve sözlükteki doğru yanıtını korur', () => {
+  it('düzenlenen 71 sorunun metnini ve sözlükteki doğru yanıtını korur', () => {
     const { questions, report } = loadAppContent();
     const words = (text: string) => text.toLocaleLowerCase('tr-TR').match(/\p{L}+/gu)?.join(' ');
     expect(report.invalidQuestions).toEqual([]);
     expect(rawGeneratedQuestions.concept).toHaveLength(74);
-    expect(Object.keys(rawQuestionOverrides)).toHaveLength(69);
+    expect(Object.keys(rawQuestionOverrides)).toHaveLength(71);
     for (const [termId, edit] of Object.entries(rawQuestionOverrides)) {
       const question = questions.concept.find((q) => q.id === `q-gen-${termId}`);
       expect(question?.termId, termId).toBe(termId);
@@ -337,7 +334,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
   it('her boşluğu on noktayla gösterir ve soru metninde maske bırakmaz', () => {
     const { concept } = loadAppContent().questions;
     const blanks = concept.filter((q) => /\.{2,}/.test(q.prompt));
-    expect(blanks).toHaveLength(42); // 40 düzenleme, İncelme ve Eski Biçem Rakamlar
+    expect(blanks).toHaveLength(40);
     for (const q of blanks) {
       expect(q.prompt.match(/\.{2,}/g), q.id).toEqual(['..........']);
     }
@@ -358,10 +355,10 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     expect(question.explanation).toBe(termsById['tasinabilir-yazi'].definition);
   });
 
-  it('Büyük Harf Yüksekliği sorusunda tanım çift tırnak içinde eksiksiz yazılır', () => {
+  it('Büyük Harf Yüksekliği sorusu tanımı seçmeli soru cümlesi olarak sunar', () => {
     const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'buyuk-harf-yuksekligi');
     expect(question?.prompt).toBe(
-      'Boşluğu doldur: "Taban hattından büyük harf hattına kadar olan dikey mesafe."'
+      'Aşağıdakilerden hangisi taban hattından büyük harf hattına kadar olan dikey mesafeyi ifade eder?'
     );
   });
 
@@ -386,12 +383,18 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     );
   });
 
-  it('İncelme sorusunda boşluk on nokta ile gösterilir', () => {
+  it('İncelme sorusu tanımı seçmeli soru cümlesi olarak sunar', () => {
     const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'incelme');
     expect(question?.prompt).toBe(
-      'Boşluğu doldur: "Bir çizginin sonuna doğru giderek daraldığı kısıma .......... denir."'
+      'Aşağıdakilerden hangisi bir çizginin sonuna doğru giderek daraldığı kısmı ifade eder?'
     );
     expect(question?.options.find((opt) => opt.id === question.correctOptionId)?.label).toBe('İncelme');
+  });
+
+  it('hiçbir soru "Boşluğu doldur" kalıbıyla başlamaz', () => {
+    const { concept, visual } = loadAppContent().questions;
+    const prompts = [...concept, ...visual].map((q) => q.prompt);
+    expect(prompts.filter((p) => p.startsWith('Boşluğu doldur'))).toEqual([]);
   });
 
   it('#4 Hatırla modunda kategori etiketi terim adıyla aynıysa gizlenir ve fiil kökleri iki yerde de sızmaz', () => {
@@ -412,8 +415,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
       expect(termsById[id].maskedCard, `${id} maskedCard override uyuşmuyor`).toBe(text);
       const gq = genById.get(id);
       if (gq && !Object.hasOwn(rawQuestionOverrides, id)) {
-        const expected = id === 'incelme' ? text.replace(/\.$/, 'a .......... denir.') : text;
-        expect(generatedPromptBody(gq), `${id} üretilen soru override uyuşmuyor`).toBe(expected);
+        expect(generatedPromptBody(gq), `${id} üretilen soru override uyuşmuyor`).toBe(text);
       }
     }
 

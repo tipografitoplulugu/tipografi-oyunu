@@ -113,14 +113,14 @@ describe('Oturum ve kart işlemlerinin bütünlüğü', () => {
     }
   });
 
-  it('Eski Biçem Rakamlar boşluğunda seçenekler karışsa da yalnızca Rakam doğru sayılır', () => {
+  it('Eski Biçem Rakamlar sorusunda seçenekler karışsa da yalnızca Rakam doğru sayılır', () => {
     const ids = ['eski-bicem-rakamlar'];
     const state = makeInitialCore(today);
     const quiz = buildMiniQuiz(ids, ids, loadAppContent().questions, [], () => 0);
     state.session.activeQuiz = quiz;
     const question = quiz?.items[0].question;
     expect(question?.prompt).toBe(
-      'Boşluğu doldur: "Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği .......... takımı"'
+      'Küçük harflerle uyumlu olacak biçimde farklı yüksekliklerde tasarlanan; bazıları x-yüksekliğinde kalan, bazıları büyük harf yüksekliğine ulaşan, bazıları ise taban hattının altına inen takım aşağıdakilerden hangisinden oluşur?'
     );
     if (question?.kind !== 'concept') throw new Error('Kavram sorusu bulunamadı');
     expect(question.options.map((option) => option.label).sort()).toEqual(
