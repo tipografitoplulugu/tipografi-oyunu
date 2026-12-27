@@ -5,6 +5,17 @@ export interface SWRegistrationCallbacks {
 export function registerServiceWorker(callbacks: SWRegistrationCallbacks = {}): (() => void) | undefined {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
 
+  // Başka bir sekme, bu sayfanın load olayından önce yeni sürümü etkinleştirebilir.
+  let sw: ServiceWorkerContainer;
+  let pageController: ServiceWorker | null;
+  try {
+    sw = navigator.serviceWorker;
+    pageController = sw.controller;
+  } catch {
+    // Gizlilik ayarları Service Worker erişimini kısıtlayabilir.
+    return;
+  }
+
   const baseUrl = import.meta.env.BASE_URL;
   const controller = new AbortController();
   const { signal } = controller;
@@ -19,27 +30,39 @@ export function registerServiceWorker(callbacks: SWRegistrationCallbacks = {}): 
 
   const register = async () => {
     try {
-      const sw = navigator.serviceWorker;
       const registration = await sw.register(`${baseUrl}sw.js`, {
         scope: baseUrl, updateViaCache: 'none',
       });
       if (signal.aborted) return;
-      sw.addEventListener('controllerchange', reloadIfApproved, { signal });
 
-      const notifyWaiting = (worker: ServiceWorker) => {
-        if (!sw.controller) return;
-        const previousController = sw.controller;
+      let notified = false;
+      const notifyUpdate = (worker: ServiceWorker) => {
+        if (!pageController || notified) return;
+        notified = true;
         callbacks.onUpdateReady?.(() => {
           if (signal.aborted || reloading) return;
           updateApproved = true;
           // Başka sekme bu sürümü çoktan etkinleştirmiş olabilir.
-          if (sw.controller !== previousController) {
+          if (sw.controller !== pageController) {
             reloadIfApproved();
           } else {
             (registration.waiting ?? worker).postMessage({ type: 'SKIP_WAITING' });
           }
         });
       };
+
+      // Arka plandaki sekme kurulum adımını kaçırıp doğrudan yeni sürüme bağlanabilir.
+      const onControllerChange = () => {
+        if (updateApproved) {
+          reloadIfApproved();
+        } else if (!pageController) {
+          pageController = sw.controller;
+        } else if (sw.controller && sw.controller !== pageController) {
+          notifyUpdate(sw.controller);
+        }
+      };
+      sw.addEventListener('controllerchange', onControllerChange, { signal });
+      onControllerChange();
 
       let watched: ServiceWorker | null = null;
       const watchInstallation = () => {
@@ -49,12 +72,12 @@ export function registerServiceWorker(callbacks: SWRegistrationCallbacks = {}): 
         const onStateChange = () => {
           if (worker.state === 'installing') return;
           worker.removeEventListener('statechange', onStateChange);
-          if (worker.state === 'installed') notifyWaiting(worker);
+          if (worker.state === 'installed') notifyUpdate(worker);
         };
         worker.addEventListener('statechange', onStateChange, { signal });
       };
 
-      if (registration.waiting) notifyWaiting(registration.waiting);
+      if (registration.waiting) notifyUpdate(registration.waiting);
       registration.addEventListener('updatefound', watchInstallation, { signal });
       // updatefound olayı register() sonuçlanmadan önce de gerçekleşebilir.
       watchInstallation();
@@ -69,7 +92,7 @@ export function registerServiceWorker(callbacks: SWRegistrationCallbacks = {}): 
         if (document.visibilityState === 'visible') checkForUpdate();
       }, { signal });
     } catch {
-      // Gizlilik ayarları Service Worker erişimini kısıtlayabilir.
+      // Kayıt başarısız olduğunda açık oyun çalışmaya devam eder.
     }
   };
 

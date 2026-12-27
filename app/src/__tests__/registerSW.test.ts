@@ -6,7 +6,7 @@ function mockRegistration() {
     installing: worker, waiting: null, update: vi.fn(async () => {}),
   });
   const serviceWorker = Object.assign(new EventTarget(), {
-    controller: {}, register: vi.fn(async () => registration),
+    controller: {} as object | null, register: vi.fn(async () => registration),
   });
   const reload = vi.fn();
   const win = Object.assign(new EventTarget(), { location: { reload } });
@@ -54,9 +54,50 @@ describe('Service Worker güncelleme bildirimi', () => {
     worker.state = 'activated';
     serviceWorker.controller = worker;
     serviceWorker.dispatchEvent(new Event('controllerchange'));
+    expect(onUpdateReady).toHaveBeenCalledTimes(1);
     expect(reload).not.toHaveBeenCalled();
     onUpdateReady.mock.calls[0][0]();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('arka planda kurulum bildirimini kaçıran sekme de Güncelle ile geçiş yapar', async () => {
+    const { worker, serviceWorker, reload } = mockRegistration();
+    const { registerServiceWorker } = await import('../pwa/registerSW');
+    const onUpdateReady = vi.fn<(apply: () => void) => void>();
+    registerServiceWorker({ onUpdateReady });
+    await Promise.resolve();
+    worker.state = 'activated';
+    serviceWorker.controller = worker;
+    serviceWorker.dispatchEvent(new Event('controllerchange'));
+    expect(onUpdateReady).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+    onUpdateReady.mock.calls[0][0]();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(worker.postMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(['loading', 'complete'])('sayfa %s durumundayken kayıt öncesi sürüm değişimini fark eder', async (readyState) => {
+    const { worker, serviceWorker, win } = mockRegistration();
+    const { registerServiceWorker } = await import('../pwa/registerSW');
+    const onUpdateReady = vi.fn();
+    Object.assign(document, { readyState });
+    registerServiceWorker({ onUpdateReady });
+    serviceWorker.controller = worker;
+    win.dispatchEvent(new Event('load'));
+    await Promise.resolve();
+    expect(onUpdateReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('ilk kurulumda güncelleme bildirimi göstermez', async () => {
+    const { worker, serviceWorker } = mockRegistration();
+    const { registerServiceWorker } = await import('../pwa/registerSW');
+    const onUpdateReady = vi.fn();
+    serviceWorker.controller = null;
+    registerServiceWorker({ onUpdateReady });
+    await Promise.resolve();
+    serviceWorker.controller = worker;
+    serviceWorker.dispatchEvent(new Event('controllerchange'));
+    expect(onUpdateReady).not.toHaveBeenCalled();
   });
 
   it('uygulama kapandığında güncelleme denetimi dinleyicilerini kaldırır', async () => {
