@@ -11,6 +11,19 @@ describe('quizEngine', () => {
     rawQuestions as unknown as QuestionPool
   );
 
+  it('Harf Döşemesi sorusu metindeki tüm karakterlerin aralığını sorar', () => {
+    const ids = ['harf-dosemesi'];
+    const quiz = buildMiniQuiz(ids, ids, loadAppContent().questions, [], () => 0);
+    const question = quiz?.items[0]?.question;
+    if (question?.kind !== 'concept') throw new Error('Harf Döşemesi sorusu bulunamadı');
+
+    expect(question.prompt).toBe(
+      'Bir metinde tüm karakterlerin aralığını eşit miktarda artırmak veya azaltmak için hangi ayar değiştirilir?'
+    );
+    const answer = question.options.find((option) => option.id === question.correctOptionId);
+    expect(answer?.label).toBe('Harf Döşemesi');
+  });
+
   it('tek kullanılabilir görsel soruyu aynı terimin kavram sorusuyla engellemez', () => {
     const round = ['uyumlama', 'govde', 'oda', 'kase', 'aciklik'];
     const quiz = buildMiniQuiz(round, round, manualOnlyContent.questions, [], () => 0.99);

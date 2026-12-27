@@ -18,7 +18,7 @@
       "id": "q-c-doseme-1",
       "kind": "concept",
       "termId": "harf-dosemesi",
-      "prompt": "Büyük harfli bir başlıktaki tüm karakterlerin arasını eşit miktarda açmak için hangi ayar değiştirilir?",
+      "prompt": "Bir metinde tüm karakterlerin aralığını eşit miktarda artırmak veya azaltmak için hangi ayar değiştirilir?",
       "options": [
         { "id": "a", "label": "Harf Döşemesi" },
         { "id": "b", "label": "Uyumlama" },
