@@ -167,7 +167,7 @@
       "kind": "concept",
       "termId": "buyuk-harf-yuksekligi",
       "isGenerated": true,
-      "prompt": "Boşluğu doldur: \"Taban hattından büyük harf hattına kadar olan dikey mesafe.\"",
+      "prompt": "Aşağıdakilerden hangisi taban hattından büyük harf hattına kadar olan dikey mesafeyi ifade eder?",
       "options": [
         {
           "id": "a",

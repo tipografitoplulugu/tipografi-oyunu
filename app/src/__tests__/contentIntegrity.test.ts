@@ -28,7 +28,7 @@ const SPECIMEN_SVGS = import.meta.glob<string>('../../public/specimens/*.svg', {
 function generatedPromptBody(q: { id: string; termId: string; prompt: string }): string {
   if (Object.hasOwn(rawQuestionOverrides, q.termId)) return q.prompt;
   let pattern = /«([\s\S]*)»/;
-  if (q.termId === 'buyuk-harf-yuksekligi' || q.termId === 'incelme') {
+  if (q.termId === 'incelme') {
     pattern = /^Boşluğu doldur: "(.+)"$/;
   }
   if (q.termId === 'dirsek' || q.termId === 'gaga') pattern = /^(.+) aşağıdakilerden hangisidir\?$/;
@@ -317,12 +317,12 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
   });
 
-  it('düzenlenen 69 sorunun metnini ve sözlükteki doğru yanıtını korur', () => {
+  it('düzenlenen 70 sorunun metnini ve sözlükteki doğru yanıtını korur', () => {
     const { questions, report } = loadAppContent();
     const words = (text: string) => text.toLocaleLowerCase('tr-TR').match(/\p{L}+/gu)?.join(' ');
     expect(report.invalidQuestions).toEqual([]);
     expect(rawGeneratedQuestions.concept).toHaveLength(74);
-    expect(Object.keys(rawQuestionOverrides)).toHaveLength(69);
+    expect(Object.keys(rawQuestionOverrides)).toHaveLength(70);
     for (const [termId, edit] of Object.entries(rawQuestionOverrides)) {
       const question = questions.concept.find((q) => q.id === `q-gen-${termId}`);
       expect(question?.termId, termId).toBe(termId);
@@ -358,10 +358,10 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     expect(question.explanation).toBe(termsById['tasinabilir-yazi'].definition);
   });
 
-  it('Büyük Harf Yüksekliği sorusunda tanım çift tırnak içinde eksiksiz yazılır', () => {
+  it('Büyük Harf Yüksekliği sorusu tanımı seçmeli soru cümlesi olarak sunar', () => {
     const question = rawGeneratedQuestions.concept.find((q) => q.termId === 'buyuk-harf-yuksekligi');
     expect(question?.prompt).toBe(
-      'Boşluğu doldur: "Taban hattından büyük harf hattına kadar olan dikey mesafe."'
+      'Aşağıdakilerden hangisi taban hattından büyük harf hattına kadar olan dikey mesafeyi ifade eder?'
     );
   });
 
