@@ -65,6 +65,38 @@ function makeFiveCardCustomDeck(today = '2026-12-23'): CoreAppState {
 describe('Oturum ve kart işlemlerinin bütünlüğü', () => {
   const today = '2026-12-23';
 
+  it('eski kayıtta tüm farklı terimler değerlendirilince bir kez kutlama hazırlar', () => {
+    const state = makeInitialCore(today);
+    const [first, last, ...others] = state.session.currentDeckIds;
+    for (const id of [...others, 'artık-olmayan-terim']) {
+      state.progressMap[id] = { ...createEmptyProgress(id), seen: true, discoveryXpAwarded: true };
+    }
+    state.session = restoreSessionState(state.session, state.progressMap, content.terms, today);
+    const partial = applyCardEvaluation(state, 'know', content, today).next;
+    expect(partial.session.discoveryCelebration).toBeUndefined();
+    expect(partial.session.currentTermId).toBe(last);
+    const full = applyCardEvaluation(partial, 'repeat', content, today).next;
+    expect(full.session.discoveryCelebration).toBe('pending');
+    expect(restoreSessionState(full.session, full.progressMap, content.terms, today)
+      .discoveryCelebration).toBe('pending');
+    full.session.discoveryCelebration = 'seen';
+    const undone = applyUndo(full).next;
+    expect(undone.progressMap[first].discoveryXpAwarded).toBe(true);
+    expect(applyCardEvaluation(undone, 'know', content, today).next.session.discoveryCelebration)
+      .toBe('seen');
+    expect(createInitialSession(content.terms, today).discoveryCelebration).toBeUndefined();
+  });
+
+  it('önceden bitirilmiş eski oturumda tekrar yaparken kutlamayı açmaz', () => {
+    const state = makeInitialCore(today);
+    for (const id of state.session.currentDeckIds) {
+      state.progressMap[id] = { ...createEmptyProgress(id), seen: true, discoveryXpAwarded: true };
+    }
+    state.session = restoreSessionState(state.session, state.progressMap, content.terms, today);
+    expect(applyCardEvaluation(state, 'know', content, today).next.session.discoveryCelebration)
+      .toBeUndefined();
+  });
+
   it('üretilen sorularda seçenekler karışınca yalnızca ilgili terimi doğru sayar', () => {
     const { questions, termsById } = loadAppContent();
     for (const { termId } of questions.concept.filter((q) => q.isGenerated)) {
