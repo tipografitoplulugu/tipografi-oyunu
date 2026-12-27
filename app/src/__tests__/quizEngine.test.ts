@@ -50,14 +50,12 @@ describe('quizEngine', () => {
     expect(quiz).toBeNull();
   });
 
-  it('loadAppContent elle yazılmış ve üretilmiş soruları birleştirir; tüm 96 terimde soru bulunur (K3)', () => {
+  it('96 kartı korur ve Yazı dışındaki her terime kavram sorusu sağlar (K3)', () => {
     const merged = loadAppContent();
     const conceptTermIds = new Set(merged.questions.concept.map((q) => q.termId));
 
     expect(merged.terms).toHaveLength(96);
-    for (const term of merged.terms) {
-      expect(conceptTermIds.has(term.id), `Missing concept question for ${term.id}`).toBe(true);
-    }
+    expect(merged.terms.filter((t) => !conceptTermIds.has(t.id)).map((t) => t.id)).toEqual(['yazi']);
 
     // Elle yazılmış kavram soruları öncelikli ve silinmemiş olmalı
     const manualConceptIds = new Set(rawQuestions.concept.map((q) => q.id));

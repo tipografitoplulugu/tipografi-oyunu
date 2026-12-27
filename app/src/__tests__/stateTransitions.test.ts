@@ -65,6 +65,22 @@ function makeFiveCardCustomDeck(today = '2026-12-23'): CoreAppState {
 describe('Oturum ve kart işlemlerinin bütünlüğü', () => {
   const today = '2026-12-23';
 
+  it('üretilen sorularda seçenekler karışınca yalnızca ilgili terimi doğru sayar', () => {
+    const { questions, termsById } = loadAppContent();
+    for (const { termId } of questions.concept.filter((q) => q.isGenerated)) {
+      const state = makeInitialCore(today);
+      const quiz = buildMiniQuiz([termId], [termId], questions, [], () => 0);
+      state.session.activeQuiz = quiz;
+      const question = quiz?.items[0].question;
+      if (question?.kind !== 'concept') throw new Error(`Kavram sorusu bulunamadı: ${termId}`);
+      for (const option of question.options) {
+        const { next } = applyQuizAnswer(state, option.id, today);
+        const correct = option.label === termsById[termId].name;
+        expect(next.stats.quizCorrectCount, `${termId} / ${option.label}`).toBe(correct ? 1 : 0);
+      }
+    }
+  });
+
   it('Eski Biçem Rakamlar boşluğunda seçenekler karışsa da yalnızca Rakam doğru sayılır', () => {
     const ids = ['eski-bicem-rakamlar'];
     const state = makeInitialCore(today);
