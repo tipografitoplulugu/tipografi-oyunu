@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createResultCard } from '../utils/resultCard';
-import { formatResult, GAME_URL, type ResultScore } from '../utils/shareResult';
+import { formatResult, type ResultScore } from '../utils/shareResult';
 import { IconClose, IconDownload, IconLink, IconShare } from './Icons';
 
 interface ShareResultDialogProps {
@@ -52,12 +52,12 @@ export function ShareResultDialog({ score, celebrate, onClose }: ShareResultDial
     setSharing(true);
     setMessage('');
     try {
-      const data: ShareData = { title: result.title, text: result.text, url: GAME_URL };
+      const data: ShareData = { title: result.title, text: result.text, url: result.url };
       if (card && navigator.canShare?.({ files: [card.file] })) data.files = [card.file];
       await navigator.share(data);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setMessage('Paylaşım açılamadı. Sonucunu kopyalayabilirsin.');
+        setMessage('Paylaşım açılamadı. Oyun bağlantısını kopyalayabilirsin.');
       }
     } finally {
       setSharing(false);
@@ -66,12 +66,12 @@ export function ShareResultDialog({ score, celebrate, onClose }: ShareResultDial
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(result.clipboard);
+      await navigator.clipboard.writeText(result.url);
       setCopyManually(false);
-      setMessage('Sonucun ve oyun bağlantısı kopyalandı.');
+      setMessage('Oyun bağlantısı kopyalandı.');
     } catch {
       setCopyManually(true);
-      setMessage('Aşağıdaki metni seçip kopyalayabilirsin.');
+      setMessage('Aşağıdaki bağlantıyı seçip kopyalayabilirsin.');
       manualCopy.current?.select();
     }
   }
@@ -137,9 +137,9 @@ export function ShareResultDialog({ score, celebrate, onClose }: ShareResultDial
         <button className="btn-secondary" type="button" onClick={copy}>
           <IconLink /> Bağlantıyı kopyala
         </button>
-        <p role="status">{message || 'Bağlantıyla birlikte sonucun da kopyalanır.'}</p>
+        <p role="status">{message || 'Yalnızca oyun bağlantısı kopyalanır.'}</p>
         {copyManually && (
-          <textarea ref={manualCopy} aria-label="Sonuç ve oyun bağlantısı" value={result.clipboard} readOnly rows={5} />
+          <textarea ref={manualCopy} aria-label="Oyun bağlantısı" value={result.url} readOnly rows={3} />
         )}
         {celebrate && (
           <button type="button" className="share-return" onClick={onClose}>Desteye dön</button>

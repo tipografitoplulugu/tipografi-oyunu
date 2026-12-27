@@ -154,8 +154,8 @@ test('kart, metin ve bağlantı kullanıcı isteğiyle paylaşılır ve PNG olar
     text, url, type: 'image/png', size: data.byteLength,
   });
   await dialog.getByRole('button', { name: 'Bağlantıyı kopyala' }).click();
-  await expect(dialog.getByRole('status')).toContainText('kopyalandı');
-  expect(await page.evaluate(() => document.body.dataset.copied)).toBe(text + '\n' + url);
+  await expect(dialog.getByRole('status')).toHaveText('Oyun bağlantısı kopyalandı.');
+  expect(await page.evaluate(() => document.body.dataset.copied)).toBe(url);
 });
 
 test('dosya desteklenmezse metin sunar, paylaşımın iptali hata göstermez', async ({ page }) => {
@@ -178,7 +178,7 @@ test('dosya desteklenmezse metin sunar, paylaşımın iptali hata göstermez', a
   await expect(dialog).not.toContainText('açılamadı');
 });
 
-test('çevrimdışıyken ve paylaşım ile pano yokken görsel ve kopyalanabilir metin sunar', async ({ page, context }) => {
+test('çevrimdışıyken ve pano yokken elle kopyalama için yalnızca bağlantıyı sunar', async ({ page, context }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
     Object.defineProperty(navigator, 'clipboard', { value: undefined });
@@ -194,5 +194,6 @@ test('çevrimdışıyken ve paylaşım ile pano yokken görsel ve kopyalanabilir
   await expect(dialog.getByRole('button', { name: 'Paylaş', exact: true })).toBeHidden();
   await expect(dialog.getByRole('img')).toBeVisible();
   await dialog.getByRole('button', { name: 'Bağlantıyı kopyala' }).click();
-  await expect(dialog.getByRole('textbox')).toHaveValue(/0\/96[^]*https:\/\/tipografitoplulugu.github.io\/tipografi-oyunu\//);
+  await expect(dialog.getByRole('textbox', { name: 'Oyun bağlantısı' }))
+    .toHaveValue('https://tipografitoplulugu.github.io/tipografi-oyunu/');
 });

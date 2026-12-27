@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { formatResult, GAME_URL } from '../utils/shareResult';
+import { formatResult } from '../utils/shareResult';
 
 describe('Paylaşım metni', () => {
-  it('çeteledeki toplamları ve oyun adresini paylaşır', () => {
+  it('çeteledeki toplamları paylaşım metninde gösterir', () => {
     const result = formatResult({ discovered: 96, total: 96, accuracy: 84, answered: 38, correct: 32 });
     expect(result.text).toBe([
       'Tipografi Oyunu',
@@ -11,7 +11,12 @@ describe('Paylaşım metni', () => {
       'Sen kaçını biliyorsun?',
       'Türkçe Tipografi Topluluğu',
     ].join('\n'));
-    expect(result.clipboard).toBe(result.text + '\nhttps://tipografitoplulugu.github.io/tipografi-oyunu/');
+  });
+
+  it('kart için sade adresi, kopyalama ve paylaşım için tam bağlantıyı verir', () => {
+    const result = formatResult({ discovered: 96, total: 96, accuracy: 84, answered: 38, correct: 32 });
+    expect(result.url).toBe('https://tipografitoplulugu.github.io/tipografi-oyunu/');
+    expect(result.address).toBe('tipografitoplulugu.github.io/tipografi-oyunu');
   });
 
   it('test yokken yüzde uydurmaz, sıfır doğru varsa %0 gösterir', () => {
@@ -20,6 +25,5 @@ describe('Paylaşım metni', () => {
     expect(formatResult(partial).text).not.toMatch(/%|soruda/);
     expect(formatResult({ ...partial, answered: 2, accuracy: 0 }).text)
       .toContain('%0 test doğruluğu · 2 soruda 0 doğru');
-    expect(formatResult(partial).clipboard).toContain(GAME_URL);
   });
 });

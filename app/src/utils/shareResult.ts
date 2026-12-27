@@ -1,5 +1,4 @@
-// Adres değişirse karttaki sabit QR görselini de yenile.
-export const GAME_URL = 'https://tipografitoplulugu.github.io/tipografi-oyunu/';
+const GAME_ADDRESS = 'tipografitoplulugu.github.io/tipografi-oyunu';
 
 export interface ResultScore {
   discovered: number;
@@ -22,5 +21,9 @@ export function formatResult(score: ResultScore) {
     invitation,
     'Türkçe Tipografi Topluluğu',
   ].join('\n');
-  return { title, count, accuracy, answers, text, clipboard: `${text}\n${GAME_URL}` };
+  return {
+    title, count, accuracy, answers, invitation, text,
+    address: GAME_ADDRESS,
+    url: `https://${GAME_ADDRESS}/`,
+  };
 }

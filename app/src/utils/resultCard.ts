@@ -1,4 +1,3 @@
-import qrUrl from '../assets/tipografi-oyunu-qr.png';
 import type { formatResult } from './shareResult';
 
 async function loadImage(src: string) {
@@ -9,9 +8,8 @@ async function loadImage(src: string) {
 }
 
 export async function createResultCard(result: ReturnType<typeof formatResult>): Promise<File> {
-  const [logo, qr] = await Promise.all([
+  const [logo] = await Promise.all([
     loadImage(`${import.meta.env.BASE_URL}icons/ttt-logo.png`),
-    loadImage(qrUrl),
     document.fonts.load('680 100px Geist', 'Tipografi şğ'),
   ]);
   const canvas = document.createElement('canvas');
@@ -83,14 +81,8 @@ export async function createResultCard(result: ReturnType<typeof formatResult>):
     label('Henüz soru yanıtlamadım.', 540, 1196, 55, 540, -1.9, 'center', 736);
   }
 
-  label('Sen kaçını', 90, 1562, 97, 680, -3, 'left', 490);
-  label('biliyorsun?', 90, 1663, 97, 680, -3, 'left', 490);
-  ctx.strokeStyle = orange;
-  ctx.lineWidth = 14;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke(new Path2D('M610 1629 H703 M669 1595 L703 1629 L669 1663'));
-  ctx.drawImage(qr, 744, 1466);
+  label(result.invitation, 540, 1555, 88, 680, -2.5, 'center');
+  label(result.address, 540, 1655, 48, 570, -0.7, 'center', 944);
 
   // Chromium toBlob işlemini saniyelerce erteleyebiliyor. Sabit boyutlu kartı
   // burada bir kez kodlayıp önizleme, indirme ve paylaşımda aynı dosyayı kullan.
