@@ -169,6 +169,21 @@ describe('Oturum ve kart işlemlerinin bütünlüğü', () => {
     return state;
   }
 
+  it('Destem üzerinden liste veya kart açmak yarım testin yanıtını silmez', () => {
+    const state = openQuiz();
+    const answer = state.session.activeQuiz!.items[0].question.correctOptionId;
+    const answered = applyQuizAnswer(state, answer, today).next;
+    const id = content.terms[0].id;
+    const fromList = applyStartCustomDeck(answered, 'known', content.terms, today);
+    expect(fromList.started).toBe(false);
+    expect(fromList.next).toBe(answered);
+    expect(applyOpenTermInDeck(answered, id, content.terms)).toBe(answered);
+
+    const skipped = applySkipQuiz(answered, content.terms, today);
+    expect(applyStartCustomDeck(skipped, 'known', content.terms, today).started).toBe(true);
+    expect(applyOpenTermInDeck(skipped, id, content.terms).session.currentTermId).toBe(id);
+  });
+
   it('geri alma, değerlendirmeden sonra eklenen veya kaldırılan yer imine dokunmaz', () => {
     for (const saved of [false, true]) {
       const state = makeInitialCore(today);
@@ -663,6 +678,60 @@ describe('Mini testte görülmemiş terim sızmaması ve kullanılmış havuz s�
 });
 
 describe('Ana deste konumunun korunması (Faz 3 #14)', () => {
+  it('kişisel destede çalışıp yeniledikten sonra ana destenin beşinci kartı testi açar', () => {
+    const today = '2026-12-23';
+    let state = makeInitialCore(today);
+    for (let i = 0; i < 4; i++) {
+      state = applyCardEvaluation(state, 'know', content, today).next;
+    }
+    const mainRound = state.session.roundEvaluatedIds;
+    const savedId = content.terms[12].id;
+    state.progressMap[savedId] = { ...createEmptyProgress(savedId), saved: true };
+    state = applyStartCustomDeck(state, 'saved', content.terms, today).next;
+    state = applyCardEvaluation(state, 'repeat', content, today).next;
+    expect(state.session.roundEvaluatedIds).toEqual([savedId]);
+    state.session = restoreSessionState(structuredClone(state.session), state.progressMap, content.terms, today);
+    state = applyExitCustomDeck(state, content.terms, today);
+    expect(state.session.roundEvaluatedIds).toEqual(mainRound);
+    expect(applyCardEvaluation(state, 'know', content, today).openedQuiz).toBe(true);
+  });
+
+  it('kişisel liste dışındaki bir karta geçince yalnızca ana destenin turunu ve modunu sürdürür', () => {
+    const today = '2026-12-23';
+    let state = applyCardEvaluation(makeInitialCore(today), 'know', content, today).next;
+    const mainRound = state.session.roundEvaluatedIds;
+    const mainId = state.session.currentTermId;
+    const savedId = content.terms[7].id;
+    state.progressMap[savedId] = { ...createEmptyProgress(savedId), saved: true };
+    state = applyStartCustomDeck(state, 'saved', content.terms, today).next;
+    state = applyCardEvaluation(state, 'know', content, today).next;
+    state = applyOpenTermInDeck(state, content.terms[8].id, content.terms);
+    expect(state.session.roundEvaluatedIds).toEqual(mainRound);
+    expect(state.session.mode).toBe('explore');
+    expect(applyCardEvaluation(state, 'know', content, today).next.session.currentTermId).toBe(mainId);
+  });
+
+  it('eski ana deste kaydında tur bilgisi yoksa yeni bir tur başlatır', () => {
+    const state = makeFiveCardCustomDeck();
+    const deckIds = content.terms.map((term) => term.id);
+    state.session.savedMainDeck = { deckIds, termId: deckIds[4], deckIndex: 4, mode: 'explore' };
+    const restored = applyExitCustomDeck(state, content.terms, state.session.lastSessionDate);
+    expect(restored.session.roundEvaluatedIds).toEqual([]);
+    expect(restored.session.currentTermId).toBe(deckIds[4]);
+  });
+
+  it('eski sürümde ilişkili kartta kalan tur, kişisel desteden ertesi gün dönünce de sürer', () => {
+    const today = '2026-12-23';
+    const state = applyCardEvaluation(makeInitialCore(today), 'know', content, today).next;
+    const related = applyOpenTermInDeck(state, content.terms[6].id, content.terms);
+    delete related.session.returnToMainDeck!.roundEvaluatedIds;
+    const custom = applyStartCustomDeck(related, 'known', content.terms, today).next;
+    const tomorrow = addLocalDays(today, 1);
+    const main = applyExitCustomDeck(custom, content.terms, tomorrow);
+    expect(main.session.deckOrderDate).toBe(tomorrow);
+    expect(main.session.roundEvaluatedIds).toEqual(state.session.roundEvaluatedIds);
+  });
+
   it('kişisel desteye girip çıkınca ana destenin sırası, kartı ve modu korunur', () => {
     const today = '2026-12-23';
     let state = makeInitialCore(today);

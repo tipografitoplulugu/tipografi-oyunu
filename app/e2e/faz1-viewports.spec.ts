@@ -58,3 +58,37 @@ test('yarım kalan mini test sayfa yenilemesinde sürer', async ({ page }) => {
   await expect(page.locator('.quiz-card')).toBeVisible();
   await expect(page.locator('.quiz-prompt')).toHaveText(q1Prompt ?? '');
 });
+
+test('Destem gezintisi ana destenin turunu ve yanıtlanmış mini test sorusunu korur', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 23, 12) });
+  await page.goto('/');
+  await expect(page.locator('.term-card')).toBeVisible();
+  const collection = page.getByRole('button', { name: 'Destem', exact: true });
+  const start = page.getByRole('button', { name: 'Bu desteyle çalış' });
+  const evaluate = async () => {
+    await page.keyboard.press('ArrowRight');
+    await page.clock.fastForward(500);
+  };
+  await page.locator('.bookmark-btn').click();
+  for (let i = 0; i < 4; i++) await evaluate();
+  await expect(page.locator('.deck-position')).toHaveText('05 / 96');
+  await collection.click();
+  await start.click();
+  await page.getByRole('button', { name: 'Ana deste', exact: true }).click();
+  await expect(page.locator('.deck-position')).toHaveText('05 / 96');
+  await evaluate();
+  await page.locator('.quiz-option, .visual-option-card').first().click();
+  await expect(page.locator('.quiz-feedback')).toBeVisible();
+  const feedback = await page.locator('.quiz-feedback').textContent() ?? '';
+  await collection.click();
+  await start.click();
+  await expect(page.locator('.quiz-feedback')).toHaveText(feedback);
+  await collection.click();
+  await page.locator('.tile-main').first().click();
+  await page.getByRole('button', { name: 'Kartta aç' }).click();
+  await expect(page.locator('.quiz-feedback')).toHaveText(feedback);
+  await page.getByRole('button', { name: 'Şimdilik geç' }).click();
+  await collection.click();
+  await start.click();
+  await expect(page.locator('.deck-position')).toHaveText('01 / 01');
+});

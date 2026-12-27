@@ -280,6 +280,7 @@ export interface MainDeckBookmark {
   termId: string;
   deckIndex: number;
   mode?: DeckMode;
+  roundEvaluatedIds?: string[];
 }
 
 export interface SessionState {
