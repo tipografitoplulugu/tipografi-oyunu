@@ -298,7 +298,7 @@
       "id": "q-gen-eski-bicem-rakamlar",
       "kind": "concept",
       "termId": "eski-bicem-rakamlar",
-      "prompt": "Boşluğu doldur: \"Küçük harflerle uyumlu olacak şekilde farklı yüksekliklerde tasarlanan; bazılarının x-yüksekliğinde kaldığı, bazılarının büyük harf yüksekliğine ulaştığı, bazılarınınsa taban hattının altına indiği .......... takımı\"",
+      "prompt": "Küçük harflerle uyumlu olacak biçimde farklı yüksekliklerde tasarlanan; bazıları x-yüksekliğinde kalan, bazıları büyük harf yüksekliğine ulaşan, bazıları ise taban hattının altına inen takım aşağıdakilerden hangisinden oluşur?",
       "options": [
         { "id": "a", "label": "Serif" },
         { "id": "b", "label": "İşaret" },

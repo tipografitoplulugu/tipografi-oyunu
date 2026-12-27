@@ -815,7 +815,7 @@
       "kind": "concept",
       "termId": "incelme",
       "isGenerated": true,
-      "prompt": "Boşluğu doldur: \"Bir çizginin sonuna doğru giderek daraldığı kısıma .......... denir.\"",
+      "prompt": "Aşağıdakilerden hangisi bir çizginin sonuna doğru giderek daraldığı kısmı ifade eder?",
       "options": [
         {
           "id": "a",

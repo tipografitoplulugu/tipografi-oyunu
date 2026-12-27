@@ -2,6 +2,7 @@
   "buyuk-harf-yuksekligi": {"prompt":"Aşağıdakilerden hangisi taban hattından büyük harf hattına kadar olan dikey mesafeyi ifade eder?"},
   "cikis-hatti": {"prompt":"Bir yazıtipinde b, d, f, h, k ve l gibi küçük harflerin ulaştığı en yüksek noktayı belirleyen hayalî yatay çizgiye .......... denir."},
   "cizgi": {"prompt":"Bir karakterin biçimini oluşturan ögelerden her birine .......... denir."},
+  "incelme": {"prompt":"Aşağıdakilerden hangisi bir çizginin sonuna doğru giderek daraldığı kısmı ifade eder?"},
   "inis-hatti": {"prompt":"Aşağıdakilerden hangisi bir yazıtipinde g, j, p, q ve y gibi inişe sahip küçük harflerin taban hattının altına inerek ulaştığı en alt noktayı belirleyen hayalî yatay çizginin adıdır?"},
   "karakter-seti": {"prompt":"Aşağıdakilerden hangisi bir yazıtipinin içerdiği veya desteklediği harf, rakam, noktalama işareti ve diğer sembollerden oluşan bütünün adıdır?"},
   "koyuluk": {"prompt":"Çizgi kalınlığı ve kontrast üzerinde yapılan ince ayarlarla metnin algılanan tipografik rengini düzenleyen yazıtipi özelliğine .......... denir."},
