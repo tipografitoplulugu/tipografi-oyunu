@@ -1015,6 +1015,8 @@ function generateMissingConceptQuestions(terms, manualConceptTermIds, maskOverri
     if (manualConceptTermIds.has(term.id)) continue;
 
     const override = questionOverrides[term.id];
+    // Yazı kartı destede kalır. Aynı basım sorusu yalnızca Taşınabilir Yazı için sorulur.
+    if (term.id === 'yazi' && !override) continue;
     const answer = override?.answer ?? term.name;
     const categoryPeers = (byCategory.get(term.category) || []).filter(
       (peer) => peer.id !== term.id && peer.name !== term.name

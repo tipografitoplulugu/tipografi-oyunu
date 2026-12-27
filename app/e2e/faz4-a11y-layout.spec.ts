@@ -58,6 +58,17 @@ async function seedDb(
   );
 }
 
+// Yarı saydam bir kare ölçülmesin diye sonlu animasyon ve geçişlerin bitmesi beklenir.
+async function analyzeSettled(page: Page) {
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+  });
+  return new AxeBuilder({ page }).analyze();
+}
+
 async function assertMinFontSize11(page: Page, label: string) {
   const small = await page.evaluate(() => {
     const issues: string[] = [];
@@ -141,21 +152,21 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
     await page.waitForTimeout(150);
 
     // Ön yüz (Keşfet)
-    const frontAxe = await new AxeBuilder({ page }).analyze();
+    const frontAxe = await analyzeSettled(page);
     expect(frontAxe.violations, `${cat} ön yüz`).toEqual([]);
     await assertMinFontSize11(page, `${cat} ön yüz`);
 
     // Arka yüz
     await page.locator('.action-circle.flip').click();
     await page.waitForTimeout(300);
-    const backAxe = await new AxeBuilder({ page }).analyze();
+    const backAxe = await analyzeSettled(page);
     expect(backAxe.violations, `${cat} arka yüz`).toEqual([]);
     await assertMinFontSize11(page, `${cat} arka yüz`);
 
     // Hatırla modu
     await page.getByRole('button', { name: 'Hatırla', exact: true }).click();
     await page.waitForTimeout(150);
-    const studyAxe = await new AxeBuilder({ page }).analyze();
+    const studyAxe = await analyzeSettled(page);
     expect(studyAxe.violations, `${cat} Hatırla`).toEqual([]);
     await assertMinFontSize11(page, `${cat} Hatırla`);
   }
@@ -164,14 +175,14 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
   await page.locator('nav.bottom-nav button').nth(1).click();
   await page.waitForSelector('.tile-main');
   await page.waitForTimeout(380);
-  const colAxe = await new AxeBuilder({ page }).analyze();
+  const colAxe = await analyzeSettled(page);
   expect(colAxe.violations, 'Destem').toEqual([]);
   await assertMinFontSize11(page, 'Destem');
 
   await page.locator('.tile-main').first().click();
   await page.waitForSelector('dialog.detail-sheet[open]');
   await page.waitForTimeout(380);
-  const detailAxe = await new AxeBuilder({ page }).analyze();
+  const detailAxe = await analyzeSettled(page);
   expect(detailAxe.violations, 'TermDetailSheet').toEqual([]);
   await assertMinFontSize11(page, 'TermDetailSheet');
   await page.locator('.sheet-close').click();
@@ -180,7 +191,7 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
   await page.locator('nav.bottom-nav button').nth(2).click();
   await page.waitForSelector('.daily-goal-card');
   await page.waitForTimeout(380);
-  const progAxe = await new AxeBuilder({ page }).analyze();
+  const progAxe = await analyzeSettled(page);
   expect(progAxe.violations, 'Çetele').toEqual([]);
   await assertMinFontSize11(page, 'Çetele');
 
@@ -213,7 +224,7 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
     await page.reload();
     await page.waitForSelector('.quiz-card');
     await page.waitForTimeout(380);
-    const preAxe = await new AxeBuilder({ page }).analyze();
+    const preAxe = await analyzeSettled(page);
     expect(preAxe.violations, `${label} öncesi`).toEqual([]);
     await assertMinFontSize11(page, `${label} öncesi`);
 
@@ -221,7 +232,7 @@ test('#15 axe-core 4 kategoride (ön, arka, Hatırla), Destem, Çetele, Detay ve
     await page.locator(optLocator).first().click();
     await page.waitForSelector('.quiz-feedback');
     await page.waitForTimeout(380);
-    const postAxe = await new AxeBuilder({ page }).analyze();
+    const postAxe = await analyzeSettled(page);
     expect(postAxe.violations, `${label} sonrası`).toEqual([]);
     await assertMinFontSize11(page, `${label} sonrası`);
   }
@@ -579,7 +590,7 @@ test('320x568: "Noktalama işareti" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
   expect(destemCheck.docOverflow, 'Destem yatay taşmamalı').toBe(false);
 
   await page.waitForTimeout(380);
-  const destemAxe = await new AxeBuilder({ page }).analyze();
+  const destemAxe = await analyzeSettled(page);
   expect(destemAxe.violations, 'Destem 320x568 axe').toEqual([]);
 
   // Ayrıntı paneli (orta-tire)
@@ -636,7 +647,7 @@ test('320x568: "Noktalama işareti" etiketi taşmaz/çakışmaz ve "Genel" (#D3E
       () => document.documentElement.scrollWidth > window.innerWidth + 1
     );
     expect(quizOverflow, `${label} yatay taşma`).toBe(false);
-    const qAxe = await new AxeBuilder({ page }).analyze();
+    const qAxe = await analyzeSettled(page);
     expect(qAxe.violations, `${label} axe`).toEqual([]);
   }
 });

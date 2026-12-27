@@ -11,6 +11,19 @@ describe('quizEngine', () => {
     rawQuestions as unknown as QuestionPool
   );
 
+  it('Harf Döşemesi sorusu metindeki tüm karakterlerin aralığını sorar', () => {
+    const ids = ['harf-dosemesi'];
+    const quiz = buildMiniQuiz(ids, ids, loadAppContent().questions, [], () => 0);
+    const question = quiz?.items[0]?.question;
+    if (question?.kind !== 'concept') throw new Error('Harf Döşemesi sorusu bulunamadı');
+
+    expect(question.prompt).toBe(
+      'Bir metinde tüm karakterlerin aralığını eşit miktarda artırmak veya azaltmak için hangi ayar değiştirilir?'
+    );
+    const answer = question.options.find((option) => option.id === question.correctOptionId);
+    expect(answer?.label).toBe('Harf Döşemesi');
+  });
+
   it('tek kullanılabilir görsel soruyu aynı terimin kavram sorusuyla engellemez', () => {
     const round = ['uyumlama', 'govde', 'oda', 'kase', 'aciklik'];
     const quiz = buildMiniQuiz(round, round, manualOnlyContent.questions, [], () => 0.99);
@@ -50,14 +63,12 @@ describe('quizEngine', () => {
     expect(quiz).toBeNull();
   });
 
-  it('loadAppContent elle yazılmış ve üretilmiş soruları birleştirir; tüm 96 terimde soru bulunur (K3)', () => {
+  it('96 kartı korur ve Yazı dışındaki her terime kavram sorusu sağlar (K3)', () => {
     const merged = loadAppContent();
     const conceptTermIds = new Set(merged.questions.concept.map((q) => q.termId));
 
     expect(merged.terms).toHaveLength(96);
-    for (const term of merged.terms) {
-      expect(conceptTermIds.has(term.id), `Missing concept question for ${term.id}`).toBe(true);
-    }
+    expect(merged.terms.filter((t) => !conceptTermIds.has(t.id)).map((t) => t.id)).toEqual(['yazi']);
 
     // Elle yazılmış kavram soruları öncelikli ve silinmemiş olmalı
     const manualConceptIds = new Set(rawQuestions.concept.map((q) => q.id));

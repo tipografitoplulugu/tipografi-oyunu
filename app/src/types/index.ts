@@ -299,6 +299,8 @@ export interface SessionState {
   deckOrderDate?: string;
   sessionInitialized: boolean;
   swipeHintSeen?: boolean;
+  /** Son keşifle açılan bir mini test varsa tebrik ekranı testten sonraya kalır. */
+  discoveryCelebration?: 'pending' | 'seen';
 }
 
 export interface ContentValidationReport {

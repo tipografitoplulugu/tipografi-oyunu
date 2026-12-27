@@ -1,0 +1,147 @@
+.progress-title,
+.share-heading,
+.share-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.share-trigger {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.share-trigger .icon,
+.share-dialog .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.share-trigger .icon,
+.share-dialog .btn-primary .icon {
+  color: var(--lime);
+}
+
+.share-dialog {
+  width: min(390px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 18px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 12px 54px rgba(37, 38, 32, 0.22);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+
+.share-dialog::backdrop {
+  background: rgba(28, 29, 23, 0.55);
+}
+
+.share-dialog[open] {
+  display: grid;
+  grid-template-areas: 'heading' 'preview' 'actions';
+  gap: 14px;
+}
+
+.share-heading {
+  grid-area: heading;
+}
+
+.share-heading h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.9px;
+  line-height: 1.15;
+}
+
+.share-heading p,
+.share-actions p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.share-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--pill-bg);
+}
+
+.share-preview {
+  grid-area: preview;
+  display: grid;
+  place-items: center;
+  height: clamp(172px, 100dvh - 385px, 444px);
+  align-self: center;
+  text-align: center;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+.share-preview img {
+  display: block;
+  height: 100%;
+  width: auto;
+  min-height: 0;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(37, 38, 32, 0.14);
+}
+
+.share-actions {
+  grid-area: actions;
+  display: grid;
+  gap: 7px;
+  text-align: center;
+}
+
+.share-actions :is([aria-disabled="true"], :disabled) {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.share-actions p {
+  font-size: 11px;
+  margin: 0;
+}
+
+.share-actions textarea {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.share-return {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+@media (min-width: 560px) and (max-height: 720px) {
+  .share-dialog[open] {
+    grid-template-areas: 'preview heading' 'preview actions';
+    grid-template-columns: auto minmax(0, 1fr);
+    width: min(580px, 100vw - 32px);
+    align-items: center;
+    gap: 12px 22px;
+  }
+
+  .share-preview {
+    height: min(100dvh - 64px, 390px);
+  }
+}

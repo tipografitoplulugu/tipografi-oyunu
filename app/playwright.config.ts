@@ -23,7 +23,7 @@ export default defineConfig({
     {
       name: 'mobile-webkit',
       use: { ...devices['iPhone 13'] },
-      testMatch: ['**/faz1-viewports.spec.ts', '**/pwa-update.spec.ts'],
+      testMatch: ['**/faz1-viewports.spec.ts', '**/pwa-update.spec.ts', '**/share-result.spec.ts'],
     },
   ],
   webServer: {

@@ -344,6 +344,22 @@ export function applyCardEvaluation(
     nextReturnToMainDeck = null;
   }
 
+  const nextSession: SessionState = {
+    ...session,
+    deckIndex: nextIndex,
+    currentTermId: nextTermId,
+    deckCompletedMessage: completedMessage,
+    returnToMainDeck: nextReturnToMainDeck,
+    roundEvaluatedIds: nextRoundIds.length >= ROUND_SIZE ? [] : nextRoundIds,
+    lastSessionDate: todayKey,
+    swipeHintSeen: true,
+  };
+  // Destenin sonuna gelmek tek başına yeterli değil (rastgele veya kişisel deste).
+  if (!session.discoveryCelebration && !prevProgress.discoveryXpAwarded &&
+      content.terms.every((term) => nextProgressMap[term.id]?.discoveryXpAwarded)) {
+    nextSession.discoveryCelebration = 'pending';
+  }
+
   if (nextRoundIds.length >= ROUND_SIZE) {
     const seenTermIds = Object.values(nextProgressMap)
       .filter((p) => p.seen || p.selfStatus !== 'none')
@@ -370,18 +386,7 @@ export function applyCardEvaluation(
         next: {
           progressMap: nextProgressMap,
           stats: nextStats,
-          session: {
-            ...session,
-            deckIndex: nextIndex,
-            currentTermId: nextTermId,
-            deckCompletedMessage: completedMessage,
-            returnToMainDeck: nextReturnToMainDeck,
-            roundEvaluatedIds: [],
-            usedQuestionIds: nextUsedIds,
-            activeQuiz: quiz,
-            lastSessionDate: todayKey,
-            swipeHintSeen: true,
-          },
+          session: { ...nextSession, usedQuestionIds: nextUsedIds, activeQuiz: quiz },
           // Mini test başladığında önceki değerlendirmeye ait geri alma kaydını geçersiz kıl
           undoSnapshot: null,
         },
@@ -409,16 +414,7 @@ export function applyCardEvaluation(
       next: {
         progressMap: nextProgressMap,
         stats: nextStats,
-        session: {
-          ...session,
-          deckIndex: nextIndex,
-          currentTermId: nextTermId,
-          deckCompletedMessage: completedMessage,
-          returnToMainDeck: nextReturnToMainDeck,
-          roundEvaluatedIds: [],
-          lastSessionDate: todayKey,
-          swipeHintSeen: true,
-        },
+        session: nextSession,
         undoSnapshot: snapshot,
       },
       updatedProgress,
@@ -447,16 +443,7 @@ export function applyCardEvaluation(
     next: {
       progressMap: nextProgressMap,
       stats: nextStats,
-      session: {
-        ...session,
-        deckIndex: nextIndex,
-        currentTermId: nextTermId,
-        deckCompletedMessage: completedMessage,
-        returnToMainDeck: nextReturnToMainDeck,
-        roundEvaluatedIds: nextRoundIds,
-        lastSessionDate: todayKey,
-        swipeHintSeen: true,
-      },
+      session: nextSession,
       undoSnapshot: snapshot,
     },
     updatedProgress,
@@ -945,6 +932,8 @@ export interface UseAppStateResult {
   verifiedCount: number;
   evaluatedUniqueCount: number;
   quizAccuracy: number | null;
+  celebrationPending: boolean;
+  markCelebrationSeen: () => void;
   canUndo: boolean;
   showSwipeHint: boolean;
   dismissSwipeHint: () => void;
@@ -1531,6 +1520,16 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     };
   }, [content.terms, progressMap, stats.quizAnsweredCount, stats.quizCorrectCount, todayKey]);
 
+  const markCelebrationSeen = useCallback(() => {
+    const current = coreRef.current;
+    if (current.session.discoveryCelebration !== 'pending') return;
+    setToast(null);
+    commitCore({
+      ...current,
+      session: { ...current.session, discoveryCelebration: 'seen' },
+    });
+  }, [commitCore]);
+
   const resetProgress = useCallback(
     async (clearBookmarks: boolean): Promise<boolean> => {
       if (resetLockedRef.current) return false;
@@ -1577,6 +1576,9 @@ export function useAppState(content: ValidatedContent): UseAppStateResult {
     todayEvaluatedCount: (stats.dailyEvaluatedByDate[todayKey] ?? []).length,
     roundEvaluatedCount: session.roundEvaluatedIds.length,
     ...derived,
+    celebrationPending: session.discoveryCelebration === 'pending' &&
+      derived.evaluatedUniqueCount === content.terms.length,
+    markCelebrationSeen,
     canUndo: canUndoCard(core),
     showSwipeHint: Boolean(
       ready && !session.swipeHintSeen && !session.activeQuiz && !sessionCompleteMessage

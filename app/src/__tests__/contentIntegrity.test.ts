@@ -4,7 +4,6 @@ import { CATEGORY_MAP, resolveCategory } from '../../scripts/import-sozluk.mjs';
 import rawGeneratedQuestions from '../data/generated-questions.json';
 import rawMaskOverrides from '../data/mask-overrides.json';
 import rawQuestionOverrides from '../data/question-overrides.json';
-import rawQuestions from '../data/questions.json';
 import { loadAppContent } from '../data/contentLoader';
 import type { Term } from '../types';
 import { categoryColor } from '../utils/colors';
@@ -318,64 +317,45 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     }
   });
 
-  it('düzenlenen soruların metnini ve doğru yanıtını oyun içinde aynen korur', () => {
-    const pool = loadAppContent().questions.concept;
+  it('düzenlenen 69 sorunun metnini ve sözlükteki doğru yanıtını korur', () => {
+    const { questions, report } = loadAppContent();
+    const words = (text: string) => text.toLocaleLowerCase('tr-TR').match(/\p{L}+/gu)?.join(' ');
+    expect(report.invalidQuestions).toEqual([]);
+    expect(rawGeneratedQuestions.concept).toHaveLength(74);
+    expect(Object.keys(rawQuestionOverrides)).toHaveLength(69);
     for (const [termId, edit] of Object.entries(rawQuestionOverrides)) {
-      const question = pool.find((q) => q.id === `q-gen-${termId}`);
+      const question = questions.concept.find((q) => q.id === `q-gen-${termId}`);
+      expect(question?.termId, termId).toBe(termId);
       expect(question?.prompt, termId).toBe(edit.prompt);
+      expect(` ${words(edit.prompt)} `, termId).not.toContain(` ${words(termsById[termId].name)} `);
       const correct = question?.options.find((opt) => opt.id === question.correctOptionId);
-      expect(correct?.label, termId).toBe('answer' in edit ? edit.answer : termsById[termId].name);
+      expect(correct?.label, termId).toBe(termsById[termId].name);
       expect(new Set(question?.options.map((o) => o.label)).size, termId).toBe(4);
     }
   });
 
-  it('düzenlenen soruların noktalı boşluklarını özgün uzunluklarında gösterir', () => {
-    const questions = loadAppContent().questions.concept;
-    const dots = Object.fromEntries(questions
-      .filter((q) => Object.hasOwn(rawQuestionOverrides, q.termId) && /\.{2,}/.test(q.prompt))
-      .map((q) => [q.termId, q.prompt.match(/\.{2,}/g)?.map((run) => run.length)]));
-    expect(dots).toEqual({
-      'ayak': [9],
-      'bacak': [11],
-      'boyun': [19],
-      'calkanti': [17],
-      'catal': [15],
-      'cift-katli-yapi': [13],
-      'cikis-hatti': [24],
-      'cizgi': [16],
-      'diken': [12],
-      'dip': [12],
-      'egik': [7],
-      'eklem': [11],
-      'eksen': [12],
-      'genislik': [12],
-      'goz': [20],
-      'ilmik': [16],
-      'kanca': [11],
-      'karakter': [11],
-      'kemer': [12],
-      'kisa-buyuk-harfler': [21],
-      'kontrast': [21],
-      'kopru': [13],
-      'koyuluk': [24],
-      'kuyruk': [12],
-      'nokta': [14],
-      'omurga': [14],
-      'omuz': [11],
-      'roman': [11],
-      'tek-katli-yapi': [26],
-      'tepe': [20],
-      'terminal': [21],
-      'tipografi': [24],
-      'tire': [15],
-      'top-terminal': [19],
-      'vurgu': [12],
-      'yazi-numunesi': [18],
-      'yazi-tasarimcisi': [16],
-      'yazievi': [14],
-      'yazitipi-font': [16],
-      'yuz': [16],
-    });
+  it('her boşluğu on noktayla gösterir ve soru metninde maske bırakmaz', () => {
+    const { concept } = loadAppContent().questions;
+    const blanks = concept.filter((q) => /\.{2,}/.test(q.prompt));
+    expect(blanks).toHaveLength(42); // 40 düzenleme, İncelme ve Eski Biçem Rakamlar
+    for (const q of blanks) {
+      expect(q.prompt.match(/\.{2,}/g), q.id).toEqual(['..........']);
+    }
+    for (const q of concept) expect(q.prompt, q.id).not.toContain('____');
+  });
+
+  it('yinelenen Yazı sorusunu kaldırır, basım sistemini yalnızca Taşınabilir Yazı ile sorar', () => {
+    const { concept } = loadAppContent().questions;
+    expect(new Set(concept.map((q) => q.prompt)).size).toBe(concept.length);
+    expect(concept.some((q) => q.id === 'q-gen-yazi')).toBe(false);
+    const matches = concept.filter((q) => q.prompt.includes('ters kabartma'));
+    expect(matches).toHaveLength(1);
+    const [question] = matches;
+    expect(question.id).toBe('q-gen-tasinabilir-yazi');
+    expect(question.prompt).toContain('basım sistemine');
+    const correct = question.options.find((o) => o.id === question.correctOptionId);
+    expect(correct?.label).toBe('Taşınabilir Yazı');
+    expect(question.explanation).toBe(termsById['tasinabilir-yazi'].definition);
   });
 
   it('Büyük Harf Yüksekliği sorusunda tanım çift tırnak içinde eksiksiz yazılır', () => {
@@ -439,7 +419,6 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
 
     // Düzenlenen bileşik terimlerde tanım, adın bir parçasını ipucu olarak içerebilir.
     const allowedWords: Record<string, string[]> = {
-      'cikis-hatti': ['çıkışa'],
       'inis-hatti': ['inişe'],
       'kucuk-harf': ['küçük'],
       'sozcuk-dosemesi': ['sözcükler'],
@@ -490,7 +469,7 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     for (const q of rawGeneratedQuestions.concept) {
       const body = generatedPromptBody(q);
 
-      const prompt = q.prompt.replace(/ \.{7,26} /g, ' ');
+      const prompt = q.prompt.replace(/ \.{10} /g, ' ');
       expect(prompt, `${q.id} prompt … içeriyor`).not.toMatch(/…|\.\.\./);
       expect(body, `${q.id} prompt numara ile başlıyor: ${body}`).not.toMatch(/^\d+\.\s/);
       expect(body, `${q.id} prompt etiket ile başlıyor: ${body}`).not.toMatch(
@@ -554,18 +533,6 @@ describe('Faz 3 içerik bütünlüğü ve sunum doğrulaması', () => {
     expect(() => resolveCategory('bilinmeyen-terim', 'Bilinmeyen Terim')).toThrow(
       /Bilinmeyen Terim/
     );
-
-    // 5. Hiçbir terim sorusunu kaybetmemeli (üretilen 75, toplam 96/96)
-    expect(rawGeneratedQuestions.concept).toHaveLength(75);
-    const covered = new Set<string>([
-      ...rawQuestions.concept.map((q) => q.termId),
-      ...rawQuestions.visual.map((q) => q.termId),
-      ...rawGeneratedQuestions.concept.map((q) => q.termId),
-    ]);
-    expect(covered.size).toBe(96);
-    for (const term of terms) {
-      expect(covered.has(term.id), `${term.id} için soru eksik`).toBe(true);
-    }
   });
 
   it('Satırlama kartındaki örnek cümle güncel metni içerir', () => {

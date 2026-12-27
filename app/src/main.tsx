@@ -10,6 +10,7 @@ import '@fontsource/unifrakturmaguntia/latin-400.css';
 import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/views.css';
+import './styles/share.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import App from './App';
 

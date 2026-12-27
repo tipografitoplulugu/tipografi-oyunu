@@ -2,6 +2,30 @@ import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement>;
 
+export function IconShare(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className="icon" aria-hidden="true" {...props}>
+      <path d="M12 15V3m-4 4 4-4 4 4M6.5 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5" />
+    </svg>
+  );
+}
+
+export function IconDownload(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className="icon" aria-hidden="true" {...props}>
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+    </svg>
+  );
+}
+
+export function IconLink(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className="icon" aria-hidden="true" {...props}>
+      <path d="m9 15 6-6m-5-2 3-3a5 5 0 1 1 7 7l-3 3m-3 3-3 3a5 5 0 1 1-7-7l3-3" />
+    </svg>
+  );
+}
+
 export function IconSpark(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className="icon nav-spark" aria-hidden="true" {...props}>

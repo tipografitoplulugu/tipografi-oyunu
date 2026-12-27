@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { DAILY_GOAL } from '../state/useAppState';
 import type { AppStats } from '../types';
+import { IconShare } from './Icons';
 import { ResetProgressDialog } from './ResetProgressDialog';
 
 interface ProgressViewProps {
@@ -14,6 +15,7 @@ interface ProgressViewProps {
   savedCount: number;
   quizAccuracy: number | null;
   stats: AppStats;
+  onShare: () => void;
   onResetProgress: (clearBookmarks: boolean) => Promise<boolean>;
 }
 
@@ -28,6 +30,7 @@ export function ProgressView({
   savedCount,
   quizAccuracy,
   stats,
+  onShare,
   onResetProgress,
 }: ProgressViewProps) {
   const goalRatio = Math.min((todayEvaluatedCount / DAILY_GOAL) * 100, 100);
@@ -49,7 +52,13 @@ export function ProgressView({
           <span className="live-dot" />
           öğrenme özeti
         </div>
-        <h1>Çetele</h1>
+        <div className="progress-title">
+          <h1>Çetele</h1>
+          <button type="button" className="share-trigger" aria-haspopup="dialog" onClick={onShare}>
+            <IconShare />
+            Çetelemi paylaş
+          </button>
+        </div>
         <p>Kendi beyanın olan “Biliyorum” ile testte doğrulanan bilgi ayrı tutulur.</p>
       </div>
 
